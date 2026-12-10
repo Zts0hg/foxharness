@@ -1,0 +1,11 @@
+### P-2026-1129-1628vy-1: Concurrent rooted file creation can return ENOENT on macOS
+- claim: For a shared file that may be created concurrently through `os.Root.OpenFile`, try exclusive creation and open an existing file without `O_CREATE`, retaining rooted post-open identity checks.
+- type: pitfall
+- scope/when: creating shared lock or metadata files concurrently through `os.Root` on macOS
+- root-cause: On the observed macOS runner, concurrent `openat` calls with nonexclusive `O_CREAT` can return `ENOENT` even though the parent exists and another caller successfully creates the file. Go's rooted file API uses this system call; a prior existence check does not serialize creation.
+- workaround: Call `root.OpenFile(name, flags|os.O_EXCL, mode)` when `flags` contains `O_CREATE` without `O_EXCL`. Only on `errors.Is(err, os.ErrExist)`, open again with `O_CREATE` removed. Still reject non-regular objects and verify the opened file matches the rooted name. Do not retry arbitrary missing-path or replacement failures.
+- lesson: Distinguish the creator from subsequent openers atomically; keep concurrency recovery separate from path-authority validation.
+- evidence.facts: A test with two simultaneous rooted opens of each absent shared file repeatedly returned `openat lock-…: no such file or directory`. Exclusive creation followed by a noncreating open on `EEXIST` passed 20 repetitions of both isolated creation and concurrent record mutation. [Go issue 81246](https://github.com/golang/go/issues/81246) documents the same system-call behavior.
+- evidence.state: Outcome verified with Go 1.26.0 on darwin/arm64 during feature 2026-1129-1628vy. Applies to the observed platform behavior; this is not a claim about every operating system or filesystem.
+- provenance: automatic near-moment distill during implement-tasks, 2026-12-10, source feature 2026-1129-1628vy, derivation: inferred, confidence: high
+- status: candidate
