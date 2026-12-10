@@ -1,0 +1,11 @@
+### P-2026-1129-1628vy-2: Changing Git's working directory does not isolate its repository
+- claim: When running Git in an independently owned repository, clear inherited repository-local environment variables before starting the child process.
+- type: pitfall
+- scope/when: acquiring repositories, preparing worktrees, or running Git against a repository other than the caller's current repository
+- root-cause: Git reads repository, worktree, index, object-store and per-command configuration from environment variables. Setting `exec.Cmd.Dir` or using `git -C` does not override those variables, so commands can mutate the caller's repository while reporting an acquisition failure elsewhere.
+- workaround: Construct a child-specific environment that removes the variables identified by `git rev-parse --local-env-vars`, plus indexed `GIT_CONFIG_KEY_*` and `GIT_CONFIG_VALUE_*` entries. Preserve intended SSH, credential-helper and global/user configuration settings. Do not change the process-wide environment. Test with a separate caller repository, snapshot its contents including Git metadata, run the real acquisition and assert both caller preservation and the expected acquired commit.
+- lesson: A child process's authority depends on inherited environment as well as its working directory and arguments; verify all three when operating on a different repository.
+- evidence.facts: `TestAcquireGitIgnoresCallerRepositoryEnvironment` reproduced mutations through inherited repository, index, object-store and common-directory variables before the correction. `TestCommandClearsRepositoryLocalGitEnvironment` independently enumerates Git's local variable names and checks their removal while retaining selected transport settings. Both now pass in `internal/packageinstall`. [Git hook documentation](https://git-scm.com/docs/githooks) describes clearing local environment before operating in another repository.
+- evidence.state: Outcome verified during feature 2026-1129-1628vy with Go 1.26.0 on darwin/arm64. The regression covers real local Git acquisition; it does not establish network authentication or other-platform execution.
+- provenance: automatic near-moment distill during implement-tasks, 2026-12-11, source feature 2026-1129-1628vy, derivation: inferred, confidence: high
+- status: candidate
