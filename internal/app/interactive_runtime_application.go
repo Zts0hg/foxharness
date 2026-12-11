@@ -14,7 +14,9 @@ const interactiveSessionCloseTimeout = 5 * time.Second
 
 /* InteractiveRuntimeBinding groups the mechanism capabilities owned by one live runtime session. */
 type InteractiveRuntimeBinding struct {
-	Session             RuntimeSession
+	Session RuntimeSession
+	/* Scenarios is an optional dispatcher bound to this exact live session. */
+	Scenarios           ScenarioExecutor
 	Commit              func()
 	State               func() InteractiveSessionState
 	Conversation        func(context.Context) ([]ConversationRecord, error)
@@ -44,8 +46,10 @@ type InteractiveRuntimeApplicationConfig struct {
 
 /* InteractiveRuntimeApplication owns the UI-neutral workflow for one interactive runtime session. */
 type InteractiveRuntimeApplication struct {
-	runMu sync.Mutex
-	mu    sync.RWMutex
+	/* scenarioGate excludes new scenario work from ordinary operations without changing ordinary queuing. */
+	scenarioGate sync.RWMutex
+	runMu        sync.Mutex
+	mu           sync.RWMutex
 
 	binding                InteractiveRuntimeBinding
 	newSession             func(context.Context) (InteractiveRuntimeBinding, error)
@@ -89,6 +93,10 @@ func NewInteractiveRuntimeApplication(config InteractiveRuntimeApplicationConfig
 
 /* Run snapshots process selections and executes one command against the current runtime session. */
 func (a *InteractiveRuntimeApplication) Run(ctx context.Context, command RunCommand, sink NotificationSink) (*RunOutcome, error) {
+	if !a.scenarioGate.TryRLock() {
+		return nil, scenarioBusy()
+	}
+	defer a.scenarioGate.RUnlock()
 	a.runMu.Lock()
 	defer a.runMu.Unlock()
 
@@ -163,6 +171,10 @@ func (a *InteractiveRuntimeApplication) RewindTargets(ctx context.Context) ([]Re
 
 /* NewSession creates a replacement before closing the previous live session. */
 func (a *InteractiveRuntimeApplication) NewSession(ctx context.Context, _ NewSessionCommand) (InteractiveSessionState, error) {
+	if !a.scenarioGate.TryRLock() {
+		return InteractiveSessionState{}, scenarioBusy()
+	}
+	defer a.scenarioGate.RUnlock()
 	a.runMu.Lock()
 	defer a.runMu.Unlock()
 	if a.newSession == nil {
@@ -238,6 +250,10 @@ func (a *InteractiveRuntimeApplication) UpdateCollaborationMode(_ context.Contex
 
 /* Compact delegates manual compaction to the current session capability. */
 func (a *InteractiveRuntimeApplication) Compact(ctx context.Context, command CompactCommand) (CompactOutcome, error) {
+	if !a.scenarioGate.TryRLock() {
+		return CompactOutcome{}, scenarioBusy()
+	}
+	defer a.scenarioGate.RUnlock()
 	binding := a.currentBinding()
 	if binding.Compact == nil {
 		return CompactOutcome{}, errors.New("interactive compaction capability is unavailable")
@@ -247,6 +263,10 @@ func (a *InteractiveRuntimeApplication) Compact(ctx context.Context, command Com
 
 /* Rewind delegates ordered state restoration to the current session capability. */
 func (a *InteractiveRuntimeApplication) Rewind(ctx context.Context, command RewindCommand) RewindOutcome {
+	if !a.scenarioGate.TryRLock() {
+		return RewindOutcome{Error: scenarioBusy().Error()}
+	}
+	defer a.scenarioGate.RUnlock()
 	binding := a.currentBinding()
 	if binding.Rewind == nil {
 		return RewindOutcome{Error: "interactive rewind capability is unavailable"}
@@ -256,6 +276,10 @@ func (a *InteractiveRuntimeApplication) Rewind(ctx context.Context, command Rewi
 
 /* RestoreLatestInput delegates cancellation recovery to the current session capability. */
 func (a *InteractiveRuntimeApplication) RestoreLatestInput(ctx context.Context) (RestoreInputOutcome, error) {
+	if !a.scenarioGate.TryRLock() {
+		return RestoreInputOutcome{}, scenarioBusy()
+	}
+	defer a.scenarioGate.RUnlock()
 	binding := a.currentBinding()
 	if binding.RestoreLatestInput == nil {
 		return RestoreInputOutcome{}, errors.New("interactive input restore capability is unavailable")

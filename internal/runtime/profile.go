@@ -26,6 +26,8 @@ const (
 	ChildRun ProfileName = "ChildRun"
 	/* AutodevPipeline selects the item-scoped Autodev runtime policy. */
 	AutodevPipeline ProfileName = "AutodevPipeline"
+	/* Embedded selects explicit reusable sessions for public in-process hosts. */
+	Embedded ProfileName = "Embedded"
 )
 
 var profileOrder = [...]ProfileName{
@@ -36,6 +38,7 @@ var profileOrder = [...]ProfileName{
 	BenchmarkEval,
 	ChildRun,
 	AutodevPipeline,
+	Embedded,
 }
 
 /* ProfileSnapshot is the flat immutable representation of one resolved profile. */
@@ -85,8 +88,10 @@ type Profile struct {
 
 /* RunSpec contains caller-owned values that vary for one runtime execution. */
 type RunSpec struct {
-	Prompt            string
-	DisplayPrompt     string
+	Prompt        string
+	DisplayPrompt string
+	/* UntrustedPrompt identifies generated task content independently of its display text. */
+	UntrustedPrompt   bool
 	SessionID         string
 	ForceNewSession   bool
 	ContinueLatest    bool
@@ -112,9 +117,11 @@ type RunSpec struct {
 
 /* RunSnapshot is the flat immutable diagnostic form of a resolved RunSpec. */
 type RunSnapshot struct {
-	Profile           ProfileName
-	Prompt            string
-	DisplayPrompt     string
+	Profile       ProfileName
+	Prompt        string
+	DisplayPrompt string
+	/* UntrustedPrompt preserves the task's authorization provenance for this execution. */
+	UntrustedPrompt   bool
 	SessionID         string
 	ForceNewSession   bool
 	ContinueLatest    bool
@@ -145,7 +152,7 @@ type ResolvedRunSpec struct {
 	childPermission *ChildPermissionRequest
 }
 
-/* ProfileNames returns the seven profiles in their stable public order. */
+/* ProfileNames returns the seven established profiles followed by the additive embedded profile. */
 func ProfileNames() []ProfileName {
 	result := make([]ProfileName, len(profileOrder))
 	copy(result, profileOrder[:])
@@ -207,7 +214,7 @@ func (p Profile) Resolve(spec RunSpec) (ResolvedRunSpec, error) {
 
 	return ResolvedRunSpec{
 		snapshot: RunSnapshot{
-			Profile: p.snapshot.Name, Prompt: spec.Prompt, DisplayPrompt: spec.DisplayPrompt,
+			Profile: p.snapshot.Name, Prompt: spec.Prompt, DisplayPrompt: spec.DisplayPrompt, UntrustedPrompt: spec.UntrustedPrompt,
 			SessionID: spec.SessionID, ForceNewSession: spec.ForceNewSession, ContinueLatest: spec.ContinueLatest,
 			CollaborationMode: spec.CollaborationMode, ProviderProtocol: spec.ProviderProtocol,
 			Model: spec.Model, Effort: spec.Effort, WorkDir: spec.WorkDir, LogDir: spec.LogDir,

@@ -33,6 +33,8 @@ type Message struct {
 	ContentParts      []ContentPart   `json:"content_parts,omitempty"`
 	StructuredContent json.RawMessage `json:"structured_content,omitempty"`
 	IsError           bool            `json:"is_error,omitempty"`
+	/* Untrusted marks generated input that cannot establish user authorization, even when model-visible as a user message. */
+	Untrusted bool `json:"untrusted,omitempty"`
 }
 
 // Usage reports token consumption attributed to a single LLM API response.

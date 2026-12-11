@@ -45,14 +45,44 @@ func (a *RuntimeApplication) Session() SessionInfo {
 
 /* Run maps one command to an immutable runtime specification and terminal DTO. */
 func (a *RuntimeApplication) Run(ctx context.Context, command RunCommand, sink NotificationSink) (*RunOutcome, error) {
+	result, runErr := a.execute(ctx, command, sink)
+	/* Mid-run failures return no baseline result, so the caller presents only
+	 * the session and transcript lines instead of run metadata. */
+	if result.RunID == "" || !result.ReturnsPartialResult() {
+		return nil, runErr
+	}
+	outcome := MapRuntimeRunResult(result)
+	a.artifactLocations(&outcome)
+	return &outcome, runErr
+}
+
+/* RunComplete preserves canonical stage evidence without the ordinary presentation filter. */
+func (a *RuntimeApplication) RunComplete(ctx context.Context, command RunCommand, sink NotificationSink) (RunOutcome, error) {
+	result, runErr := a.execute(ctx, command, sink)
+	outcome := MapRuntimeRunResult(result)
+	if outcome.SessionID == "" {
+		outcome.SessionID = a.config.Info.ID
+	}
+	if outcome.Error == "" && runErr != nil {
+		outcome.Error = runErr.Error()
+	}
+	if outcome.RunID != "" {
+		a.artifactLocations(&outcome)
+	}
+	return outcome, runErr
+}
+
+/* execute retains the existing before/runtime/after ordering for both projections. */
+func (a *RuntimeApplication) execute(ctx context.Context, command RunCommand, sink NotificationSink) (foxruntime.RunResult, error) {
 	if a.config.BeforeRun != nil {
 		if err := a.config.BeforeRun(ctx, command); err != nil {
-			return nil, err
+			return foxruntime.RunResult{}, err
 		}
 	}
 	spec := cloneRunSpec(a.config.RunSpec)
 	spec.Prompt = command.Prompt
 	spec.DisplayPrompt = command.DisplayPrompt
+	spec.UntrustedPrompt = command.UntrustedPrompt
 	if command.AllowedTools != nil {
 		spec.AllowedTools = cloneAllowedTools(command.AllowedTools)
 	}
@@ -65,22 +95,28 @@ func (a *RuntimeApplication) Run(ctx context.Context, command RunCommand, sink N
 	if command.Effort != "" {
 		spec.Effort = command.Effort
 	}
+	if command.MaxTurns != nil {
+		value := *command.MaxTurns
+		spec.MaxTurns = &value
+	}
+	if command.Timeout != nil {
+		value := *command.Timeout
+		spec.TaskTimeout = &value
+	}
 	spec.Observer = NewRuntimeNotificationObserver(sink)
 
 	result, runErr := a.config.Session.Run(ctx, spec)
 	if a.config.AfterRun != nil {
 		a.config.AfterRun(ctx, result, runErr)
 	}
-	/* Mid-run failures return no baseline result, so the caller presents only
-	 * the session and transcript lines instead of run metadata. */
-	if result.RunID == "" || !result.ReturnsPartialResult() {
-		return nil, runErr
-	}
-	outcome := MapRuntimeRunResult(result)
+	return result, runErr
+}
+
+/* artifactLocations derives presentation paths only for a known admitted run. */
+func (a *RuntimeApplication) artifactLocations(outcome *RunOutcome) {
 	runRoot := filepath.Join(a.config.Info.Directory, "runs", outcome.RunID)
 	outcome.MetricsPath = filepath.Join(runRoot, "metrics.jsonl")
 	outcome.TracePath = filepath.Join(runRoot, "trace.jsonl")
-	return &outcome, runErr
 }
 
 /* Drain waits for application-owned asynchronous work launched by prior runs. */

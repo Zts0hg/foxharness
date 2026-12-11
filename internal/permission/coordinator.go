@@ -67,6 +67,8 @@ type Coordinator struct {
 	reviewer  Reviewer
 	sink      EventSink
 	evidence  EvidenceProvider
+	/* frozenMode fixes only invocation policy; explicit session grants remain shared and revocable. */
+	frozenMode *Snapshot
 }
 
 // Config creates a coordinator for one interactive runtime.
@@ -106,15 +108,38 @@ func (c *Coordinator) WithSource(source Source) *Coordinator {
 		source = c.source
 	}
 	return &Coordinator{
-		state:     c.state,
-		workspace: c.workspace,
-		cwd:       c.cwd,
-		source:    source,
-		approver:  c.approver,
-		reviewer:  c.reviewer,
-		sink:      c.sink,
-		evidence:  c.evidence,
+		state:      c.state,
+		workspace:  c.workspace,
+		cwd:        c.cwd,
+		source:     source,
+		approver:   c.approver,
+		reviewer:   c.reviewer,
+		sink:       c.sink,
+		evidence:   c.evidence,
+		frozenMode: c.frozenMode,
 	}
+}
+
+/*
+FreezeMode binds one invocation's selected permission mode and optional model
+reviewer while retaining the session's shared, explicitly revocable grants.
+Future mode changes do not broaden or narrow this invocation. A nil reviewer
+keeps the existing reviewer. The returned coordinator can be source-scoped.
+*/
+func (c *Coordinator) FreezeMode(reviewer Reviewer) *Coordinator {
+	view := c.WithSource("")
+	if view == nil {
+		return nil
+	}
+	snapshot := c.state.Snapshot()
+	if c.frozenMode != nil {
+		snapshot = *c.frozenMode
+	}
+	view.frozenMode = &snapshot
+	if reviewer != nil {
+		view.reviewer = reviewer
+	}
+	return view
 }
 
 // Authorize returns nil when a tool call may execute.
@@ -127,6 +152,9 @@ func (c *Coordinator) authorize(ctx context.Context, call schema.ToolCall, evide
 	defer c.mu.Unlock()
 
 	snap := c.state.Snapshot()
+	if c.frozenMode != nil {
+		snap = *c.frozenMode
+	}
 	decision := Classify(c.workspace, c.cwd, c.source, call, assessments...)
 	request := decision.Request
 	if snap.EffectiveMode == ModeFullAccess || decision.AllowFastPath {

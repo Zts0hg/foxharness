@@ -409,7 +409,7 @@ func (c *ContextController) initialize(ctx context.Context) error {
 		c.collected = true
 	}
 	run := c.scope.resolved.Snapshot()
-	if err := c.session.ensureInitialMessage(c.scope, engine.Message{Role: engine.RoleUser, Content: run.Prompt}, run.DisplayPrompt); err != nil {
+	if err := c.session.ensureInitialMessage(c.scope, engine.Message{Role: engine.RoleUser, Content: run.Prompt, Untrusted: run.UntrustedPrompt}, run.DisplayPrompt); err != nil {
 		return err
 	}
 	records, state, err := c.session.contextSnapshot()

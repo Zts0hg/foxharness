@@ -201,6 +201,9 @@ type entry struct {
 	body  string
 	err   bool
 	time  time.Time
+	/* Scenario stream ownership survives insertion of tool-result entries. */
+	scenarioRunID   string
+	scenarioPartial bool
 }
 
 type slashCommand struct {
@@ -208,6 +211,8 @@ type slashCommand struct {
 	Description  string
 	Arguments    string
 	ArgumentHint string
+	/* Scenario carries an explicit menu action independently of Name. */
+	Scenario *app.ScenarioEntry
 }
 
 func (c slashCommand) hasArgumentHint() bool {
@@ -295,18 +300,25 @@ type Model struct {
 	width  int
 	height int
 
-	input              []rune
-	inputCursor        int
-	inputPastePreview  *inputPastePreview
-	pastePreviewSeq    int
-	inputHistory       []string
-	historyIndex       int
-	historyDraft       []rune
-	historyDraftCursor int
-	slashSelection     int
-	fileSelection      int
-	fileMentions       []fileMention
-	queuedPrompts      []queuedPrompt
+	input               []rune
+	inputCursor         int
+	inputPastePreview   *inputPastePreview
+	pastePreviewSeq     int
+	inputHistory        []string
+	historyIndex        int
+	historyDraft        []rune
+	historyDraftCursor  int
+	slashSelection      int
+	fileSelection       int
+	fileMentions        []fileMention
+	queuedPrompts       []queuedPrompt
+	pendingScenario     *app.ScenarioEntry
+	activeScenario      string
+	lastScenarioOutcome *app.ScenarioOutcome
+	/* scenarioLastMessages tracks the latest complete text observed in each run;
+	a run can emit several assistant messages before its terminal result. */
+	scenarioLastMessages map[string]string
+	scenarioStreamingRun string
 
 	entries      []entry
 	status       string
@@ -533,7 +545,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		next, queued := m.startQueuedPromptIfReady()
 		return next, queued
 
+	case scenarioFinishedMsg:
+		return m.finishScenario(msg)
+
 	case runFinishedMsg:
+		if m.activeScenario != "" {
+			return m, nil
+		}
 		if !m.acceptsOperation(msg.operationID) {
 			return m, nil
 		}
@@ -1608,6 +1626,15 @@ func (m Model) startPendingEsc() (tea.Model, tea.Cmd) {
 }
 
 func (m Model) applyEscKey() (tea.Model, tea.Cmd) {
+	if m.pendingScenario != nil {
+		m.pendingScenario = nil
+		m.input = nil
+		m.inputCursor = 0
+		m.clearInputPastePreview()
+		m.resetCompletions()
+		m.status = "Scenario selection cancelled"
+		return m, nil
+	}
 	if m.running && m.cancelRun != nil {
 		m.cancelRun()
 		m.status = "Cancel requested"
@@ -2057,6 +2084,10 @@ func (m *Model) completeSlashCommand() {
 	if !ok {
 		return
 	}
+	if command.Scenario != nil {
+		m.selectScenarioArguments(*command.Scenario)
+		return
+	}
 	m.clearInputPastePreview()
 	completed := command.Name
 	if command.hasArgumentHint() {
@@ -2096,6 +2127,9 @@ func (m *Model) completeFileMention() {
 }
 
 func (m Model) submitInput() (tea.Model, tea.Cmd) {
+	if m.pendingScenario != nil {
+		return m.submitScenario(m.pendingScenario.ID, string(m.input))
+	}
 	text := strings.TrimSpace(string(m.input))
 	if text == "" {
 		return m, nil
@@ -2105,6 +2139,10 @@ func (m Model) submitInput() (tea.Model, tea.Cmd) {
 	}
 	if strings.HasPrefix(text, "/") {
 		if command, ok := m.selectedSlashCommand(); ok {
+			if command.Scenario != nil {
+				m.selectScenarioArguments(*command.Scenario)
+				return m, nil
+			}
 			text = command.Name
 		}
 		m.addInputHistory(text)
@@ -2646,7 +2684,16 @@ func (m Model) selectedFileMention() (fileMention, bool) {
 
 func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 	fields := strings.Fields(text)
+	if len(fields) == 0 {
+		return m, nil
+	}
 	cmd := strings.ToLower(fields[0])
+	if m.activeScenario != "" && !scenarioConcurrentCommand(cmd) {
+		return m.scenarioInputFailure(fmt.Errorf("scenario %s: command %s is unavailable while the scenario is active", m.activeScenario, cmd))
+	}
+	if cmd == "/scenario" && m.scenarioLauncherAvailable() {
+		return m.launchScenario(text)
+	}
 	switch cmd {
 	case "/mcp":
 		return m.handleMCP(text)
@@ -3434,12 +3481,16 @@ func isQueuedModelCommand(text string) bool {
 }
 
 func (m Model) matchingSlashCommands() []slashCommand {
+	if m.pendingScenario != nil {
+		return nil
+	}
 	text := string(m.input)
 	if !strings.HasPrefix(text, "/") || strings.ContainsAny(text, " \t\n") {
 		return nil
 	}
 	all := append([]slashCommand(nil), slashCommands...)
 	all = append(all, m.fileBasedSlashCommands()...)
+	all = append(all, m.scenarioMenuActions()...)
 
 	if text == "/" {
 		return uniqueSlashCommands(all)
@@ -3875,6 +3926,14 @@ func (m *Model) applyRunEvent(msg runEventMsg) {
 		return
 	}
 	m.status = msg.status
+	if m.activeScenario != "" {
+		if msg.stageEnd {
+			m.sealScenarioStream(msg.runID)
+		}
+		if msg.runID != "" && msg.runID != m.scenarioStreamingRun && (msg.delta || msg.streamFinal || msg.role == "assistant") {
+			m.sealScenarioStream(m.scenarioStreamingRun)
+		}
+	}
 	if msg.err && isRunCancellationText(msg.body) {
 		m.status = "Conversation interrupted"
 		if !entriesContainText(m.entries, "system", interruptedTurnMessage) {
@@ -3883,14 +3942,31 @@ func (m *Model) applyRunEvent(msg runEventMsg) {
 		return
 	}
 	if msg.delta {
-		m.appendAssistantDelta(msg.body)
+		if m.activeScenario != "" {
+			m.scenarioStreamingRun = msg.runID
+			m.appendScenarioDelta(msg.runID, msg.body)
+		} else {
+			m.appendAssistantDelta(msg.body)
+		}
 		return
 	}
 	if msg.streamFinal {
+		if m.activeScenario != "" {
+			m.scenarioLastMessages[msg.runID] = strings.TrimSpace(msg.body)
+			m.scenarioStreamingRun = ""
+			m.replaceScenarioStream(msg.runID, msg.title, msg.body, msg.err)
+			return
+		}
 		m.replaceStreamingAssistant(msg.title, msg.body)
 		return
 	}
 	if msg.role != "" || msg.body != "" {
+		if m.activeScenario != "" && msg.role == "assistant" {
+			m.scenarioLastMessages[msg.runID] = strings.TrimSpace(msg.body)
+			m.scenarioStreamingRun = ""
+			m.replaceScenarioStream(msg.runID, msg.title, msg.body, msg.err)
+			return
+		}
 		m.appendEntry(msg.role, msg.title, msg.body, msg.err)
 	}
 }
@@ -4034,6 +4110,7 @@ func mouseTailCmd(id uint64) tea.Cmd {
 }
 
 type runEventMsg struct {
+	runID       string
 	operationID uint64
 	role        string
 	title       string
@@ -4042,6 +4119,7 @@ type runEventMsg struct {
 	err         bool
 	delta       bool
 	streamFinal bool
+	stageEnd    bool
 }
 
 type runFinishedMsg struct {

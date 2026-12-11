@@ -12,7 +12,9 @@ import (
 func TestApplicationContractFilesHaveOnlyApprovedDependencies(t *testing.T) {
 	root := moduleRoot(t)
 	approved := map[string]map[string]bool{
-		"contracts.go":         {"context": true},
+		"contracts.go":         {"context": true, "time": true},
+		"scenarios.go":         {"context": true, "encoding/json": true, "time": true},
+		"packages.go":          {"context": true},
 		"interactive_state.go": {"context": true, "time": true},
 		"interactions.go":      {"context": true, "errors": true},
 		"notifications.go":     {"context": true, "reflect": true, modulePath + "/internal/runtime": true},

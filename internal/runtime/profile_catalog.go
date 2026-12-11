@@ -76,6 +76,17 @@ func profiles() map[ProfileName]Profile {
 			MemoryPolicy: "session_automemory_async", Checkpoint: true, CompactionPolicy: "automatic",
 			ExtractionPolicy: "item_owned_drain_close", ObservationPolicy: "typed_core_outcome", MaxDelegationDepth: 1,
 		}, []string{"AskUserQuestion", "ask_user_question", "bash", "delegate_task", "edit_file", "read_file", "read_todo", "skill", "update_todo", "write_file"}, nil),
+		Embedded: newProfile(ProfileSnapshot{
+			Name: Embedded, SessionLifecycle: "explicit_multi_run", SessionSource: session.SOURCEEmbedded,
+			ExplicitSession: true, ForceNewSession: true,
+			WorkspaceScope: "host_fixed", ModelScope: "configured_per_run", ContextBudgetPolicy: "selected_model",
+			ModelStreaming: true, ModelDeltaObservation: true,
+			DefaultMaxTurns: 20, MaxTurnsCeiling: 200, TurnLimitMutable: true,
+			DefaultTaskTimeout: 5 * time.Minute, TaskTimeoutMutable: true,
+			Scheduling: "session_serial", PermissionPolicy: "host_approval", ThinkingMutable: true,
+			MemoryPolicy: "session_only", CompactionPolicy: "automatic", ExtractionPolicy: "none",
+			ObservationPolicy: "ordered_lifecycle_and_deltas", MaxDelegationDepth: 1,
+		}, []string{"bash", "delegate_task", "edit_file", "read_file", "read_todo", "skill", "update_todo", "write_file"}, nil),
 	}
 }
 

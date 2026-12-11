@@ -30,6 +30,8 @@ import (
 	"github.com/Zts0hg/foxharness/internal/metrics"
 	"github.com/Zts0hg/foxharness/internal/middleware"
 	"github.com/Zts0hg/foxharness/internal/modelinvoke"
+	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/foxharness/internal/packageloader"
 	"github.com/Zts0hg/foxharness/internal/permission"
 	"github.com/Zts0hg/foxharness/internal/planruntime"
 	"github.com/Zts0hg/foxharness/internal/provider"
@@ -37,6 +39,7 @@ import (
 	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
 	"github.com/Zts0hg/foxharness/internal/runtimecompaction"
 	"github.com/Zts0hg/foxharness/internal/runtimejournal"
+	"github.com/Zts0hg/foxharness/internal/scenarioexec"
 	"github.com/Zts0hg/foxharness/internal/schema"
 	"github.com/Zts0hg/foxharness/internal/session"
 	"github.com/Zts0hg/foxharness/internal/settings"
@@ -192,11 +195,15 @@ type tuiRuntimeComposition struct {
 	contextUsed   atomic.Int64
 	contextWindow atomic.Int64
 
-	permissions *permission.Coordinator
-	controller  *interactionruntime.PermissionController
-	asker       tools.UserAsker
-	reviewer    tools.PlanReviewer
-	application *app.InteractiveRuntimeApplication
+	permissions           *permission.Coordinator
+	controller            *interactionruntime.PermissionController
+	asker                 tools.UserAsker
+	reviewer              tools.PlanReviewer
+	application           *app.InteractiveRuntimeApplication
+	packages              *packageloader.Owner
+	packageStores         *packageconfig.Stores
+	scenarioRouter        *scenarioexec.Router
+	permissionReviewRetry func(permission.Request, int)
 
 	extractionCtx    context.Context
 	extractionCancel context.CancelFunc
@@ -214,7 +221,7 @@ func newTUIStartupWithProviderFactory(
 	interactions tui.Interactions,
 	providerFactory tuiProviderFactory,
 	onModelChange func(string) error,
-) (tui.Startup, error) {
+) (startup tui.Startup, resultErr error) {
 	/* Session selection runs first, matching the baseline admission order
 	 * shared with the CLI entry: a bad selection is reported before any
 	 * provider construction, so an under-specified LLM configuration cannot
@@ -256,6 +263,7 @@ func newTUIStartupWithProviderFactory(
 	}
 	providerReviewer := permission.NewProviderReviewer(composition.currentProvider)
 	providerReviewer.OnRetry = events.OnReviewRetry
+	composition.permissionReviewRetry = events.OnReviewRetry
 	composition.permissions = permission.NewCoordinator(permission.Config{
 		State: permissionState, Workspace: workDir, CWD: workDir, Source: permission.SourceMain,
 		Approver: interactionruntime.NewPermissionApprover(interactions.Permissions),
@@ -268,13 +276,22 @@ func newTUIStartupWithProviderFactory(
 		log.Printf("[slash] registry load failed: %v", err)
 	}
 	composition.registry.OnActivate(composition.activations.record)
+	if err := composition.initializePackages(ctx); err != nil {
+		composition.extractionCancel()
+		return tui.Startup{}, err
+	}
+	defer func() {
+		if resultErr != nil {
+			resultErr = errors.Join(resultErr, composition.closePackages())
+		}
+	}()
 	composition.executor = slash.NewExecutor(
 		slash.WithWorkDir(workDir),
 		slash.WithForkRunner(&tuiForkRunner{composition: composition}),
 	)
 
 	dependencies := foxruntime.HarnessDependencies{
-		NewSessionServices: mcpintegration.Factory(store.HomeDir()),
+		NewSessionServices: composition.newSessionServices,
 		InitializeSession:  composition.initializeSession,
 		NewArtifactJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.SessionArtifactJournal, error) {
 			return composition.journals.get(assembly)
@@ -360,9 +377,9 @@ func newTUIStartupWithProviderFactory(
 			composition.current = nil
 			composition.mu.Unlock()
 			if current == nil {
-				return waitErr
+				return errors.Join(waitErr, composition.closePackages())
 			}
-			return errors.Join(waitErr, current.RecoverRunFinish(ctx), current.Close(ctx))
+			return errors.Join(waitErr, current.RecoverRunFinish(ctx), current.Close(ctx), composition.closePackages())
 		},
 	}, nil
 }
@@ -490,7 +507,7 @@ func (c *tuiRuntimeComposition) newModel(_ context.Context, assembly foxruntime.
 	return journal.WrapModel(modelinvoke.New(modelProvider, modelinvoke.Config{ResolveImage: media.NewStore(assembly.Session.RootDir).Resolve, OnSuccess: compactor.ResetCircuitBreaker, Streaming: true})), nil
 }
 
-func (c *tuiRuntimeComposition) newTools(_ context.Context, assembly foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+func (c *tuiRuntimeComposition) newTools(ctx context.Context, assembly foxruntime.RunAssembly) (engine.ToolExecutor, error) {
 	resource, err := c.resource(assembly.Session.ID)
 	if err != nil {
 		return nil, err
@@ -502,11 +519,12 @@ func (c *tuiRuntimeComposition) newTools(_ context.Context, assembly foxruntime.
 	hooks := automemory.NewPerRunHooks(modelProvider, c.autoMemory, c.workDir)
 	tracker := hooks.NewTracker()
 	evidence := c.permissionEvidence(resource.stored, assembly.Spec)
-	registry, skillRegistered := c.buildToolRegistry(assembly, resource, modelProvider)
-	if err := mcpintegration.Mount(registry, assembly.Services); err != nil {
+	permissions := scenarioPermissions(ctx, c.permissions)
+	registry, skillRegistered := c.buildToolRegistry(assembly, resource, modelProvider, permissions)
+	if err := mountExternalTools(registry, assembly.Services); err != nil {
 		return nil, err
 	}
-	registry = permission.DecorateRegistry(registry, c.permissions, evidence)
+	registry = permission.DecorateRegistry(registry, permissions, evidence)
 	var lifecycle *planruntime.Lifecycle
 	capabilityNames := assembly.AllowedTools
 	if collaboration.Normalize(collaboration.Mode(assembly.Spec.CollaborationMode)) == collaboration.ModeFormalPlan {
@@ -516,14 +534,14 @@ func (c *tuiRuntimeComposition) newTools(_ context.Context, assembly foxruntime.
 		checklistRegistry.Register(tools.NewAskUserQuestionTool(c.asker))
 		checklistRegistry.Register(tools.NewReadTodoTool(resource.stored.RootDir))
 		checklistRegistry.Register(tools.NewUpdateTodoTool(resource.stored.RootDir))
-		checklist := permission.DecorateRegistry(checklistRegistry, c.permissions, evidence)
+		checklist := permission.DecorateRegistry(checklistRegistry, permissions, evidence)
 		lifecycle = planruntime.New(nil, checklist, registry, c.resetCollaboration)
 		formalRegistry := tools.NewRegistry()
 		formalRegistry.Register(tools.NewReadFileTool(c.workDir))
 		formalRegistry.Register(tools.NewBashTool(c.workDir))
 		formalRegistry.Register(tools.NewAskUserQuestionTool(c.asker))
 		formalRegistry.Register(tools.NewSubmitPlanTool(resource.memory, c.reviewer, lifecycle.Approve))
-		lifecycle.SetFormalRegistry(permission.DecorateRegistry(formalRegistry, c.permissions, evidence))
+		lifecycle.SetFormalRegistry(permission.DecorateRegistry(formalRegistry, permissions, evidence))
 		registry = lifecycle
 		capabilityNames = append(append([]string(nil), capabilityNames...), "submit_plan")
 	}
@@ -536,7 +554,7 @@ func (c *tuiRuntimeComposition) newTools(_ context.Context, assembly foxruntime.
 	c.mu.Unlock()
 	resultHook := combineResultHooks(conditionalSkillHook(c.registry), hooks.RecordCallback(tracker))
 	contextHook := func(ctx context.Context) context.Context {
-		return tools.WithRunContext(ctx, string(assembly.Session.ID), string(assembly.Run.RunID))
+		return packageloader.WithInvocation(tools.WithRunContext(ctx, string(assembly.Session.ID), string(assembly.Run.RunID)), scenarioexec.InvocationID(ctx))
 	}
 	capabilitySource := func() []toolexec.Capability {
 		return registryexec.CapabilitiesWithContext(registry, capabilityNames, contextHook, resultHook)
@@ -562,7 +580,11 @@ func (c *tuiRuntimeComposition) resetCollaboration() {
 	}
 }
 
-func (c *tuiRuntimeComposition) buildToolRegistry(assembly foxruntime.RunAssembly, resource *tuiSessionResources, modelProvider provider.LLMProvider) (tools.Registry, bool) {
+func (c *tuiRuntimeComposition) buildToolRegistry(assembly foxruntime.RunAssembly, resource *tuiSessionResources, modelProvider provider.LLMProvider, selected ...*permission.Coordinator) (tools.Registry, bool) {
+	permissions := c.permissions
+	if len(selected) > 0 {
+		permissions = selected[0]
+	}
 	registry := tools.NewRegistry()
 	registry.Use(middleware.NewCheckpointMiddleware(resource.checkpointer, resource.messageID.get, c.workDir))
 	registry.Register(tools.NewReadFileTool(c.workDir))
@@ -579,7 +601,7 @@ func (c *tuiRuntimeComposition) buildToolRegistry(assembly foxruntime.RunAssembl
 			Services: assembly.Services, ParentTools: assembly.AllowedTools,
 			Provider: modelProvider, WorkDir: c.workDir, HomeDir: c.store.HomeDir(), ParentProfile: childruntime.ParentProfile(foxruntime.TUIInteractive),
 			ProviderProtocol: assembly.Spec.ProviderProtocol, Model: assembly.Run.Model, Effort: assembly.Run.Effort,
-			Permission: c.permissions, ParentEvidence: c.permissionEvidence(resource.stored, foxruntime.RunSnapshot{}),
+			Permission: permissions, ParentEvidence: c.permissionEvidence(resource.stored, foxruntime.RunSnapshot{}),
 		})
 	}
 	registry.Register(subagent.NewTool(child, string(assembly.Session.ID)))
@@ -669,7 +691,8 @@ func (c *tuiRuntimeComposition) bind(agentSession *foxruntime.AgentSession) (app
 		return app.InteractiveRuntimeBinding{}, err
 	}
 	return app.InteractiveRuntimeBinding{
-		Session: agentSession,
+		Session:   agentSession,
+		Scenarios: &tuiScenarioAdapter{composition: c, session: agentSession},
 		Commit: func() {
 			c.mu.Lock()
 			c.current = agentSession
@@ -837,10 +860,9 @@ func (c *tuiRuntimeComposition) validateFormalPlanAllowedTools(command app.RunCo
 }
 
 func (c *tuiRuntimeComposition) permissionEvidence(stored *session.StoredSession, spec foxruntime.RunSnapshot) permission.EvidenceProvider {
-	// The current prompt counts as direct user evidence only when the
-	// displayed prompt does not restate it differently; a re-displayed or
-	// edited prompt is presentation, not fresh authorization.
-	trustPrompt := spec.DisplayPrompt == "" || spec.DisplayPrompt == spec.Prompt
+	/* Generated-input provenance takes precedence over display text. Legacy
+	 * slash displays retain their existing direct-user evidence semantics. */
+	trustPrompt := !spec.UntrustedPrompt && (spec.DisplayPrompt == "" || spec.DisplayPrompt == spec.Prompt)
 	instructions := snapshotTUIInstructions(c.workDir)
 	return func(request permission.Request) permission.Evidence {
 		records, _ := session.NewMessageLog(stored).LoadRecords()
@@ -848,7 +870,7 @@ func (c *tuiRuntimeComposition) permissionEvidence(stored *session.StoredSession
 		for _, record := range records {
 			message := record.Message
 			generatedDisplay := strings.TrimSpace(record.DisplayContent) != "" && record.DisplayContent != message.Content
-			if generatedDisplay {
+			if generatedDisplay && !message.Untrusted {
 				messages = append(messages, schema.Message{Role: schema.RoleUser, Content: record.DisplayContent})
 			}
 			if message.Role == schema.RoleUser && message.ToolCallID == "" && (record.IsMeta || record.IsCompactSummary || record.IsVisibleInTranscriptOnly || generatedDisplay) {
@@ -863,12 +885,11 @@ func (c *tuiRuntimeComposition) permissionEvidence(stored *session.StoredSession
 	}
 }
 
-// containsDirectUserMessage reports whether the transcript already contains
-// the prompt as a direct user message, so the evidence does not duplicate it.
+/* containsDirectUserMessage avoids duplicating a prompt already persisted as direct user evidence. */
 func containsDirectUserMessage(messages []schema.Message, content string) bool {
 	for index := len(messages) - 1; index >= 0; index-- {
 		message := messages[index]
-		if message.Role == schema.RoleUser && message.ToolCallID == "" && message.Content == content {
+		if message.Role == schema.RoleUser && !message.Untrusted && message.ToolCallID == "" && message.Content == content {
 			return true
 		}
 	}

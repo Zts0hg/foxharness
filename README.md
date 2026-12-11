@@ -22,6 +22,8 @@ The default binary command is `fox`.
 - Session continuity: multiple runs can share one session and one raw message history.
 - Project instructions: automatically loads `AGENTS.md` from the current workspace.
 - Skills and slash commands: loads foxharness files under `.foxharness/` and Claude Code-compatible files under `.claude/`.
+- Reusable Go core: [embed sessions, tools and scenarios](docs/embedding-core.md) through public `agent` and `fox` packages.
+- Independent scenario packages: [install skills or executable workers](docs/scenario-packages.md) without rebuilding Fox; updates activate on the next startup.
 - Formal Plan mode: explicitly plan, revise, and approve a proposal before implementation; plan and checklist artifacts stay session-local.
 - Tool execution: file reading, file writing, fuzzy edit, bash, and delegated subagent tasks.
 - Local trace data: stores transcripts, metrics, traces, and run metadata under `~/.foxharness`.

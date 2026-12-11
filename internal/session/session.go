@@ -28,6 +28,8 @@ const (
 	SOURCEFeishu Source = "feishu"
 	// SOURCESubagent indicates the session was initiated by a subagent.
 	SOURCESubagent Source = "subagent"
+	/* SOURCEEmbedded identifies a public in-process host without changing CLI latest-session selection. */
+	SOURCEEmbedded Source = "embedded"
 )
 
 // ErrNotFound indicates that a requested session could not be found.

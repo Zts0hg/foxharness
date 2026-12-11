@@ -44,6 +44,8 @@ type Notification struct {
 	Content      string
 	ArtifactPath string
 	IsError      bool
+	/* Cause retains a process-local terminal error without changing persisted observations. */
+	Cause error `json:"-"`
 }
 
 /* MapRuntimeFact converts one runtime fact into its application-owned projection. */
@@ -53,7 +55,7 @@ func MapRuntimeFact(source foxruntime.RuntimeFact) Notification {
 		Kind: NotificationKind(source.Fact.Kind), Sequence: source.Fact.Sequence,
 		Turn: source.Fact.Turn, Phase: string(source.Fact.Phase), CallID: source.Fact.CallID,
 		Name: source.Fact.Name, Content: source.Fact.Content,
-		ArtifactPath: source.Fact.ArtifactPath, IsError: source.Fact.IsError,
+		ArtifactPath: source.Fact.ArtifactPath, IsError: source.Fact.IsError, Cause: source.Cause,
 	}
 }
 

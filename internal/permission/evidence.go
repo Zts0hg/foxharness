@@ -129,6 +129,8 @@ func classifyMessages(messages []schema.Message, trustDirectUsers bool, untruste
 			continue
 		}
 		switch {
+		case message.Untrusted:
+			untrusted = append(untrusted, "[untrusted generated input]\n"+message.Content+"\n")
 		case message.Role == schema.RoleUser && message.ToolCallID != "" && matchedCall && isAskUserQuestion(callName):
 			trusted = append(trusted, "[trusted user answer]\n"+message.Content+"\n")
 		case message.Role == schema.RoleUser && message.ToolCallID == "" && isGeneratedContext(message.Content):

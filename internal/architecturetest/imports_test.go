@@ -188,7 +188,7 @@ func TestOnlyAuthorizedRuntimeClientsHaveProductionImports(t *testing.T) {
 			callers = append(callers, edge.From)
 		}
 	}
-	want := []string{"cmd/agentops", "cmd/bench", "cmd/feishu", "cmd/fox", "internal/app", "internal/autodev", "internal/benchmark", "internal/childruntime", "internal/mcpintegration", "internal/runtimecompaction", "internal/runtimejournal"}
+	want := []string{"cmd/agentops", "cmd/bench", "cmd/feishu", "cmd/fox", "internal/agenthost", "internal/app", "internal/autodev", "internal/benchmark", "internal/childruntime", "internal/mcpintegration", "internal/packageloader", "internal/runtimecompaction", "internal/runtimejournal"}
 	if fmt.Sprint(callers) != fmt.Sprint(want) {
 		t.Fatalf("target runtime production callers = %v, want authorized clients %v", callers, want)
 	}
@@ -202,7 +202,7 @@ func TestOnlyDocumentedToolProtocolConsumersImportProtocol(t *testing.T) {
 			callers = append(callers, edge.From)
 		}
 	}
-	want := []string{"internal/mcpclient", "internal/mcpintegration", "internal/registryexec", "internal/slash", "internal/subagent", "internal/tools"}
+	want := []string{"internal/mcpclient", "internal/mcpintegration", "internal/packageloader", "internal/registryexec", "internal/slash", "internal/subagent", "internal/tools"}
 	if fmt.Sprint(callers) != fmt.Sprint(want) {
 		t.Fatalf("toolprotocol production consumers = %v, want documented consumers %v", callers, want)
 	}
@@ -557,6 +557,54 @@ func violationReason(edge importEdge) string {
 	}
 
 	switch {
+	case edge.From == "agent":
+		return "public agent contracts must not depend on project packages"
+	case edge.From == "extension":
+		if edge.To != "agent" {
+			return "extension helpers may depend only on public agent contracts"
+		}
+	case edge.From == "fox":
+		if !oneOf(edge.To, "agent", "internal/agenthost") {
+			return "public construction may depend only on agent contracts and default host assembly"
+		}
+	case edge.From == "internal/packageconfig":
+		if edge.To != "agent" {
+			return "package configuration may depend only on public agent contracts"
+		}
+	case edge.From == "internal/packageinstall":
+		if !oneOf(edge.To, "agent", "internal/packageconfig", "internal/processtree") {
+			return "package installation may depend only on scoped records, public source values, and process ownership"
+		}
+	case edge.From == "internal/extensionproc":
+		if !oneOf(edge.To, "agent", "extension", "internal/processtree") {
+			return "worker transport may depend only on public wire contracts and process ownership"
+		}
+	case edge.From == "internal/packageloader":
+		if !oneOf(edge.To, "agent", "extension", "internal/packageconfig", "internal/extensionproc", "internal/slash", "internal/runtime", "internal/tools", "internal/toolprotocol", "internal/toolpolicy", "internal/schema") {
+			return "package loading may depend only on declarations, transport, skills, public values and session/tool capability ports"
+		}
+	case edge.From == "internal/scenarioexec":
+		if !oneOf(edge.To, "agent", "extension", "internal/packageconfig", "internal/extensionproc", "internal/slash") {
+			return "scenario execution receives bound core ports instead of importing runtime or default assembly"
+		}
+	case edge.From == "internal/packagecmd":
+		if edge.To != "internal/app" {
+			return "package command parsing depends only on the application management port"
+		}
+	case edge.From == "internal/agenthost":
+		if !oneOf(edge.To,
+			"agent", "internal/packageconfig", "internal/packageloader", "internal/scenarioexec",
+			"internal/runtime", "internal/engine", "internal/session", "internal/provider",
+			"internal/modelinvoke", "internal/tools", "internal/registryexec", "internal/toolruntime",
+			"internal/permission", "internal/compaction", "internal/runtimecompaction",
+			"internal/runtimejournal", "internal/childruntime", "internal/mcpintegration",
+			"internal/schema", "internal/slash",
+			"internal/effort", "internal/llmconfig", "internal/media", "internal/memory",
+			"internal/toolresult", "internal/turnpolicy", "internal/todopolicy", "internal/slash/skilltool", "internal/subagent",
+			"internal/toolpolicy",
+		) {
+			return "default host composition dependency exceeds its reviewed contracts and mechanisms"
+		}
 	case edge.From == "internal/mcpcmd":
 		if edge.To != "internal/app" {
 			return "MCP command parsing depends only on the application port"
@@ -625,6 +673,9 @@ func isPresentationPackage(path string) bool {
 
 func isPresentationForbiddenTarget(path string) bool {
 	return oneOf(path,
+		"agent", "extension", "fox", "internal/agenthost", "internal/packageconfig",
+		"internal/packageinstall", "internal/extensionproc", "internal/packageloader",
+		"internal/scenarioexec", "internal/packagecmd",
 		"internal/engine", "internal/runtime", "internal/session", "internal/checkpoint",
 		"internal/childruntime",
 		"internal/compaction", "internal/provider", "internal/tools", "internal/memory",

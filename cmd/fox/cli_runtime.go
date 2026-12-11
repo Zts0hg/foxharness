@@ -148,7 +148,7 @@ func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelPr
 				return nil, err
 			}
 			registry := buildCLIToolRegistry(config, workDir, store.HomeDir(), stored, modelProvider, checkpointer, messageID, skillRegistry, assembly)
-			if err := mcpintegration.Mount(registry, assembly.Services); err != nil {
+			if err := mountExternalTools(registry, assembly.Services); err != nil {
 				return nil, err
 			}
 			resultHook := combineResultHooks(conditionalSkillHook(skillRegistry), hooks.RecordCallback(tracker))
@@ -423,6 +423,8 @@ func combineResultHooks(hooks ...registryexec.ResultHook) registryexec.ResultHoo
 type runtimeForkRunner struct {
 	runner          subagent.Runner
 	parentSessionID string
+	/* delegationID binds package forks to their outer invocation; legacy calls retain tool lineage. */
+	delegationID string
 }
 
 func (r *runtimeForkRunner) PermissionEnforced() bool {
@@ -434,9 +436,13 @@ func (r *runtimeForkRunner) Run(ctx context.Context, task string, agentType stri
 		return "", errors.New("fork runner: subagent runner unavailable")
 	}
 	invocation, _ := tools.InvocationContextFrom(ctx)
+	delegationID := invocation.ToolCallID
+	if r.delegationID != "" {
+		delegationID = r.delegationID
+	}
 	result, err := r.runner.Run(ctx, subagent.Request{
 		ParentSessionID: r.parentSessionID, ParentRunID: invocation.RunID,
-		DelegationID: invocation.ToolCallID, Task: task, ReadOnly: false,
+		DelegationID: delegationID, Task: task, ReadOnly: false,
 		Agent: subagent.AgentID(agentType), Depth: 1, AllowedTools: allowedTools,
 	})
 	if err != nil {

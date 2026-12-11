@@ -1,0 +1,155 @@
+package agenthost
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/foxharness/internal/packageinstall"
+)
+
+/* installSkillFixture installs a declared generic skill without publishing other files as entries. */
+func installSkillFixture(t *testing.T, config agent.Config, body string) {
+	t.Helper()
+	source := t.TempDir()
+	path := filepath.Join(source, "skills", "guide", "SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	manifest := packageconfig.Manifest{ManifestVersion: 1, Name: "guide", Version: "1.0.0", HostAPI: packageconfig.VersionRange{MinInclusive: "1.0.0", MaxExclusive: "2.0.0"}, Skills: []string{"skills"}, Entries: []packageconfig.Entry{{Name: "explain", Kind: "skill", Path: "skills/guide/SKILL.md"}}}
+	raw, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(source, packageconfig.ManifestFile), raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	stores, err := packageconfig.OpenStores(config.UserHome, config.WorkDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stores.Close()
+	manager := packageinstall.Manager{Stores: stores}
+	if _, err := manager.Install(context.Background(), agent.ScopeProject, agent.PackageSource{Kind: agent.SourceLocal, Path: source}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+/* TestPublicScenarioRunsInlineForkAndWorkerThroughBoundCore covers actual outcomes and ordered boundaries. */
+func TestPublicScenarioRunsInlineForkAndWorkerThroughBoundCore(t *testing.T) {
+	for _, kind := range []string{"inline", "fork", "worker"} {
+		t.Run(kind, func(t *testing.T) {
+			requests := make(chan modelObservation, 20)
+			config := embeddedConfig(t, modelEndpoint(t, kind, requests).URL)
+			config.PermissionResponder = agent.PermissionResponderFunc(func(context.Context, agent.PermissionRequest) (agent.PermissionResponse, error) {
+				return agent.PermissionResponse{Decision: agent.PermissionAllowOnce}, nil
+			})
+			entry := "guide:explain"
+			arguments := json.RawMessage(`["", "a b", "literal\"quote"]`)
+			if kind == "worker" {
+				installWorkerFixture(t, config, true)
+				entry = "fixture:run"
+				arguments = json.RawMessage(`{}`)
+			} else {
+				body := "---\ndescription: generic fixture\n"
+				if kind == "fork" {
+					body += "context: fork\nagent: general-purpose\n"
+				}
+				body += "---\nExact arguments [$0][$1][$2]"
+				installSkillFixture(t, config, body)
+			}
+			host, err := newHost(context.Background(), config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer host.Close(context.Background())
+			s, err := host.CreateSession(context.Background(), agent.SessionOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer s.Close(context.Background())
+			events := []agent.Event{}
+			result, err := s.InvokeScenario(context.Background(), agent.ScenarioRequest{EntryID: entry, Arguments: arguments}, agent.ObserverFunc(func(ctx context.Context, event agent.Event) {
+				events = append(events, event)
+				_, err := s.Run(ctx, agent.RunRequest{Prompt: "reentrant"}, nil)
+				if failure, ok := err.(*agent.Failure); !ok || failure.Code != agent.CodeSessionBusy {
+					t.Errorf("scenario callback reentry=%v", err)
+				}
+			}))
+			if err != nil || result.Status != agent.StatusSucceeded || result.InvocationID == "" || result.EntryID != entry {
+				t.Fatalf("scenario=%#v/%v", result, err)
+			}
+			count := 1
+			if kind == "worker" {
+				count = 2
+			}
+			if len(result.Runs) != count {
+				t.Fatalf("runs=%#v", result.Runs)
+			}
+			for _, run := range result.Runs {
+				if run.Status != agent.StatusSucceeded || run.RunID == "" || run.FinalMessage != "complete" {
+					t.Fatalf("run=%#v", run)
+				}
+				if kind == "fork" {
+					if run.SessionID == s.Info().ID {
+						t.Fatal("fork ran on parent")
+					}
+				} else if run.SessionID != s.Info().ID {
+					t.Fatal("stage lost caller session")
+				}
+			}
+			if events[0].Kind != agent.EventInvocationStarted || events[len(events)-1].Kind != agent.EventInvocationCompleted {
+				t.Fatalf("boundaries=%#v", events)
+			}
+			for i, event := range events {
+				if event.Sequence != uint64(i+1) || event.InvocationID != result.InvocationID || event.EntryID != entry {
+					t.Fatalf("correlation=%#v", event)
+				}
+			}
+			if kind == "inline" {
+				request := <-requests
+				if !strings.Contains(request.prompt, `Exact arguments [][a b][literal"quote]`) {
+					t.Fatalf("structured arguments=%q", request.prompt)
+				}
+			}
+		})
+	}
+}
+
+/* TestPublicScenarioRejectsPreparationWithoutRequiredApproval prevents shell side effects before core admission. */
+func TestPublicScenarioRejectsPreparationWithoutRequiredApproval(t *testing.T) {
+	requests := make(chan modelObservation, 8)
+	config := embeddedConfig(t, modelEndpoint(t, "never", requests).URL)
+	installSkillFixture(t, config, "---\nhooks:\n  before: touch forbidden-marker\n---\nfixture task")
+	host, err := newHost(context.Background(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer host.Close(context.Background())
+	s, err := host.CreateSession(context.Background(), agent.SessionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close(context.Background())
+	result, err := s.InvokeScenario(context.Background(), agent.ScenarioRequest{EntryID: "guide:explain", Arguments: json.RawMessage(`[]`)}, nil)
+	requireFailure(t, err, agent.CodePermissionDenied)
+	if len(result.Runs) != 0 || result.Status != agent.StatusFailed {
+		t.Fatalf("unexpected execution=%#v", result)
+	}
+	if _, err := os.Stat(filepath.Join(config.WorkDir, "forbidden-marker")); !os.IsNotExist(err) {
+		t.Fatal("denied hook executed")
+	}
+	select {
+	case request := <-requests:
+		t.Fatalf("denied preparation reached model: %#v", request)
+	default:
+	}
+}

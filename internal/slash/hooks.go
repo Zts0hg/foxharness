@@ -44,6 +44,9 @@ func runHook(ctx context.Context, phase, command, workDir string, timeout time.D
 		cmd.Dir = workDir
 	}
 	if err := cmd.Run(); err != nil {
+		if observer := hookObserver(ctx); observer != nil {
+			observer(HookDiagnostic{Phase: phase, Err: err})
+		}
 		log.Printf("[slash] %s hook failed (non-blocking): %v", phase, err)
 	}
 }

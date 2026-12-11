@@ -200,6 +200,7 @@ func (r *ChildRunner) Run(ctx context.Context, request ChildRunRequest) (result 
 	}()
 
 	var child *AgentSession
+	var borrowed SessionServices
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			recordChildFailure(&result, &resultErr, "panic", fmt.Errorf("runtime child execution panic: %v", recovered))
@@ -231,6 +232,15 @@ func (r *ChildRunner) Run(ctx context.Context, request ChildRunRequest) (result 
 			if closeErr != nil {
 				recordChildFailure(&result, &resultErr, "cleanup", fmt.Errorf("close runtime child session: %w", closeErr))
 			}
+		} else if !isNilRuntimeDependency(borrowed) {
+			closeCtx, cancel := context.WithTimeout(context.Background(), childCleanupTimeout)
+			closeErr := runChildTerminalStep("borrowed services close", func() error {
+				return borrowed.Close(closeCtx)
+			})
+			cancel()
+			if closeErr != nil {
+				recordChildFailure(&result, &resultErr, "cleanup", fmt.Errorf("close unadopted child services: %w", closeErr))
+			}
 		}
 	}()
 
@@ -239,7 +249,6 @@ func (r *ChildRunner) Run(ctx context.Context, request ChildRunRequest) (result 
 		workDir = r.parentSession.WorkDir
 	}
 	var err error
-	var borrowed SessionServices
 	if r.services != nil {
 		borrower, ok := r.services.(interface{ Borrow() SessionServices })
 		if !ok {
@@ -278,6 +287,7 @@ func (r *ChildRunner) Run(ctx context.Context, request ChildRunRequest) (result 
 	}
 	runResult, err := child.Run(childContext, RunSpec{
 		Prompt: renderChildPrompt(r.parentSession.ID, request, allowed, r.parentRun.PermissionPolicy), Task: request.Task,
+		UntrustedPrompt: true,
 		ParentSessionID: r.parentSession.ID, WorkDir: workDir,
 		ProviderProtocol: r.parentSpec.ProviderProtocol, Model: r.parentRun.Model, Effort: r.parentRun.Effort,
 		MaxTurns: request.MaxTurns, ReadOnly: &readOnly, AllowedTools: allowed,
@@ -317,7 +327,7 @@ func recordChildFailure(result *ChildRunResult, resultErr *error, kind string, e
 }
 
 func requiresChildPermission(policy string) bool {
-	return policy == "interactive" || policy == "ask_remote_approval"
+	return policy == "interactive" || policy == "ask_remote_approval" || policy == "host_approval"
 }
 
 func cloneChildPermissionRequest(request *ChildPermissionRequest) *ChildPermissionRequest {
