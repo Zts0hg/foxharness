@@ -1,0 +1,11 @@
+### P-2026-1129-1628vy-4: Check message origin before inferring intent
+- claim: A model message with `RoleUser` can contain a generated task or a tool result. Check its origin before attributing instructions to the user.
+- type: pitfall
+- scope/when: consuming session messages for permissions, persistent memory or other decisions about user intent
+- root-cause: A plain list of model messages drops the display field that distinguishes legacy slash expansions. Workers control their display text. Tool results also use the user role and can repeat the task even when the model omitted a call ID.
+- workaround: Read `session.MessageRecord` before flattening messages. Honor `Untrusted` even when display text is missing or identical, check for expanded commands, and correlate results with calls. Test both the execution input and the downstream evidence with a generated exchange followed by direct user input.
+- lesson: Preserve source metadata through each consumer's decision. Test replies that echo generated instructions alongside the original prompt.
+- evidence.facts: “把扩展展开后的提示词当成用户发言提交给了记忆提取模型” 这是什么意思？这不对吗？ An isolated terminal test reproduced both scenario and slash templates under USER in the extraction requests. After filtering, both tasks still reached the foreground model and only the direct preference triggered extraction.
+- evidence.state: Verified on 2026-12-13 in feature 2026-1129-1628vy with a local provider and regression tests for mixed messages and worker display values.
+- provenance: automatic distill during memory extraction debugging, 2026-12-13, source feature 2026-1129-1628vy, derivation: inferred, confidence: high
+- status: candidate
