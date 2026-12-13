@@ -12,6 +12,7 @@ package tui
 import (
 	"context"
 	"strings"
+	"unicode"
 
 	"github.com/Zts0hg/foxharness/internal/slash"
 )
@@ -40,19 +41,39 @@ func (m Model) fileBasedSlashCommands() []slashCommand {
 	if m.slashRegistry == nil {
 		return nil
 	}
+	reserved := make(map[string]bool)
+	for _, name := range BuiltinCommandNames() {
+		reserved[strings.ToLower(name)] = true
+	}
 	out := make([]slashCommand, 0)
 	for _, cmd := range m.slashRegistry.UserInvocable() {
 		if cmd.Type == slash.CommandBuiltin {
 			continue
 		}
-		name := "/" + cmd.Name
-		out = append(out, slashCommand{
-			Name:         name,
+		entry := slashCommand{
+			Name:         "/" + cmd.Name,
 			Description:  cmd.Description,
 			Aliases:      append(append([]string(nil), cmd.Aliases...), cmd.Frontmatter.Aliases...),
 			Arguments:    cmd.Frontmatter.Arguments,
 			ArgumentHint: cmd.Frontmatter.ArgumentHint,
-		})
+		}
+		if !reserved[strings.ToLower(cmd.Name)] {
+			out = append(out, entry)
+			continue
+		}
+		/* Completing a shadowed name would execute the built-in. Keep only
+		   aliases that still dispatch to this exact file command. */
+		aliases := entry.Aliases
+		entry.Aliases = nil
+		for _, alias := range aliases {
+			if alias == "" || reserved[strings.ToLower(alias)] || strings.IndexFunc(alias, unicode.IsSpace) >= 0 {
+				continue
+			}
+			if owner, ok := m.slashRegistry.Lookup(alias); ok && owner == cmd {
+				entry.Name = "/" + alias
+				out = append(out, entry)
+			}
+		}
 	}
 	return out
 }

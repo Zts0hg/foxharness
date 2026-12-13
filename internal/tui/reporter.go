@@ -12,7 +12,9 @@ import (
 )
 
 type channelNotificationSink struct {
-	events      chan<- tea.Msg
+	events chan<- tea.Msg
+	/* Terminal facts may outlive a cancelled run, but never wait for a stopped UI. */
+	uiDone      <-chan struct{}
 	operationID uint64
 	mu          sync.Mutex
 	streaming   bool
@@ -141,6 +143,7 @@ func (s *channelNotificationSink) send(ctx context.Context, msg tea.Msg) {
 	select {
 	case s.events <- msg:
 	case <-ctx.Done():
+	case <-s.uiDone:
 	}
 }
 

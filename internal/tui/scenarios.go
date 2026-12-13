@@ -234,7 +234,7 @@ func (m Model) submitScenario(id, raw string) (tea.Model, tea.Cmd) {
 	m.appendEntry("user", "you", ScenarioDisplayPrompt(command, 1), false)
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.cancelRun = cancel
-	return m, runScenarioCmd(ctx, m.runner.(app.ScenarioApplication), command, idOperation, m.events)
+	return m, m.sessionCommand(runScenarioCmd(ctx, m.runner.(app.ScenarioApplication), command, idOperation, m.events, m.ctx.Done()))
 }
 
 /* launchScenario separates only the identity token; JSON whitespace and quoted values stay intact. */
@@ -264,9 +264,9 @@ type scenarioFinishedMsg struct {
 }
 
 /* runScenarioCmd delegates all stage execution and hooks to the application port. */
-func runScenarioCmd(ctx context.Context, host app.ScenarioApplication, command app.ScenarioCommand, operationID uint64, events chan<- tea.Msg) tea.Cmd {
+func runScenarioCmd(ctx context.Context, host app.ScenarioApplication, command app.ScenarioCommand, operationID uint64, events chan<- tea.Msg, uiDone <-chan struct{}) tea.Cmd {
 	return func() tea.Msg {
-		sink := &scenarioNotificationPresenter{facts: &channelNotificationSink{events: events, operationID: operationID, retainRunID: true}}
+		sink := &scenarioNotificationPresenter{facts: &channelNotificationSink{events: events, operationID: operationID, retainRunID: true, uiDone: uiDone}}
 		result, err := host.InvokeScenario(ctx, command, sink)
 		return scenarioFinishedMsg{operationID: operationID, result: result, err: err}
 	}

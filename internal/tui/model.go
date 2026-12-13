@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -114,11 +115,10 @@ type AutodevLauncher func(context.Context, string, autodev.Reporter) error
 
 /* Run owns interactive port creation, application initialization, and terminal program lifetime. */
 func Run(ctx context.Context, cfg Config) (runErr error) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
 	if cfg.Initialize == nil {
 		return errors.New("TUI application initializer is required")
 	}
+	ctx, cancel := context.WithCancel(ctx)
 	permissionBridge := NewPermissionBridge()
 	asker := NewAsker()
 	planReviewer := NewPlanReviewer()
@@ -127,13 +127,20 @@ func Run(ctx context.Context, cfg Config) (runErr error) {
 		InteractionNotices: permissionBridge,
 	})
 	if err != nil {
+		cancel()
 		return err
 	}
-	if startup.Close != nil {
-		defer func() {
+	var sessionCommands sync.RWMutex
+	defer func() {
+		/* Bubble Tea stops draining events on exit. Cancel the application
+		   work first, then wait for it to release the session and workers. */
+		cancel()
+		sessionCommands.Lock()
+		sessionCommands.Unlock()
+		if startup.Close != nil {
 			runErr = errors.Join(runErr, startup.Close(context.Background()))
-		}()
-	}
+		}
+	}()
 	if isNilRunner(startup.Application) {
 		return errors.New("TUI application initializer returned nil")
 	}
@@ -145,6 +152,7 @@ func Run(ctx context.Context, cfg Config) (runErr error) {
 	cfg.Executor = startup.Executor
 	cfg.MCP = startup.MCP
 	m := NewModel(ctx, startup.Application, cfg)
+	m.sessionCommands = &sessionCommands
 	if cfg.Registry != nil {
 		m = m.WithRegistry(cfg.Registry, cfg.Executor)
 	}
@@ -155,6 +163,25 @@ func Run(ctx context.Context, cfg Config) (runErr error) {
 	}
 	_, runErr = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithReportFocus(), tea.WithContext(ctx)).Run()
 	return runErr
+}
+
+/*
+sessionCommand tracks commands only once they actually start. Bubble Tea can
+discard a scheduled command or start it after the event loop has returned.
+*/
+func (m Model) sessionCommand(cmd tea.Cmd) tea.Cmd {
+	gate, ctx := m.sessionCommands, m.ctx
+	if gate == nil {
+		return cmd
+	}
+	return func() tea.Msg {
+		gate.RLock()
+		defer gate.RUnlock()
+		if ctx.Err() != nil {
+			return nil
+		}
+		return cmd()
+	}
 }
 
 func isNilRunner(value Runner) bool {
@@ -290,13 +317,14 @@ type queuedPrompt struct {
 }
 
 type Model struct {
-	mcpManager    app.MCPManager
-	mcpCancel     context.CancelFunc
-	ctx           context.Context
-	runner        Runner
-	events        chan tea.Msg
-	now           func() time.Time
-	copySelection func(string) error
+	mcpManager      app.MCPManager
+	mcpCancel       context.CancelFunc
+	ctx             context.Context
+	runner          Runner
+	sessionCommands *sync.RWMutex
+	events          chan tea.Msg
+	now             func() time.Time
+	copySelection   func(string) error
 
 	width  int
 	height int
@@ -587,7 +615,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					// queued prompt starts when the restore message lands,
 					// and the restore aborts if a newer operation began.
 					m.pendingCancelRestore = false
-					return m, tea.Batch(cancelRestoreCmd(m.ctx, m.runner, m.operationGen, m.operationGen.Load()), rearmInteractions)
+					return m, tea.Batch(m.sessionCommand(cancelRestoreCmd(m.ctx, m.runner, m.operationGen, m.operationGen.Load())), rearmInteractions)
 				}
 				next, queued := m.startQueuedPromptIfReady()
 				return next, tea.Batch(queued, rearmInteractions)
@@ -2251,7 +2279,7 @@ func (m Model) startPromptInCollaborationMode(text string, mode collaboration.Mo
 
 	runCtx, cancel := context.WithCancel(m.ctx)
 	m.cancelRun = cancel
-	return m, runPromptCmd(runCtx, m.runner, text, mode, operationID, m.events)
+	return m, m.sessionCommand(runPromptCmd(runCtx, m.runner, text, mode, operationID, m.events, m.ctx.Done()))
 }
 
 func (m *Model) beginOperation() uint64 {
@@ -2809,7 +2837,7 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 		m.runStartedAt = m.nowTime()
 		m.spinnerFrame = 0
 		m.status = "Compacting context"
-		return m, compactNowCmd(m.ctx, m.runner, customInstructions)
+		return m, m.sessionCommand(compactNowCmd(m.ctx, m.runner, customInstructions))
 	case "/clear", "/new":
 		if m.running {
 			m.status = "Cannot create a new session while a run is active"
@@ -2819,7 +2847,7 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 		m.runStartedAt = m.nowTime()
 		m.spinnerFrame = 0
 		m.status = "Creating new session"
-		return m, newSessionCmd(m.ctx, m.runner)
+		return m, m.sessionCommand(newSessionCmd(m.ctx, m.runner))
 	case "/autodev":
 		backlogPath := ""
 		if len(fields) > 1 {
@@ -3199,7 +3227,7 @@ func (m Model) executePromptCommand(cmd *slash.Command, args string, displayProm
 	runCtx, cancel := context.WithCancel(m.ctx)
 	m.cancelRun = cancel
 	sessionID := m.runner.State().Session.ID
-	return m, executePromptCommandCmd(runCtx, exec, cmd, args, sessionID, displayPrompt, m.collaborationMode, operationID)
+	return m, m.sessionCommand(executePromptCommandCmd(runCtx, exec, cmd, args, sessionID, displayPrompt, m.collaborationMode, operationID))
 }
 
 // promptCommandReadyMsg is emitted by the executor goroutine once
@@ -3346,10 +3374,10 @@ func (m Model) runInlinePromptCommand(result slash.ExecutionResult, displayPromp
 			m.status = "Effort run unsupported"
 			return m, nil
 		}
-		return m, runApplicationCmd(runCtx, m.runner, app.RunCommand{
+		return m, m.sessionCommand(runApplicationCmd(runCtx, m.runner, app.RunCommand{
 			Prompt: text, DisplayPrompt: displayPrompt, AllowedTools: allowedCopy,
 			Effort: runEffort, CollaborationMode: string(mode),
-		}, result.AfterHook, operationID, m.events)
+		}, result.AfterHook, operationID, m.events, m.ctx.Done()))
 	}
 	m.status = "Running"
 	if runEffort != "" && !m.runner.State().RunCapabilities.EffortOverrides {
@@ -3360,15 +3388,15 @@ func (m Model) runInlinePromptCommand(result slash.ExecutionResult, displayPromp
 		m.status = "Effort run unsupported"
 		return m, nil
 	}
-	return m, runApplicationCmd(runCtx, m.runner, app.RunCommand{
+	return m, m.sessionCommand(runApplicationCmd(runCtx, m.runner, app.RunCommand{
 		Prompt: text, DisplayPrompt: displayPrompt, Effort: runEffort,
 		CollaborationMode: string(mode),
-	}, result.AfterHook, operationID, m.events)
+	}, result.AfterHook, operationID, m.events, m.ctx.Done()))
 }
 
-func runApplicationCmd(ctx context.Context, runner Runner, command app.RunCommand, afterHook func(context.Context), operationID uint64, events chan<- tea.Msg) tea.Cmd {
+func runApplicationCmd(ctx context.Context, runner Runner, command app.RunCommand, afterHook func(context.Context), operationID uint64, events chan<- tea.Msg, uiDone <-chan struct{}) tea.Cmd {
 	return func() tea.Msg {
-		sink := &channelNotificationSink{events: events, operationID: operationID}
+		sink := &channelNotificationSink{events: events, operationID: operationID, uiDone: uiDone}
 		result, err := runner.Run(ctx, command, sink)
 		if afterHook != nil {
 			afterHook(ctx)
@@ -3528,10 +3556,13 @@ func (m Model) matchingSlashCommands() []slashCommand {
 			name = command.Scenario.ID
 		}
 		s := slash.Score(query, name, command.Description, command.Aliases)
-		/* Built-ins precede file commands in both the menu and dispatch. */
-		builtinAlias := i < len(slashCommands) && s == slash.ScoreAlias
-		if builtinAlias || (found && command.Scenario == nil && name == owner.Name) {
-			s = slash.ScoreExact
+		/* Dispatch owners outrank case-insensitive matches. Built-ins
+		   appear first and win ties against file commands. */
+		builtin := i < len(slashCommands)
+		builtinMatch := builtin && (s == slash.ScoreAlias || s == slash.ScoreExact)
+		fileMatch := !builtin && found && command.Scenario == nil && (name == owner.Name || name == query)
+		if builtinMatch || fileMatch {
+			s = slash.ScoreExact + 1
 		}
 		if s > 0 {
 			ranked = append(ranked, scoredSlash{command, s, i})
@@ -4177,10 +4208,10 @@ type shellCommandFinishedMsg struct {
 	result      shellcmd.Result
 }
 
-func runPromptCmd(ctx context.Context, runner Runner, prompt string, mode collaboration.Mode, operationID uint64, events chan<- tea.Msg) tea.Cmd {
+func runPromptCmd(ctx context.Context, runner Runner, prompt string, mode collaboration.Mode, operationID uint64, events chan<- tea.Msg, uiDone <-chan struct{}) tea.Cmd {
 	return runApplicationCmd(ctx, runner, app.RunCommand{
 		Prompt: prompt, CollaborationMode: string(mode),
-	}, nil, operationID, events)
+	}, nil, operationID, events, uiDone)
 }
 
 func runShellCommandCmd(ctx context.Context, workDir string, command string, operationID uint64) tea.Cmd {

@@ -173,6 +173,66 @@ func TestSlashQuitKeepsBuiltinPrecedence(t *testing.T) {
 	}
 }
 
+/* TestSlashShadowedCommandCannotRedirectBuiltin keeps dispatch and completion tied to the same action. */
+func TestSlashShadowedCommandCannotRedirectBuiltin(t *testing.T) {
+	for _, tc := range []struct{ file, alias, want string }{
+		{"help", "quit", "/exit"},
+		{"new", "exit", "/exit"},
+		{"status", "cancel", "/cancel"},
+	} {
+		t.Run(tc.file+"-"+tc.alias, func(t *testing.T) {
+			registry := newRegistryWithPromptCommandFrontmatter(t, tc.file, "file prompt", slash.Frontmatter{Aliases: []string{tc.alias}})
+			m := NewModel(t.Context(), newScenarioTestRunner(), Config{}).WithRegistry(registry, slash.NewExecutor())
+			m, _ = update(t, m, keyRunes("/"+tc.alias))
+			completed, _ := update(t, m, keyTab())
+			if string(completed.input) != tc.want {
+				t.Errorf("Tab completed %q, want %q", completed.input, tc.want)
+			}
+			m, cmd := update(t, m, keyEnter())
+			if tc.want == "/exit" {
+				assertQuitCommand(t, cmd)
+			} else if m.status != "No active run" {
+				t.Errorf("Enter status = %q, want cancel", m.status)
+			}
+		})
+	}
+}
+
+/* TestSlashShadowedCommandRetainsItsOwnAlias exercises a file reachable only through its alias. */
+func TestSlashShadowedCommandRetainsItsOwnAlias(t *testing.T) {
+	for _, name := range []string{"status", "quit", "HeLp"} {
+		t.Run(name, func(t *testing.T) {
+			registry := newRegistryWithPromptCommandFrontmatter(t, name, "file prompt", slash.Frontmatter{Aliases: []string{"custom-alias"}})
+			registry.Register(&slash.Command{Type: slash.CommandPrompt, Name: "Custom-Alias", Source: slash.SourceUser, Content: "other", Frontmatter: slash.Frontmatter{UserInvocable: true}})
+			r := newScenarioTestRunner()
+			m := NewModel(t.Context(), r, Config{}).WithRegistry(registry, slash.NewExecutor())
+			m, _ = update(t, m, keyRunes("/custom-alias"))
+			completed, _ := update(t, m, keyTab())
+			if string(completed.input) != "/custom-alias" {
+				t.Errorf("Tab replaced the file alias with %q", completed.input)
+			}
+			drivePromptCommand(t, m)
+			if len(r.runs) != 1 || r.runs[0] != "file prompt" {
+				t.Fatalf("Enter dispatched %v, want the file prompt", r.runs)
+			}
+		})
+	}
+}
+
+/* TestSlashShadowedCommandOnlyListsCallableAliases keeps menu actions consistent with argument parsing. */
+func TestSlashShadowedCommandOnlyListsCallableAliases(t *testing.T) {
+	registry := newRegistryWithPromptCommandFrontmatter(t, "help", "file prompt", slash.Frontmatter{Aliases: []string{"quit now", "show-help", "shared"}})
+	registry.Register(&slash.Command{Type: slash.CommandPrompt, Name: "shared", Source: slash.SourceProject, Content: "other", Frontmatter: slash.Frontmatter{UserInvocable: true}})
+	m := NewModel(t.Context(), newScenarioTestRunner(), Config{}).WithRegistry(registry, slash.NewExecutor())
+	var got []string
+	for _, entry := range m.fileBasedSlashCommands() {
+		got = append(got, entry.Name)
+	}
+	if strings.Join(got, " ") != "/show-help /shared" {
+		t.Fatalf("unexpected file actions %q", got)
+	}
+}
+
 /* TestSlashAliasCompletionUsesRegistryPrecedence exercises Enter and Tab on a shared alias. */
 func TestSlashAliasCompletionUsesRegistryPrecedence(t *testing.T) {
 	registry := newRegistryWithPromptCommandFrontmatter(t, "beta", "project", slash.Frontmatter{Aliases: []string{"zxy"}})
