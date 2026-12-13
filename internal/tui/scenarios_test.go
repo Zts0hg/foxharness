@@ -50,6 +50,42 @@ func TestScenarioBusyCommandsCannotReplaceCancelOrOperation(t *testing.T) {
 	}
 }
 
+/* TestScenarioCompletionDrainsSharedEventsInOrder delivers login and permission notices before the terminal. */
+func TestScenarioCompletionDrainsSharedEventsInOrder(t *testing.T) {
+	m := NewModel(t.Context(), newScenarioTestRunner(), Config{MCP: &fakeMCP{}})
+	next, run := m.handleSlashCommand("/scenario fixture:workflow {}")
+	m = next.(Model)
+	next, login := m.handleSlashCommand("/mcp login browser")
+	m = next.(Model)
+	if run == nil || login == nil {
+		t.Fatal("expected concurrent scenario and login")
+	}
+	start := len(m.entries)
+	id := m.activeOperationID
+	m.events <- runEventMsg{operationID: id, role: "system", body: "before"}
+	loginResult := login()
+	m.events <- runEventMsg{operationID: id + 1, role: "system", body: "stale"}
+	m.events <- permissionAutoApprovedMsg{action: "read file"}
+	m.events <- runEventMsg{operationID: id, role: "system", body: "after"}
+	next, _ = m.Update(run())
+	m = next.(Model)
+	var got []string
+	for _, entry := range m.entries[start:] {
+		if entry.title == "scenario result" {
+			break
+		}
+		got = append(got, entry.role+" "+entry.body)
+	}
+	want := []string{"system before", "command Open this URL to authorize: http://localhost/authorize", "review read file", "system after"}
+	if !reflect.DeepEqual(got, want) || len(m.events) != 0 {
+		t.Fatalf("events before terminal = %q, remaining = %d", got, len(m.events))
+	}
+	next, _ = m.Update(loginResult)
+	if !entriesContain(next.(Model).entries, "command", "management complete") {
+		t.Fatal("missing login result")
+	}
+}
+
 /* TestScenarioStageCompletionKeepsQueueUntilOneOuterTerminal preserves all stage evidence. */
 func TestScenarioStageCompletionKeepsQueueUntilOneOuterTerminal(t *testing.T) {
 	for _, cancelled := range []bool{false, true} {

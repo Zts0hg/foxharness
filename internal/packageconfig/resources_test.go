@@ -3,8 +3,37 @@ package packageconfig
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
+
+/* TestWalkSkillsRequiresExactSkillFilename retains nested skills below a lowercase document. */
+func TestWalkSkillsRequiresExactSkillFilename(t *testing.T) {
+	directory := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(directory, "skills/team/nested"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"skills/team/skill.md", "skills/team/nested/SKILL.md"} {
+		if err := os.WriteFile(filepath.Join(directory, file), []byte("fixture"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	var names []string
+	if err := WalkSkills(root, []string{"skills"}, func(resource, name string) error {
+		names = append(names, name+"="+resource)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(names, []string{"team:nested=skills/team/nested/SKILL.md"}) {
+		t.Fatalf("lowercase skill.md changed package skills: %v", names)
+	}
+}
 
 /*
 resourceFixture creates only test-owned resources; validation must execute none.

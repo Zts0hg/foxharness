@@ -533,10 +533,10 @@ func (m Model) Init() tea.Cmd {
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case mcpURLMsg:
-		m.appendCommandEntry("MCP login", "Open this URL to authorize: "+string(msg))
+	if m.applyQueuedEvent(msg) {
 		return m, waitForRunEvent(m.ctx, m.events)
+	}
+	switch msg := msg.(type) {
 	case mcpResultMsg:
 		m.mcpCancel = nil
 		if msg.err != nil {
@@ -563,13 +563,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.BlurMsg:
 		m.terminalFocused = false
 		return m, nil
-
-	case runEventMsg:
-		if !m.acceptsOperation(msg.operationID) {
-			return m, waitForRunEvent(m.ctx, m.events)
-		}
-		m.applyRunEvent(msg)
-		return m, waitForRunEvent(m.ctx, m.events)
 
 	case cancelRestoreFinishedMsg:
 		if m.running {
@@ -659,19 +652,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case permissionUserMsg:
 		m.approvalForm = newApprovalForm(msg.req)
 		return m, nil
-
-	case permissionReviewMsg:
-		m.status = msg.status
-		return m, waitForRunEvent(m.ctx, m.events)
-
-	case permissionAutoApprovedMsg:
-		m.appendEntry("review", "", msg.action, false)
-		m.status = "Auto-approved"
-		return m, waitForRunEvent(m.ctx, m.events)
-
-	case permissionStateChangedMsg:
-		m.permissionSnapshot = permissionSnapshot(m.runner)
-		return m, waitForRunEvent(m.ctx, m.events)
 
 	case approvalDoneMsg:
 		return m.handleApprovalDone()
@@ -3972,13 +3952,33 @@ func (m Model) lastEntryContainsError(err error) bool {
 	return last.err && strings.Contains(last.body, err.Error())
 }
 
+/* applyQueuedEvent handles the shared event stream in order. Only Update rearms the listener. */
+func (m *Model) applyQueuedEvent(msg tea.Msg) bool {
+	switch msg := msg.(type) {
+	case runEventMsg:
+		if m.acceptsOperation(msg.operationID) {
+			m.applyRunEvent(msg)
+		}
+	case mcpURLMsg:
+		m.appendCommandEntry("MCP login", "Open this URL to authorize: "+string(msg))
+	case permissionReviewMsg:
+		m.status = msg.status
+	case permissionAutoApprovedMsg:
+		m.appendEntry("review", "", msg.action, false)
+		m.status = "Auto-approved"
+	case permissionStateChangedMsg:
+		m.permissionSnapshot = permissionSnapshot(m.runner)
+	default:
+		return false
+	}
+	return true
+}
+
 func (m *Model) drainRunEvents() {
 	for {
 		select {
 		case msg := <-m.events:
-			if event, ok := msg.(runEventMsg); ok && m.acceptsOperation(event.operationID) {
-				m.applyRunEvent(event)
-			}
+			m.applyQueuedEvent(msg)
 		default:
 			return
 		}

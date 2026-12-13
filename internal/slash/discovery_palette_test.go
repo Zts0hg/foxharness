@@ -6,6 +6,32 @@ import (
 	"testing"
 )
 
+/* TestDiscoveryRequiresExactSkillFilename preserves namespaces on case-insensitive filesystems. */
+func TestDiscoveryRequiresExactSkillFilename(t *testing.T) {
+	for _, config := range []string{".claude", ".foxharness"} {
+		t.Run(config, func(t *testing.T) {
+			home := t.TempDir()
+			for _, file := range []string{
+				"commands/team/skill.md", "commands/team/build.md",
+				"skills/group/skill.md", "skills/group/nested/SKILL.md",
+			} {
+				writeFile(t, filepath.Join(home, config, file), "fixture")
+			}
+			commands, _, err := DiscoverCommands("", home)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var names []string
+			for _, command := range commands {
+				names = append(names, command.Name)
+			}
+			if !reflect.DeepEqual(names, []string{"group:nested", "team:build", "team:skill"}) {
+				t.Fatalf("lowercase skill.md changed namespace discovery: %v", names)
+			}
+		})
+	}
+}
+
 /* TestDiscoveryExcludesHiddenAndSupportingFiles distinguishes command namespaces from skill resources. */
 func TestDiscoveryExcludesHiddenAndSupportingFiles(t *testing.T) {
 	for _, config := range []string{".claude", ".foxharness"} {

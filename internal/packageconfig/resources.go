@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -27,7 +28,16 @@ func WalkSkills(root *os.Root, directories []string, visit func(resource, name s
 			if strings.HasPrefix(d.Name(), ".") {
 				return fs.SkipDir
 			}
-			resource := path.Join(name, "SKILL.md")
+			/* Stat alone can find a lowercase document on a case-insensitive filesystem. */
+			const marker = "SKILL.md"
+			entries, err := fs.ReadDir(skills.FS(), name)
+			if err != nil {
+				return err
+			}
+			if !slices.ContainsFunc(entries, func(child fs.DirEntry) bool { return child.Name() == marker }) {
+				return nil
+			}
+			resource := path.Join(name, marker)
 			info, err := skills.Stat(resource)
 			if os.IsNotExist(err) || err == nil && info.IsDir() {
 				return nil

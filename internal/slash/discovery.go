@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -133,6 +134,11 @@ func loadFromResourceDir(dir string, source CommandSource, allowMarkdown bool) [
 		}
 		if d.IsDir() {
 			if path == dir {
+				return nil
+			}
+			/* A case-insensitive lookup also finds an ordinary skill.md command. */
+			entries, err := os.ReadDir(path)
+			if err != nil || !slices.ContainsFunc(entries, func(child fs.DirEntry) bool { return child.Name() == skillFileName }) {
 				return nil
 			}
 			skillFile := filepath.Join(path, skillFileName)

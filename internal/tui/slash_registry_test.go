@@ -200,7 +200,7 @@ func TestSlashShadowedCommandCannotRedirectBuiltin(t *testing.T) {
 
 /* TestSlashShadowedCommandRetainsItsOwnAlias exercises a file reachable only through its alias. */
 func TestSlashShadowedCommandRetainsItsOwnAlias(t *testing.T) {
-	for _, name := range []string{"status", "quit", "HeLp"} {
+	for _, name := range []string{"status", "quit", "HeLp", "new draft", "quit notes", "review\u00a0PR"} {
 		t.Run(name, func(t *testing.T) {
 			registry := newRegistryWithPromptCommandFrontmatter(t, name, "file prompt", slash.Frontmatter{Aliases: []string{"custom-alias"}})
 			registry.Register(&slash.Command{Type: slash.CommandPrompt, Name: "Custom-Alias", Source: slash.SourceUser, Content: "other", Frontmatter: slash.Frontmatter{UserInvocable: true}})

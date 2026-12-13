@@ -45,6 +45,9 @@ func (m Model) fileBasedSlashCommands() []slashCommand {
 	for _, name := range BuiltinCommandNames() {
 		reserved[strings.ToLower(name)] = true
 	}
+	callable := func(name string) bool {
+		return name != "" && !reserved[strings.ToLower(name)] && strings.IndexFunc(name, unicode.IsSpace) < 0
+	}
 	out := make([]slashCommand, 0)
 	for _, cmd := range m.slashRegistry.UserInvocable() {
 		if cmd.Type == slash.CommandBuiltin {
@@ -57,16 +60,16 @@ func (m Model) fileBasedSlashCommands() []slashCommand {
 			Arguments:    cmd.Frontmatter.Arguments,
 			ArgumentHint: cmd.Frontmatter.ArgumentHint,
 		}
-		if !reserved[strings.ToLower(cmd.Name)] {
+		if callable(cmd.Name) {
 			out = append(out, entry)
 			continue
 		}
-		/* Completing a shadowed name would execute the built-in. Keep only
-		   aliases that still dispatch to this exact file command. */
+		/* Dispatch reads just the first token. Complete a reserved or multiword
+		   name only through aliases that still resolve to this file. */
 		aliases := entry.Aliases
 		entry.Aliases = nil
 		for _, alias := range aliases {
-			if alias == "" || reserved[strings.ToLower(alias)] || strings.IndexFunc(alias, unicode.IsSpace) >= 0 {
+			if !callable(alias) {
 				continue
 			}
 			if owner, ok := m.slashRegistry.Lookup(alias); ok && owner == cmd {
