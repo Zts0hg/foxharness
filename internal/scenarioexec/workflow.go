@@ -13,6 +13,7 @@ import (
 
 	"github.com/Zts0hg/foxharness/agent"
 	"github.com/Zts0hg/foxharness/extension"
+	"github.com/Zts0hg/foxharness/internal/schema"
 )
 
 /* Worker is the existing process transport's narrow workflow invocation port. */
@@ -51,6 +52,9 @@ func (i *invocation) executeWorkflow(ctx context.Context, entry Entry, request a
 	arguments := bytes.TrimSpace(request.Arguments)
 	if entry.Schema == nil || entry.Worker == nil || i.binding.Router == nil || i.binding.Run == nil || i.binding.SessionID == "" {
 		return i.fail(fmt.Errorf("worker execution binding is unavailable"), agent.CodeEntryUnavailable, "worker")
+	}
+	if _, err := schema.CheckToolArgumentKeys(arguments); err != nil {
+		return i.fail(err, agent.CodeInvalidArguments, "arguments")
 	}
 	if err := entry.Schema.Validate(arguments); err != nil {
 		return i.fail(err, agent.CodeInvalidArguments, "arguments")

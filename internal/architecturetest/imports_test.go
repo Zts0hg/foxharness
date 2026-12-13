@@ -584,7 +584,7 @@ func violationReason(edge importEdge) string {
 			return "package loading may depend only on declarations, transport, skills, public values and session/tool capability ports"
 		}
 	case edge.From == "internal/scenarioexec":
-		if !oneOf(edge.To, "agent", "extension", "internal/packageconfig", "internal/extensionproc", "internal/slash") {
+		if !oneOf(edge.To, "agent", "extension", "internal/packageconfig", "internal/extensionproc", "internal/slash", "internal/schema") {
 			return "scenario execution receives bound core ports instead of importing runtime or default assembly"
 		}
 	case edge.From == "internal/packagecmd":

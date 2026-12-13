@@ -19,7 +19,7 @@ func TestCoreLibraryDependencyRules(t *testing.T) {
 		"internal/packageinstall": {"agent", "internal/packageconfig", "internal/processtree"},
 		"internal/extensionproc":  {"agent", "extension", "internal/processtree"},
 		"internal/packageloader":  {"agent", "extension", "internal/packageconfig", "internal/extensionproc", "internal/slash", "internal/runtime", "internal/tools", "internal/toolprotocol", "internal/toolpolicy", "internal/schema"},
-		"internal/scenarioexec":   {"agent", "extension", "internal/packageconfig", "internal/extensionproc", "internal/slash"},
+		"internal/scenarioexec":   {"agent", "extension", "internal/packageconfig", "internal/extensionproc", "internal/slash", "internal/schema"},
 		"internal/packagecmd":     {"internal/app"},
 		"internal/agenthost": {
 			"agent", "internal/packageconfig", "internal/packageloader", "internal/scenarioexec",

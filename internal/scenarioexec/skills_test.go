@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/Zts0hg/foxharness/agent"
@@ -198,6 +199,84 @@ func TestSkillDispatcherRejectsPolicyAndFormalPlanBeforePreparation(t *testing.T
 			}
 			if _, err := os.Stat(filepath.Join(binding.WorkDir, "marker")); !errors.Is(err, os.ErrNotExist) {
 				t.Fatalf("preparation effect: %v", err)
+			}
+		})
+	}
+}
+
+/* TestSkillRejectsBlankTask checks static and shell-expanded tasks before starting either kind of run. */
+func TestSkillRejectsBlankTask(t *testing.T) {
+	for _, tc := range []struct{ name, body, args string }{
+		{"missing", "$0", `[]`},
+		{"blank", "$0", `["  "]`},
+		{"fork", "---\ncontext: fork\n---\n$0", `[""]`},
+		{"shell", "!`printf ''`", `[]`},
+		{"fork-shell", "---\ncontext: fork\n---\n!`printf ''`", `[]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			entry, binding := skillFixture(t, tc.body)
+			if !strings.Contains(tc.body, "!`") {
+				binding.AuthorizeSkill = func(context.Context, SkillAssessment) error {
+					t.Fatal("statically blank task entered approval")
+					return nil
+				}
+			}
+			binding.Run = func(context.Context, agent.RunRequest, agent.Observer) (agent.RunResult, error) {
+				t.Fatal("blank task reached inline execution")
+				return agent.RunResult{}, nil
+			}
+			binding.Fork = func(context.Context, ForkRequest, agent.Observer) (ForkResult, error) {
+				t.Fatal("blank task reached child execution")
+				return ForkResult{}, nil
+			}
+			request := agent.ScenarioRequest{EntryID: entry.Info.ID, Arguments: json.RawMessage(tc.args)}
+			result, err := skillDispatcher(entry, binding).Invoke(t.Context(), request, nil)
+			if err == nil || result.Failure == nil || result.Failure.Code != agent.CodeInvalidArguments || len(result.Runs) != 0 {
+				t.Fatalf("blank task result=%+v, err=%v", result, err)
+			}
+		})
+	}
+}
+
+/* TestSkillRetainsSupplementalInstructions preserves an effective task when only the template expands to empty. */
+func TestSkillRetainsSupplementalInstructions(t *testing.T) {
+	entry, binding := skillFixture(t, "$0")
+	entry.Instructions = "Describe the project."
+	result, err := invokeSkill(t.Context(), skillDispatcher(entry, binding), agent.RunOptions{}, nil)
+	if err != nil || result.Status != agent.StatusSucceeded || len(result.Runs) != 1 {
+		t.Fatalf("supplemental task result=%+v, err=%v", result, err)
+	}
+}
+
+/* TestSkillTimeoutIncludesApproval verifies that neither a delayed approval nor an approval error starts work after expiry. */
+func TestSkillTimeoutIncludesApproval(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		approvalErr error
+	}{
+		{"late-approval", nil},
+		{"approval-error", errors.New("approval stopped")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			entry, binding := skillFixture(t, "---\nhooks:\n  before: touch marker\n---\nTask")
+			synctest.Test(t, func(t *testing.T) {
+				timeout := time.Second
+				start := time.Now()
+				binding.AuthorizeSkill = func(ctx context.Context, _ SkillAssessment) error {
+					deadline, ok := ctx.Deadline()
+					if !ok || !deadline.Equal(start.Add(timeout)) {
+						t.Fatalf("approval deadline=%v, want %v", deadline, start.Add(timeout))
+					}
+					<-ctx.Done()
+					return tc.approvalErr
+				}
+				result, err := invokeSkill(context.Background(), skillDispatcher(entry, binding), agent.RunOptions{Timeout: &timeout}, nil)
+				if !errors.Is(err, context.DeadlineExceeded) || result.Status != agent.StatusCancelled || len(result.Runs) != 0 {
+					t.Fatalf("approval timeout result=%+v, err=%v", result, err)
+				}
+			})
+			if _, err := os.Stat(filepath.Join(binding.WorkDir, "marker")); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("unexpected preparation effect: %v", err)
 			}
 		})
 	}

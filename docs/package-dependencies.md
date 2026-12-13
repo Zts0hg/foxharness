@@ -161,6 +161,7 @@ flowchart TD
     LOADER --> TOOLPROTOCOL[internal/toolprotocol]
     LOADER --> TOOLPOLICY[internal/toolpolicy]
     LOADER --> SCHEMA[internal/schema]
+    DISPATCH --> SCHEMA
     CHILD[internal/childruntime] --> LOADER
     CMD[cmd/fox] --> LOADER
     INSTALL[internal/packageinstall] --> CONFIG
@@ -180,7 +181,7 @@ flowchart TD
 | `internal/packageinstall` | `agent`, `internal/packageconfig`, `internal/processtree` |
 | `internal/extensionproc` | `agent`, `extension`, `internal/processtree` |
 | `internal/packageloader` | `agent`, `extension` (typed registration/host callback values), `internal/packageconfig`, `internal/extensionproc`, `internal/slash`, `internal/runtime` (session-services and capability ports only), `internal/tools`, `internal/toolprotocol`, `internal/toolpolicy`, `internal/schema` (permission-bounded mounting and result adaptation) |
-| `internal/scenarioexec` | `agent`, `extension`, `internal/packageconfig`, `internal/extensionproc`, `internal/slash` |
+| `internal/scenarioexec` | `agent`, `extension`, `internal/packageconfig`, `internal/extensionproc`, `internal/slash`, `internal/schema` for the same JSON argument key checks used by package tools |
 | `internal/packagecmd` | `internal/app` |
 | `internal/agenthost` | `agent`; `internal/packageconfig`, `internal/packageloader`, `internal/scenarioexec`; existing `internal/runtime`, `internal/engine`, `internal/session`, `internal/provider`, `internal/modelinvoke`, `internal/tools`, `internal/registryexec`, `internal/toolruntime`, `internal/permission`, `internal/compaction`, `internal/runtimecompaction`, `internal/runtimejournal`, `internal/childruntime`, `internal/mcpintegration`, `internal/schema`, `internal/slash`; explicit provider validation through `internal/llmconfig` and `internal/effort`, session context through `internal/memory` and `internal/media`, constrained results through `internal/toolresult`, and existing execution adapters `internal/turnpolicy`, `internal/slash/skilltool`, `internal/subagent` |
 

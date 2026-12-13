@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Zts0hg/foxharness/agent"
 	"github.com/Zts0hg/foxharness/internal/slash"
@@ -71,6 +72,9 @@ func (i *invocation) executeSkill(ctx context.Context, entry Entry, request agen
 	if plan.Fork && i.binding.Fork == nil || !plan.Fork && i.binding.Run == nil {
 		return i.fail(fmt.Errorf("bound scenario execution is unavailable"), agent.CodeEntryUnavailable, "preparation")
 	}
+	if err := i.validateSkillTask(entry.Instructions, plan.Template); err != nil {
+		return err
+	}
 	options, err := effectiveOptions(i.binding.Options, entry.Options, request.Options, plan.AllowedTools, plan.Effort)
 	if err == nil && i.binding.ResolveOptions != nil {
 		options, err = i.binding.ResolveOptions(ctx, cloneOptions(options))
@@ -90,17 +94,21 @@ func (i *invocation) executeSkill(ctx context.Context, entry Entry, request agen
 	if i.binding.AuthorizeSkill == nil {
 		return i.fail(fmt.Errorf("skill permission assessment is unavailable"), agent.CodePermissionDenied, "preparation")
 	}
-	assessment := SkillAssessment{EntryID: entry.Info.ID, Arguments: args, Plan: copyPlan(plan), Options: cloneOptions(options), ForkPermissionEnforced: bridge.PermissionEnforced()}
-	if err := i.binding.AuthorizeSkill(ctx, assessment); err != nil {
-		return i.fail(err, agent.CodePermissionDenied, "preparation")
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
 	if options.Timeout != nil {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, *options.Timeout)
 		defer cancel()
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	assessment := SkillAssessment{EntryID: entry.Info.ID, Arguments: args, Plan: copyPlan(plan), Options: cloneOptions(options), ForkPermissionEnforced: bridge.PermissionEnforced()}
+	approvalErr := i.binding.AuthorizeSkill(ctx, assessment)
+	if err := ctx.Err(); err != nil {
+		return i.fail(err, agent.CodeCancelled, "preparation")
+	}
+	if approvalErr != nil {
+		return i.fail(approvalErr, agent.CodePermissionDenied, "preparation")
 	}
 	ctx = slash.WithHookObserver(ctx, func(d slash.HookDiagnostic) {
 		i.result.Warnings = append(i.result.Warnings, agent.Warning{Source: "skill_hook", Operation: entry.Info.ID, Phase: d.Phase, Message: d.Err.Error()})
@@ -117,6 +125,9 @@ func (i *invocation) executeSkill(ctx context.Context, entry Entry, request agen
 	if prepared.Fork {
 		return nil
 	}
+	if err := i.validateSkillTask(entry.Instructions, prepared.Content); err != nil {
+		return err
+	}
 	i.emit(ctx, agent.Event{Kind: agent.EventStageStarted})
 	result, runErr := i.binding.Run(ctx, agent.RunRequest{Prompt: supplement(entry.Instructions, prepared.Content), Options: cloneOptions(options)}, agent.ObserverFunc(i.emit))
 	if result.RunID != "" {
@@ -130,6 +141,17 @@ func (i *invocation) executeSkill(ctx context.Context, entry Entry, request agen
 		return ctx.Err()
 	}
 	return runErr
+}
+
+/*
+validateSkillTask rejects an empty task before approval and checks it again
+after shell expansion, which may replace the entire template with empty output.
+*/
+func (i *invocation) validateSkillTask(instructions, task string) error {
+	if strings.TrimSpace(task) == "" && strings.TrimSpace(instructions) == "" {
+		return i.fail(fmt.Errorf("skill prompt is empty after expansion"), agent.CodeInvalidArguments, "preparation")
+	}
+	return nil
 }
 
 /* copyPlan prevents permission assessment from modifying the actual execution plan. */
@@ -171,6 +193,9 @@ func (f *skillFork) Run(ctx context.Context, prompt, agentType string, tools []s
 	}
 	if i.binding.Fork == nil {
 		return "", &agent.Failure{Code: agent.CodeEntryUnavailable, Message: "bound child runner is unavailable"}
+	}
+	if err := i.validateSkillTask(f.entry.Instructions, prompt); err != nil {
+		return "", err
 	}
 	options := cloneOptions(f.options)
 	options.AllowedTools = intersectTools(options.AllowedTools, tools)

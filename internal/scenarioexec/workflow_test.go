@@ -331,6 +331,30 @@ func TestWorkflowRejectsInvalidArgumentsBeforeWorkerEffects(t *testing.T) {
 	}
 }
 
+/* TestWorkflowRejectsDuplicateKeys prevents forwarding values lost during object schema validation. */
+func TestWorkflowRejectsDuplicateKeys(t *testing.T) {
+	entry, binding, _ := workflowFixture(t)
+	var err error
+	entry.Schema, err = packageconfig.CompileSchema([]byte(`{"type":"object","properties":{"options":{"type":"object","properties":{"count":{"minimum":1}}}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry.Worker = workflowFunc(func(context.Context, extension.Invocation) (json.RawMessage, error) {
+		t.Error("ambiguous arguments reached worker")
+		return nil, nil
+	})
+	for _, raw := range []string{
+		`{"options":{"count":-1},"options":{}}`,
+		`{"options":{"count":-1,"\u0063ount":2}}`,
+	} {
+		request := agent.ScenarioRequest{EntryID: entry.Info.ID, Arguments: json.RawMessage(raw)}
+		result, err := skillDispatcher(entry, binding).Invoke(t.Context(), request, nil)
+		if err == nil || result.Failure == nil || result.Failure.Code != agent.CodeInvalidArguments || result.Failure.Phase != "arguments" {
+			t.Errorf("arguments=%s result=%+v err=%v", raw, result, err)
+		}
+	}
+}
+
 /* TestWorkflowUsesIndependentWorkerAndNestedTool exercises two real stdio stages with a same-worker tool response. */
 func TestWorkflowUsesIndependentWorkerAndNestedTool(t *testing.T) {
 	directory := t.TempDir()

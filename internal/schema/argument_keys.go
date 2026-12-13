@@ -35,7 +35,7 @@ func CheckToolArgumentKeys(raw json.RawMessage) (caseAliases bool, err error) {
 				}
 				name := key.(string)
 				if seen[name] {
-					return fmt.Errorf("duplicate tool argument key %q", name)
+					return fmt.Errorf("duplicate argument key %q", name)
 				}
 				seen[name] = true
 				fold := strings.Map(foldArgumentRune, name)
