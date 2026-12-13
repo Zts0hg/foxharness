@@ -11,7 +11,52 @@ import (
 
 	"github.com/Zts0hg/foxharness/agent"
 	"github.com/Zts0hg/foxharness/extension"
+	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/foxharness/internal/scenarioexec"
 )
+
+/* cancelledStageWorker models a core.cancel received before the registered callback runs. */
+type cancelledStageWorker struct{ *Worker }
+
+/* Invoke catches the cancelled stage error and supplies successful supplemental output. */
+func (w cancelledStageWorker) Invoke(ctx context.Context, call extension.Invocation) (json.RawMessage, error) {
+	binding, err := w.bindInvocation(ctx, call)
+	if err != nil {
+		return nil, err
+	}
+	defer w.releaseInvocation(binding)
+	stage, cancel := context.WithCancel(ctx)
+	cancel()
+	_, err = w.runStage(stage, extension.CoreRunRequest{InvocationID: call.InvocationID, Token: call.Token, Request: agent.RunRequest{Prompt: "stage"}})
+	if !errors.Is(err, context.Canceled) || ctx.Err() != nil {
+		return nil, errors.New("expected cancellation of only the admitted stage")
+	}
+	return json.RawMessage(`{"caught":true}`), nil
+}
+
+/* TestAdmittedStageCancellationReachesDispatcher preserves cancellation without starting a core run. */
+func TestAdmittedStageCancellationReachesDispatcher(t *testing.T) {
+	router := scenarioexec.NewRouter()
+	worker := cancelledStageWorker{&Worker{callbacks: router.Callbacks(), invocations: map[string]*invocationBinding{}}}
+	schema, err := packageconfig.CompileSchema(json.RawMessage(`{"type":"object"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dispatcher := scenarioexec.New(func(id string) (scenarioexec.Entry, error) {
+		return scenarioexec.Entry{Info: agent.EntryInfo{ID: id, Kind: agent.EntryWorker, Name: "task"}, Worker: worker, Schema: schema}, nil
+	}, scenarioexec.Binding{
+		Router: router, SessionID: "session",
+		ValidateOptions: func(context.Context, agent.RunOptions) error { return nil },
+		Run: func(context.Context, agent.RunRequest, agent.Observer) (agent.RunResult, error) {
+			t.Fatal("cancelled stage started a core run")
+			return agent.RunResult{}, nil
+		},
+	})
+	result, err := dispatcher.Invoke(t.Context(), agent.ScenarioRequest{EntryID: "sample:task", Arguments: json.RawMessage(`{}`)}, nil)
+	if !errors.Is(err, context.Canceled) || result.Status != agent.StatusCancelled || len(result.Runs) != 0 || string(result.Output) != `{"caught":true}` {
+		t.Fatalf("admitted stage cancellation lost: %+v / %v", result, err)
+	}
+}
 
 /* TestLateProgressAfterCancelKeepsOtherInvocationAlive delivers two queued frames across cancellation. */
 func TestLateProgressAfterCancelKeepsOtherInvocationAlive(t *testing.T) {

@@ -75,8 +75,10 @@ func (w *Worker) runStage(ctx context.Context, request extension.CoreRunRequest)
 	defer cancel()
 	stop := context.AfterFunc(ctx, cancel)
 	defer stop()
-	if err := errors.Join(ctx.Err(), operation.Err()); err != nil {
-		return agent.RunResult{}, err
+	// The dispatcher records every admitted stage, including cancellation
+	// that arrived before the asynchronous callback began.
+	if ctx.Err() != nil {
+		cancel()
 	}
 	result, err := w.callbacks.RunStage(operation, request)
 	return result, errors.Join(err, operation.Err())

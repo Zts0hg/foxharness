@@ -171,13 +171,24 @@ func (p *peer) readLoop() {
 	}
 }
 
+/* marshalWire keeps HTML characters in bounded JSON values literal at every framing layer. */
+func marshalWire(value any) ([]byte, error) {
+	var buf bytes.Buffer
+	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(value); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(buf.Bytes(), []byte{'\n'}), nil
+}
+
 /* writeLocked writes a complete bounded frame while the direction mutex is held. */
 func (p *peer) writeLocked(f frame) error {
 	if err := p.ctx.Err(); err != nil {
 		return err
 	}
 	f.JSONRPC = "2.0"
-	raw, err := json.Marshal(f)
+	raw, err := marshalWire(f)
 	if err != nil {
 		return err
 	}
@@ -226,7 +237,7 @@ func (p *peer) notify(ctx context.Context, method string, params any) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	raw, err := json.Marshal(params)
+	raw, err := marshalWire(params)
 	if err != nil {
 		return err
 	}
@@ -250,7 +261,7 @@ func (p *peer) callWithCancellation(ctx context.Context, method string, params a
 	if err := ctx.Err(); err != nil {
 		return frame{}, err
 	}
-	raw, err := json.Marshal(params)
+	raw, err := marshalWire(params)
 	if err != nil {
 		return frame{}, err
 	}
@@ -339,7 +350,7 @@ func (p *peer) respond(id string, value any, err error, partial PartialOutcome) 
 			f.Error = &RPCError{Code: -32000, Message: err.Error(), Data: partial}
 		}
 	} else {
-		raw, marshalErr := json.Marshal(value)
+		raw, marshalErr := marshalWire(value)
 		if marshalErr != nil {
 			f.Error = &RPCError{Code: -32603, Message: "invalid handler output"}
 		} else {

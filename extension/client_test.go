@@ -1,16 +1,81 @@
 package extension
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/Zts0hg/foxharness/agent"
 )
+
+/* TestClientPreservesBoundedRawJSON exercises request, notification and response encoding on one peer. */
+func TestClientPreservesBoundedRawJSON(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	html := strings.Repeat("<p>&</p>", 40000)
+	value := json.RawMessage(`{"html":"` + html + strings.Repeat("x", MaxValueBytes-len(html)-len(`{"html":""}`)) + `"}`)
+	seen := make(chan json.RawMessage, 1)
+	registration := Registration{
+		Package: "sample",
+		Entries: []EntryRegistration{
+			{Name: "echo", ArgumentsSchema: json.RawMessage(`{}`), Run: func(_ context.Context, invocation Invocation, _ Core) (json.RawMessage, error) {
+				return invocation.Arguments, nil
+			}},
+			{Name: "report", ArgumentsSchema: json.RawMessage(`{}`), Run: func(ctx context.Context, _ Invocation, core Core) (json.RawMessage, error) {
+				return nil, core.Progress(ctx, value)
+			}},
+		},
+		Tools: []ToolRegistration{{Name: "reflect", InputSchema: json.RawMessage(`{}`), Execute: func(_ context.Context, call agent.ToolCall) (agent.ToolResult, error) {
+			return agent.ToolResult{Structured: call.Arguments}, nil
+		}}},
+	}
+	host, worker := net.Pipe()
+	done := make(chan error, 1)
+	go func() { done <- Serve(ctx, worker, worker, registration) }()
+	client := NewClient(ctx, host, host, HostCallbacks{Progress: func(_ context.Context, p Progress) error {
+		seen <- p.Data
+		return nil
+	}})
+	defer func() { client.Close(); <-done }()
+	descriptor, err := registration.Descriptor()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Initialize(ctx, Initialization{WireVersion: WireVersion, HostAPI: agent.APIVersion, Package: registration.Package, Expected: descriptor}); err != nil {
+		t.Fatal(err)
+	}
+	invoke := func(entry string, arguments json.RawMessage) (json.RawMessage, error) {
+		return client.Invoke(ctx, Invocation{InvocationID: entry, SessionID: "session", Entry: entry, Token: "token", Arguments: arguments})
+	}
+	output, err := invoke("echo", value)
+	if err != nil || !bytes.Equal(output, value) {
+		t.Errorf("workflow returned %d bytes, want %d: %v", len(output), len(value), err)
+	}
+	result, err := client.Execute(ctx, Execution{ExecutionID: "execution", Tool: "reflect", Call: agent.ToolCall{SessionID: "session", RunID: "run", CallID: "call", Arguments: value}})
+	if err != nil || !bytes.Equal(result.Structured, value) {
+		t.Errorf("tool returned %d bytes, want %d: %v", len(result.Structured), len(value), err)
+	}
+	if _, err := invoke("report", json.RawMessage(`{}`)); err != nil {
+		t.Fatalf("progress terminated the workflow: %v", err)
+	}
+	select {
+	case data := <-seen:
+		if !bytes.Equal(data, value) {
+			t.Errorf("progress returned %d bytes, want %d", len(data), len(value))
+		}
+	default:
+		t.Fatal("workflow completed without progress")
+	}
+	if _, err := invoke("echo", json.RawMessage(`{}`)); err != nil {
+		t.Fatalf("shared peer unavailable after progress: %v", err)
+	}
+}
 
 /* TestClientPreservesCorePartialOutcome exercises typed failures in both directions. */
 func TestClientPreservesCorePartialOutcome(t *testing.T) {
