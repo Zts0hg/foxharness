@@ -1,7 +1,5 @@
 package slash
 
-import "gopkg.in/yaml.v3"
-
 /* PlanArguments prepares exact argument values without passing them through the raw parser. */
 func (e *Executor) PlanArguments(command *Command, args []string, sessionID string) (ExecutionPlan, error) {
 	return e.planArguments(command, args, sessionID, true)
@@ -32,25 +30,10 @@ func cloneExecutionPlan(plan ExecutionPlan) ExecutionPlan {
 }
 
 /*
-ParseStructuredFrontmatter reuses legacy defaults and warnings while preserving
-an explicitly empty allowed-tools array. Omitted/null values still inherit; raw
-standalone skill parsing retains its historical empty-array behavior.
+ParseStructuredFrontmatter preserves exact extension tool names and explicit
+empty selections. Builtin aliases and omitted/null selections retain their
+usual meaning.
 */
 func ParseStructuredFrontmatter(content []byte) (Frontmatter, string, error) {
-	frontmatter, body, err := ParseFrontmatter(content)
-	if err != nil {
-		return frontmatter, body, err
-	}
-	block, _, ok := extractFrontmatterBlock(content)
-	if !ok {
-		return frontmatter, body, nil
-	}
-	var fields map[string]any
-	if err := yaml.Unmarshal([]byte(block), &fields); err != nil {
-		return frontmatter, body, err
-	}
-	if values, ok := fields["allowed-tools"].([]any); ok && len(values) == 0 {
-		frontmatter.AllowedTools = []string{}
-	}
-	return frontmatter, body, nil
+	return parseFrontmatter(content, true)
 }

@@ -101,8 +101,18 @@ func (m Model) scenarioLauncherAvailable() bool {
 		}
 	}
 	if m.slashRegistry != nil {
-		if _, ok := m.slashRegistry.Lookup("scenario"); ok {
-			return false
+		// The launcher handles every case variant, while legacy lookup is exact.
+		for _, command := range m.slashRegistry.All() {
+			if strings.EqualFold(command.Name, "scenario") {
+				return false
+			}
+			for _, aliases := range [][]string{command.Aliases, command.Frontmatter.Aliases} {
+				for _, alias := range aliases {
+					if strings.EqualFold(alias, "scenario") {
+						return false
+					}
+				}
+			}
 		}
 	}
 	return true

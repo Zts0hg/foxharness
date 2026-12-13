@@ -26,6 +26,11 @@ const frontmatterDelimiter = "---"
 // In every case the returned Frontmatter has UserInvocable defaulted to true
 // unless the YAML explicitly set it to false.
 func ParseFrontmatter(content []byte) (Frontmatter, string, error) {
+	return parseFrontmatter(content, false)
+}
+
+/* parseFrontmatter selects the tool-name rules before any legacy normalization. */
+func parseFrontmatter(content []byte, structured bool) (Frontmatter, string, error) {
 	fm := defaultFrontmatter()
 
 	if !hasOpeningDelimiter(content) {
@@ -37,7 +42,7 @@ func ParseFrontmatter(content []byte) (Frontmatter, string, error) {
 		return fm, string(content), fmt.Errorf("frontmatter missing closing %q delimiter", frontmatterDelimiter)
 	}
 
-	parsed, err := unmarshalFrontmatter(yamlBlock)
+	parsed, err := unmarshalFrontmatter(yamlBlock, structured)
 	if err != nil {
 		return fm, body, fmt.Errorf("frontmatter YAML parse failed: %w", err)
 	}
@@ -80,7 +85,7 @@ func extractFrontmatterBlock(content []byte) (yamlBlock string, body string, ok 
 	return yamlBlock, body, true
 }
 
-func unmarshalFrontmatter(yamlBlock string) (Frontmatter, error) {
+func unmarshalFrontmatter(yamlBlock string, structured bool) (Frontmatter, error) {
 	fm := defaultFrontmatter()
 
 	// First decode into a generic map to detect whether user-invocable was
@@ -106,7 +111,7 @@ func unmarshalFrontmatter(yamlBlock string) (Frontmatter, error) {
 	} else {
 		fm.UserInvocable = true
 	}
-	fm.AllowedTools = parseAllowedTools(fm.AllowedTools)
+	fm.AllowedTools = parseAllowedTools(fm.AllowedTools, structured)
 
 	return fm, nil
 }
@@ -116,7 +121,7 @@ func frontmatterFromRaw(raw map[string]any) Frontmatter {
 	fm.Description = rawString(raw, "description")
 	fm.Arguments = rawString(raw, "arguments")
 	fm.ArgumentHint = rawString(raw, "argument-hint")
-	fm.AllowedTools = parseAllowedTools(raw["allowed-tools"])
+	fm.AllowedTools = splitAllowedToolsString(rawString(raw, "allowed-tools"))
 	fm.Model = rawString(raw, "model")
 	fm.Effort = rawString(raw, "effort")
 	fm.DisableModelInvocation = rawBool(raw, "disable-model-invocation")
@@ -168,21 +173,14 @@ func rawStringSlice(v any) []string {
 	}
 }
 
-func parseAllowedTools(v any) []string {
-	var rawTools []string
-	switch typed := v.(type) {
-	case string:
-		rawTools = splitAllowedToolsString(typed)
-	default:
-		rawTools = rawStringSlice(v)
-	}
-	if len(rawTools) == 0 {
+func parseAllowedTools(rawTools []string, structured bool) []string {
+	if rawTools == nil || (!structured && len(rawTools) == 0) {
 		return nil
 	}
 	seen := make(map[string]bool, len(rawTools))
 	out := make([]string, 0, len(rawTools))
 	for _, tool := range rawTools {
-		normalized := normalizeAllowedTool(tool)
+		normalized := normalizeAllowedTool(tool, structured)
 		if normalized == "" || seen[normalized] {
 			continue
 		}
@@ -229,7 +227,7 @@ func splitAllowedToolsString(s string) []string {
 	return out
 }
 
-func normalizeAllowedTool(tool string) string {
+func normalizeAllowedTool(tool string, structured bool) string {
 	tool = strings.TrimSpace(tool)
 	if tool == "" {
 		return ""
@@ -249,6 +247,9 @@ func normalizeAllowedTool(tool string) string {
 	case "bash":
 		return "bash"
 	default:
+		if structured {
+			return tool
+		}
 		return lower
 	}
 }

@@ -406,6 +406,16 @@ func NewModel(ctx context.Context, runner Runner, cfg Config) Model {
 		modelName = runtimeState.Model
 	}
 	entries, inputHistory, status := initialSessionState(runner)
+	if host, ok := runner.(app.ScenarioApplication); ok {
+		for _, pkg := range host.ScenarioCatalog().Packages {
+			if pkg.Status == "rejected" || pkg.Status == "unavailable" {
+				entries = append(entries, entry{
+					role: "error", title: "Package " + pkg.Status,
+					body: fmt.Sprintf("%s: %s", pkg.Name, pkg.Reason), err: true, time: time.Now(),
+				})
+			}
+		}
+	}
 	themeName := defaultThemeName
 	statuslineItems := append([]string(nil), defaultStatuslineItems...)
 	effortValue := effort.Auto
@@ -3509,6 +3519,8 @@ func (m Model) matchingSlashCommands() []slashCommand {
 		return all
 	}
 	query := strings.TrimPrefix(text, "/")
+	// Enter and Tab must agree with dispatch when commands share an alias.
+	owner, _, found := m.lookupPromptCommand(text)
 	var ranked []scoredSlash
 	for i, command := range all {
 		name := strings.TrimPrefix(command.Name, "/")
@@ -3516,6 +3528,9 @@ func (m Model) matchingSlashCommands() []slashCommand {
 			name = command.Scenario.ID
 		}
 		s := slash.Score(query, name, command.Description, command.Aliases)
+		if found && command.Scenario == nil && name == owner.Name {
+			s = slash.ScoreExact
+		}
 		if s > 0 {
 			ranked = append(ranked, scoredSlash{command, s, i})
 		}

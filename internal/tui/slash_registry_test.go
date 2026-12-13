@@ -156,6 +156,23 @@ func drivePromptCommand(t *testing.T, m Model) Model {
 	return m
 }
 
+/* TestSlashAliasCompletionUsesRegistryPrecedence exercises Enter and Tab on a shared alias. */
+func TestSlashAliasCompletionUsesRegistryPrecedence(t *testing.T) {
+	registry := newRegistryWithPromptCommandFrontmatter(t, "beta", "project", slash.Frontmatter{Aliases: []string{"zxy"}})
+	registry.Register(&slash.Command{Type: slash.CommandPrompt, Name: "alpha", Source: slash.SourceUser, Content: "user", Frontmatter: slash.Frontmatter{UserInvocable: true, Aliases: []string{"zxy"}}})
+	r := newScenarioTestRunner()
+	m := NewModel(context.Background(), r, Config{}).WithRegistry(registry, slash.NewExecutor())
+	m, _ = update(t, m, keyRunes("/zxy"))
+	completed, _ := update(t, m, keyTab())
+	if string(completed.input) != "/beta" {
+		t.Errorf("Tab completed %q, want project alias owner", completed.input)
+	}
+	drivePromptCommand(t, m)
+	if len(r.runs) != 1 || r.runs[0] != "project" {
+		t.Fatalf("Enter dispatched %v, want project alias owner", r.runs)
+	}
+}
+
 func TestModel_FileBasedCommand_DispatchesThroughExecutor(t *testing.T) {
 	runner := newFakeRunner()
 	registry := newRegistryWithPromptCommand(t, "review", "Review: $ARGUMENTS")

@@ -251,6 +251,49 @@ func TestScenarioLauncherDoesNotShadowLegacyNameOrAlias(t *testing.T) {
 	}
 }
 
+/* TestScenarioLauncherRespectsMixedCaseCommands keeps the original command spelling available. */
+func TestScenarioLauncherRespectsMixedCaseCommands(t *testing.T) {
+	for _, name := range []string{"Scenario", "legacy"} {
+		t.Run(name, func(t *testing.T) {
+			r := newScenarioTestRunner()
+			fm := slash.Frontmatter{}
+			if name == "legacy" {
+				fm.Aliases = []string{"Scenario"}
+			}
+			registry := newRegistryWithPromptCommandFrontmatter(t, name, "Legacy: $ARGUMENTS", fm)
+			m := NewModel(context.Background(), r, Config{}).WithRegistry(registry, slash.NewExecutor())
+			m, _ = update(t, m, keyRunes("/Scenario arg"))
+			drivePromptCommand(t, m)
+			if len(r.runs) != 1 || r.runs[0] != "Legacy: arg" || len(r.commands) != 0 {
+				t.Fatalf("legacy runs=%v scenario commands=%v", r.runs, r.commands)
+			}
+		})
+	}
+}
+
+/* TestScenarioStartupReportsRejectedPackages includes packages with no selectable entries. */
+func TestScenarioStartupReportsRejectedPackages(t *testing.T) {
+	r := newScenarioTestRunner()
+	r.catalog = app.ScenarioCatalog{Packages: []app.PackageState{
+		{Name: "conflicting", Status: "rejected", Reason: "entry conflicts with a legacy alias"},
+		{Name: "tools-only", Status: "rejected", Reason: "worker registration mismatch"},
+		{Name: "healthy", Status: "enabled"},
+	}}
+	registry := newRegistryWithPromptCommand(t, "scenario", "Legacy")
+	m := NewModel(context.Background(), r, Config{}).WithRegistry(registry, slash.NewExecutor())
+	if m.scenarioLauncherAvailable() {
+		t.Fatal("launcher took over the legacy command")
+	}
+	for _, item := range r.catalog.Packages[:2] {
+		if !entriesContain(m.entries, "error", item.Name) || !entriesContain(m.entries, "error", item.Reason) {
+			t.Errorf("missing startup rejection for %s: %+v", item.Name, m.entries)
+		}
+	}
+	if entriesContain(m.entries, "error", "healthy") || len(m.inputHistory) != 0 {
+		t.Fatal("unexpected startup error or user history")
+	}
+}
+
 /* TestScenarioInvalidOrUnavailableSelectionNeverFallsThrough rejects malformed input with attribution. */
 func TestScenarioInvalidOrUnavailableSelectionNeverFallsThrough(t *testing.T) {
 	for _, test := range []struct{ id, arguments string }{

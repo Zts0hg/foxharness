@@ -123,6 +123,24 @@ func TestStructuredForkIntersectsParentCapabilities(t *testing.T) {
 	}
 }
 
+/* TestStructuredFrontmatterKeepsToolIdentities separates extension names that legacy normalization merges. */
+func TestStructuredFrontmatterKeepsToolIdentities(t *testing.T) {
+	const names = "fxp_my-pkg__send-note, send-note, send_note, MyTool, Read, Bash(git status:*), Edit, Write, MultiEdit"
+	for _, field := range []string{"[" + names + "]", names} {
+		raw := []byte("---\nallowed-tools: " + field + "\n---\nbody")
+		fm, _, err := ParseStructuredFrontmatter(raw)
+		want := []string{"fxp_my-pkg__send-note", "send-note", "send_note", "MyTool", "read_file", "bash", "edit_file", "write_file"}
+		if err != nil || !reflect.DeepEqual(fm.AllowedTools, want) {
+			t.Errorf("structured %q: tools=%v err=%v", field, fm.AllowedTools, err)
+		}
+		legacy, _, err := ParseFrontmatter(raw)
+		wantLegacy := []string{"fxp_my_pkg__send_note", "send_note", "mytool", "read_file", "bash", "edit_file", "write_file"}
+		if err != nil || !reflect.DeepEqual(legacy.AllowedTools, wantLegacy) {
+			t.Errorf("legacy %q: tools=%v err=%v", field, legacy.AllowedTools, err)
+		}
+	}
+}
+
 /* TestStructuredFrontmatterRetainsExplicitEmptySelection leaves legacy parsing unchanged. */
 func TestStructuredFrontmatterRetainsExplicitEmptySelection(t *testing.T) {
 	for _, source := range []string{"---\nallowed-tools: []\n---\nbody", "---\nallowed-tools: null\n---\nbody", "body", "---\nallowed-tools: [read_file]\n---\nbody", "---\nallowed-tools: read_file, bash\n---\nbody"} {
