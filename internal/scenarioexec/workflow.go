@@ -45,10 +45,10 @@ type workflowState struct {
 
 /* executeWorkflow validates before worker effects and waits for all admitted stage evidence. */
 func (i *invocation) executeWorkflow(ctx context.Context, entry Entry, request agent.ScenarioRequest) error {
-	arguments := bytes.TrimSpace(request.Arguments)
-	if len(arguments) == 0 || len(arguments) > extension.MaxValueBytes || arguments[0] != '{' || !json.Valid(arguments) {
+	if len(request.Arguments) > extension.MaxValueBytes || !json.Valid(request.Arguments) || bytes.TrimSpace(request.Arguments)[0] != '{' {
 		return i.fail(fmt.Errorf("worker arguments must be a JSON object of at most 1 MiB"), agent.CodeInvalidArguments, "arguments")
 	}
+	arguments := bytes.TrimSpace(request.Arguments)
 	if entry.Schema == nil || entry.Worker == nil || i.binding.Router == nil || i.binding.Run == nil || i.binding.SessionID == "" {
 		return i.fail(fmt.Errorf("worker execution binding is unavailable"), agent.CodeEntryUnavailable, "worker")
 	}

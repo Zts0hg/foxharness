@@ -150,6 +150,12 @@ func (c *Client) handle(f frame) {
 		}
 		if c.callbacks.Progress != nil {
 			if err := c.callbacks.Progress(c.peer.ctx, progress); err != nil {
+				// A queued notification can outlive its invocation or race an
+				// observer. Declining it must leave other sessions connected.
+				var failure *agent.Failure
+				if errors.As(err, &failure) && (failure.Code == agent.CodePermissionDenied || failure.Code == agent.CodeSessionBusy) {
+					return
+				}
 				c.peer.stop(err)
 			}
 		}

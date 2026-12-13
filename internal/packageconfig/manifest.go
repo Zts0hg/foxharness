@@ -230,7 +230,7 @@ func (m Manifest) validateStructure() error {
 			if entry.Path != "" {
 				return fmt.Errorf("worker entry %q cannot declare a skill path", entry.Name)
 			}
-			if err := validateSchemaDocument(entry.ArgumentsSchema); err != nil {
+			if err := validateSchemaDocument(entry.ArgumentsSchema, true); err != nil {
 				return fmt.Errorf("entry %q argumentsSchema: %w", entry.Name, err)
 			}
 		default:
@@ -254,7 +254,7 @@ func (m Manifest) validateStructure() error {
 			return fmt.Errorf("duplicate tool %q", tool.Name)
 		}
 		toolNames[tool.Name] = true
-		if err := validateSchemaDocument(tool.InputSchema); err != nil {
+		if err := validateSchemaDocument(tool.InputSchema, false); err != nil {
 			return fmt.Errorf("tool %q inputSchema: %w", tool.Name, err)
 		}
 	}
@@ -320,9 +320,15 @@ validateSchemaDocument compiles declarations before they become eligible for
 installation/loading. Execution callers retain CompiledSchema for repeated
 argument checks; the manifest's raw declaration remains unchanged.
 */
-func validateSchemaDocument(raw json.RawMessage) error {
-	_, err := CompileSchema(raw)
-	return err
+func validateSchemaDocument(raw json.RawMessage, requireObject bool) error {
+	schema, err := CompileSchema(raw)
+	if err != nil {
+		return err
+	}
+	if requireObject && !schema.allowsObject {
+		return fmt.Errorf("worker arguments must admit a JSON object")
+	}
+	return nil
 }
 
 /*

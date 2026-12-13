@@ -93,8 +93,11 @@ func (w *Worker) progress(ctx context.Context, progress extension.Progress) erro
 		}
 	}
 	w.mu.Unlock()
-	if !active || w.probe {
-		return fmt.Errorf("progress refers to an inactive invocation")
+	if w.probe {
+		return fmt.Errorf("candidate probe does not permit progress")
+	}
+	if !active {
+		return &agent.Failure{Code: agent.CodePermissionDenied, Message: "progress refers to an inactive invocation", InvocationID: progress.InvocationID}
 	}
 	if w.callbacks.Progress != nil {
 		return w.callbacks.Progress(ctx, progress)

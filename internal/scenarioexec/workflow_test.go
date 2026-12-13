@@ -318,7 +318,7 @@ func TestWorkflowCancellationAndEarlyReturnWaitForOwnedStage(t *testing.T) {
 
 /* TestWorkflowRejectsInvalidArgumentsBeforeWorkerEffects checks the compiled object contract. */
 func TestWorkflowRejectsInvalidArgumentsBeforeWorkerEffects(t *testing.T) {
-	for _, raw := range []string{`[]`, `null`, `{"mode":4}`, `{"unknown":true}`, `{} {}`} {
+	for _, raw := range []string{`[]`, `null`, `{"mode":4}`, `{"unknown":true}`, `{} {}`, strings.Repeat(" ", extension.MaxValueBytes) + "{}", "\u00a0{}"} {
 		entry, binding, _ := workflowFixture(t)
 		entry.Worker = workflowFunc(func(context.Context, extension.Invocation) (json.RawMessage, error) {
 			t.Fatal("invalid arguments entered worker")

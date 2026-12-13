@@ -51,6 +51,28 @@ func TestClientPreservesCorePartialOutcome(t *testing.T) {
 	}
 }
 
+/* TestClientProgressRejectionKeepsPeerOpen distinguishes a declined observation from malformed wire data. */
+func TestClientProgressRejectionKeepsPeerOpen(t *testing.T) {
+	for _, code := range []agent.ErrorCode{agent.CodePermissionDenied, agent.CodeSessionBusy} {
+		t.Run(string(code), func(t *testing.T) {
+			left, right := net.Pipe()
+			defer right.Close()
+			client := NewClient(context.Background(), left, left, HostCallbacks{Progress: func(context.Context, Progress) error {
+				return &agent.Failure{Code: code}
+			}})
+			defer client.Close()
+			client.handle(frame{Method: "scenario.progress", Params: json.RawMessage(`{"invocationID":"old","data":{}}`)})
+			if err := client.Err(); err != nil {
+				t.Fatalf("declined progress terminated the peer: %v", err)
+			}
+			client.handle(frame{Method: "scenario.progress", Params: json.RawMessage(`{"invocationID":"old"}`)})
+			if client.Err() == nil {
+				t.Fatal("malformed progress left the peer open")
+			}
+		})
+	}
+}
+
 /* TestClientConcurrentToolCallsAndCancellation verifies distinct framed correlations. */
 func TestClientConcurrentToolCallsAndCancellation(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

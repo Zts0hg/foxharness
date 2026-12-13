@@ -24,7 +24,8 @@ float64 number representation. It does not promise arbitrary-precision JSON
 numbers or format/content assertions, and never applies schema defaults.
 */
 type CompiledSchema struct {
-	resolved *jsonschema.Resolved
+	resolved     *jsonschema.Resolved
+	allowsObject bool
 }
 
 /*
@@ -62,7 +63,11 @@ func CompileSchema(raw []byte) (*CompiledSchema, error) {
 	if err != nil {
 		return nil, fmt.Errorf("schema resolution: %w", err)
 	}
-	return &CompiledSchema{resolved: resolved}, nil
+	object, err := analyzeSchema(resolved.Schema())
+	if err != nil {
+		return nil, err
+	}
+	return &CompiledSchema{resolved: resolved, allowsObject: object}, nil
 }
 
 /*

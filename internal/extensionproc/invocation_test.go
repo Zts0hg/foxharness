@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -11,6 +12,49 @@ import (
 	"github.com/Zts0hg/foxharness/agent"
 	"github.com/Zts0hg/foxharness/extension"
 )
+
+/* TestLateProgressAfterCancelKeepsOtherInvocationAlive delivers two queued frames across cancellation. */
+func TestLateProgressAfterCancelKeepsOtherInvocationAlive(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	first, stop := context.WithCancel(ctx)
+	defer stop()
+	seen := make(chan string, 3)
+	w := &Worker{invocations: map[string]*invocationBinding{
+		"one": {ctx: first, id: "first"},
+		"two": {ctx: ctx, id: "second"},
+	}}
+	w.callbacks.Progress = func(_ context.Context, p extension.Progress) error {
+		if p.InvocationID == "first" {
+			stop()
+		}
+		seen <- p.InvocationID
+		return nil
+	}
+	left, right := net.Pipe()
+	defer right.Close()
+	client := extension.NewClient(ctx, left, left, extension.HostCallbacks{Progress: w.progress})
+	defer client.Close()
+	payload := func(id string) string {
+		return `{"jsonrpc":"2.0","method":"scenario.progress","params":{"invocationID":"` + id + `","data":{}}}` + "\n"
+	}
+	if _, err := right.Write([]byte(payload("first") + payload("first") + payload("second"))); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"first", "second"} {
+		select {
+		case got := <-seen:
+			if got != want {
+				t.Fatalf("got progress for %q, want %q", got, want)
+			}
+		case <-client.Done():
+			t.Fatalf("worker connection closed: %v", client.Err())
+		}
+	}
+	if err := client.Err(); err != nil {
+		t.Fatalf("late progress closed the shared peer: %v", err)
+	}
+}
 
 /* TestNestedStageCallsSameWorkerTool covers T014-S01 without a second agent loop. */
 func TestNestedStageCallsSameWorkerTool(t *testing.T) {
