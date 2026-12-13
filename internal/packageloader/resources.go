@@ -29,7 +29,7 @@ func (o *Owner) Skills() []*slash.Command {
 /* loadResources captures declared entries and auxiliary skills from leased content. */
 func (p *loadedPackage) loadResources(root *os.Root) error {
 	err := packageconfig.WalkSkills(root, p.manifest.Skills, func(resource, name string) error {
-		command, _, err := p.readSkill(root, resource, name)
+		command, _, err := p.readSkill(root, resource, name, false)
 		if err != nil {
 			return err
 		}
@@ -42,9 +42,9 @@ func (p *loadedPackage) loadResources(root *os.Root) error {
 	for _, declaration := range p.manifest.Entries {
 		entry := Entry{Info: agent.EntryInfo{ID: packageconfig.EntryID(p.info.Name, declaration.Name), Package: p.info.Name, Name: declaration.Name, Kind: agent.EntryKind(declaration.Kind)}, Options: declaration.Options}
 		if declaration.Kind == "skill" {
-			command, raw, err := p.readSkill(root, declaration.Path, entry.Info.ID)
+			command, raw, err := p.readSkill(root, declaration.Path, entry.Info.ID, true)
 			if err != nil {
-				return err
+				return fmt.Errorf("entry %q skill %q: %w", entry.Info.ID, declaration.Path, err)
 			}
 			entry.Skill = command
 			entry.SkillBytes = raw
@@ -70,15 +70,21 @@ func (p *loadedPackage) loadResources(root *os.Root) error {
 	return nil
 }
 
-/* readSkill preserves exact package tool names for auxiliary skills and entries. */
-func (p *loadedPackage) readSkill(root *os.Root, resource, name string) (*slash.Command, []byte, error) {
+/*
+readSkill keeps the legacy fallback to defaults for auxiliary resources. Public
+entries require the nonempty bytes and valid frontmatter used by the dispatcher.
+*/
+func (p *loadedPackage) readSkill(root *os.Root, resource, name string, public bool) (*slash.Command, []byte, error) {
 	raw, err := packageconfig.ReadResource(root, resource, packageconfig.MaxResourceBytes)
 	if err != nil {
 		return nil, nil, err
 	}
-	frontmatter, body, warning := slash.ParseStructuredFrontmatter(raw)
-	if warning != nil {
-		p.warnings = append(p.warnings, fmt.Sprintf("%s: %v", resource, warning))
+	if public && len(raw) == 0 {
+		return nil, nil, fmt.Errorf("skill file is empty")
+	}
+	frontmatter, body, err := slash.ParseStructuredFrontmatter(raw)
+	if public && err != nil {
+		return nil, nil, err
 	}
 	description := frontmatter.Description
 	if description == "" {

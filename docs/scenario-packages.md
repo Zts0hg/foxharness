@@ -39,7 +39,7 @@ Explain $0 using the context in $1.
 
 The public entry is `demo:explain`, with JSON string-array arguments. Auxiliary skills reuse existing frontmatter, parameter expansion, shell preparation, hooks, inline/fork execution and permission assessment. Listing a skill resource does not automatically make it a public scenario entry. Explicit entry declarations and auxiliary skill discoverability are separate.
 
-Auxiliary skills respect user/model-invocation flags and conditional paths. Their startup content is separate from the standalone discovery cache. Standalone `.foxharness`/`.claude` precedence and refresh continue; an equal-scope standalone name wins a tie against a package auxiliary skill. Programmatic/public entry conflicts with core/effective legacy names or aliases and other new entries reject the entire colliding package. Auxiliary skills alone do not acquire a blanket new conflict rule.
+Auxiliary skills respect user/model-invocation flags and conditional paths. Their startup content is separate from the standalone discovery cache. Project skills take priority over user skills. Within each scope, a standalone `.foxharness` skill takes priority over an auxiliary package skill, which takes priority over a `.claude` skill of the same name. Public entry conflicts with core commands, effective legacy names or aliases, or other new entries reject the entire colliding package. Empty or malformed public skills fail validation before selection. Standalone discovery and refresh retain their existing rules.
 
 ## Run a scenario in Fox
 

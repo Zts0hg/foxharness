@@ -52,7 +52,6 @@ type loadedPackage struct {
 	manifest packageconfig.Manifest
 	entries  []Entry
 	skills   []*slash.Command
-	warnings []string
 	worker   *extensionproc.Worker
 	retained bool
 }
@@ -77,37 +76,18 @@ func Load(ctx context.Context, stores *packageconfig.Stores, config Config) (*Ow
 	if err != nil {
 		return nil, err
 	}
-	owner := &Owner{snapshot: snapshot}
-	for _, selection := range snapshot.Selections {
-		record := selection.Record
-		item := &loadedPackage{info: agent.PackageInfo{Name: record.Name, Version: record.Version, Scope: selection.Scope, Source: record.Source, Generation: record.Generation, Status: agent.PackageEnabled}}
-		owner.packages = append(owner.packages, item)
-		err := selection.Err
-		if err == nil {
-			err = prepare(ctx, item, selection, config)
-		}
-		if err != nil {
+	packages, failures := prepareSelections(ctx, snapshot.Selections, config)
+	owner := &Owner{snapshot: snapshot, packages: packages}
+	for index, item := range packages {
+		if err := failures[index]; err != nil {
 			owner.reject(item, err)
 		}
 	}
-	conflicts := registrationConflicts(owner.packages, config)
-	for _, item := range owner.packages {
-		if err := conflicts[item]; err != nil {
-			owner.reject(item, err)
-		}
-	}
-	for _, item := range owner.packages {
+	for index, item := range packages {
 		if item.info.Status != agent.PackageEnabled || item.manifest.Worker == nil {
 			continue
 		}
-		var rootSelection packageconfig.Selection
-		for _, selected := range snapshot.Selections {
-			if selected.Record.Name == item.info.Name {
-				rootSelection = selected
-				break
-			}
-		}
-		workerConfig, err := workerConfig(rootSelection.Root, item.manifest, item.info.Generation, config, false)
+		workerConfig, err := workerConfig(snapshot.Selections[index].Root, item.manifest, item.info.Generation, config, false)
 		if err == nil {
 			item.worker, err = extensionproc.Start(ctx, workerConfig, config.Callbacks)
 		}
@@ -127,8 +107,41 @@ func Load(ctx context.Context, stores *packageconfig.Stores, config Config) (*Ow
 	return owner, nil
 }
 
+/*
+prepareSelections keeps the snapshot's order for both startup and management.
+Each record has its own validation result, but only valid, effective records
+participate in registration conflicts. Shadowed user records remain listable.
+*/
+func prepareSelections(ctx context.Context, selections []packageconfig.Selection, config Config) ([]*loadedPackage, []error) {
+	packages := make([]*loadedPackage, len(selections))
+	failures := make([]error, len(selections))
+	var effective []*loadedPackage
+	for index, selection := range selections {
+		record := selection.Record
+		item := &loadedPackage{info: agent.PackageInfo{Name: record.Name, Version: record.Version, Scope: selection.Scope, Source: record.Source, Generation: record.Generation, Status: agent.PackageEnabled}}
+		packages[index] = item
+		failures[index] = prepare(ctx, item, selection, config)
+		if failures[index] == nil && !selection.Shadowed {
+			effective = append(effective, item)
+		}
+	}
+	conflicts := registrationConflicts(effective, config)
+	for index, item := range packages {
+		if err := conflicts[item]; err != nil {
+			failures[index] = err
+		}
+	}
+	return packages, failures
+}
+
 /* prepare verifies generation identity and captures all non-executable resources. */
 func prepare(ctx context.Context, item *loadedPackage, selection packageconfig.Selection, config Config) error {
+	if selection.Err != nil {
+		return selection.Err
+	}
+	if selection.Root == nil {
+		return fmt.Errorf("selected generation is unavailable")
+	}
 	manifest, err := packageconfig.ReadManifest(selection.Root, config.HostVersion)
 	if err != nil {
 		return err

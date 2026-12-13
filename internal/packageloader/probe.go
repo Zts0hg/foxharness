@@ -3,7 +3,6 @@ package packageloader
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"sort"
 
@@ -32,9 +31,6 @@ func NewCandidateProbe(ctx context.Context, stores *packageconfig.Stores, config
 		return probe, err
 	}
 	for _, selection := range snapshot.Selections {
-		if selection.Err != nil || selection.Root == nil {
-			continue
-		}
 		item := &loadedPackage{info: agent.PackageInfo{Name: selection.Record.Name, Scope: selection.Scope, Status: agent.PackageEnabled}}
 		if err := prepare(ctx, item, selection, config); err == nil {
 			probe.existing = append(probe.existing, item)
@@ -43,16 +39,10 @@ func NewCandidateProbe(ctx context.Context, stores *packageconfig.Stores, config
 	return probe, errors.Join(snapshot.Close(), ctx.Err())
 }
 
-/* ValidateSelection applies startup static validation without executing package code or claiming activation. */
-func ValidateSelection(ctx context.Context, selection packageconfig.Selection, hostVersion string) error {
-	if selection.Err != nil {
-		return selection.Err
-	}
-	if selection.Root == nil {
-		return fmt.Errorf("selected generation is unavailable")
-	}
-	item := &loadedPackage{info: agent.PackageInfo{Name: selection.Record.Name}}
-	return prepare(ctx, item, selection, Config{HostVersion: hostVersion})
+/* ValidateSelections returns one static startup error per record in input order without starting workers. */
+func ValidateSelections(ctx context.Context, selections []packageconfig.Selection, config Config) []error {
+	_, failures := prepareSelections(ctx, selections, config)
+	return failures
 }
 
 /* Probe starts and closes a restricted candidate before selection can change. */

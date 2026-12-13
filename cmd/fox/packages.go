@@ -29,6 +29,25 @@ type packageManagement struct {
 
 /* ExecutePackage never resolves credentials or starts an agent; list performs static checks only. */
 func (m packageManagement) ExecutePackage(ctx context.Context, command app.PackageCommand) (result app.PackageResult, resultErr error) {
+	if command.Action == "update" {
+		defer func() {
+			if resultErr != nil {
+				resultErr = fmt.Errorf("update package %q in %s scope: %w", command.Name, command.Scope, resultErr)
+			}
+		}()
+	}
+	var config packageloader.Config
+	if command.Action == "list" || command.Action == "install" || command.Action == "update" {
+		registry := slash.NewRegistry(m.work).WithUserHome(m.home)
+		if err := registry.Load(); err != nil {
+			return result, err
+		}
+		config.ReservedCommands = tui.BuiltinCommandNames()
+		for _, cmd := range registry.All() {
+			config.ReservedCommands = append(config.ReservedCommands, cmd.Name)
+			config.ReservedCommands = append(config.ReservedCommands, cmd.Aliases...)
+		}
+	}
 	if command.Action == "list" {
 		snapshot, err := m.stores.SnapshotAllLeased(ctx)
 		if err != nil {
@@ -36,10 +55,11 @@ func (m packageManagement) ExecutePackage(ctx context.Context, command app.Packa
 		}
 		defer func() { resultErr = errors.Join(resultErr, snapshot.Close()) }()
 		result.Message = "Selected package records; valid selections are pending next startup. This process does not report another host's active generation."
-		for _, selection := range snapshot.Selections {
+		failures := packageloader.ValidateSelections(ctx, snapshot.Selections, config)
+		for index, selection := range snapshot.Selections {
 			row := packageRecordState(selection.Record, selection.Scope)
 			row.Shadowed = selection.Shadowed
-			if err := packageloader.ValidateSelection(ctx, selection, ""); err != nil {
+			if err := failures[index]; err != nil {
 				row.Status = "rejected"
 				row.Reason = err.Error()
 			}
@@ -49,16 +69,7 @@ func (m packageManagement) ExecutePackage(ctx context.Context, command app.Packa
 	}
 	manager := packageinstall.Manager{Stores: m.stores}
 	if command.Action == "install" || command.Action == "update" {
-		registry := slash.NewRegistry(m.work).WithUserHome(m.home)
-		if err := registry.Load(); err != nil {
-			return result, err
-		}
-		names := tui.BuiltinCommandNames()
-		for _, cmd := range registry.All() {
-			names = append(names, cmd.Name)
-			names = append(names, cmd.Aliases...)
-		}
-		probe, err := packageloader.NewCandidateProbe(ctx, m.stores, packageloader.Config{ReservedCommands: names})
+		probe, err := packageloader.NewCandidateProbe(ctx, m.stores, config)
 		if err != nil {
 			return result, err
 		}
