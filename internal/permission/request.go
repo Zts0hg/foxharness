@@ -136,6 +136,11 @@ func normalizeJSON(raw json.RawMessage) string {
 	if !json.Valid(raw) || decoder.Decode(&value) != nil {
 		return strings.TrimSpace(string(raw))
 	}
+	/* Retain all members in their original order if sorting or dropping
+	 * them could change the arguments a handler decodes. */
+	if aliases, err := schema.CheckToolArgumentKeys(raw); aliases || err != nil {
+		return strings.TrimSpace(string(raw))
+	}
 	out, err := json.Marshal(value)
 	if err != nil {
 		return strings.TrimSpace(string(raw))

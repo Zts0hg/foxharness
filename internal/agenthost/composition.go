@@ -17,6 +17,7 @@ import (
 	"github.com/Zts0hg/foxharness/internal/scenarioexec"
 	"github.com/Zts0hg/foxharness/internal/session"
 	"github.com/Zts0hg/foxharness/internal/slash"
+	"github.com/Zts0hg/foxharness/internal/tools"
 )
 
 /* composition owns fixed host selection and factories; live session lifecycle remains in runtime. */
@@ -41,6 +42,11 @@ func newComposition(ctx context.Context, config agent.Config) (*composition, err
 	}
 	profile, _ := foxruntime.ResolveProfile(foxruntime.Embedded)
 	reserved := strings.Split(profile.Snapshot().ToolCeiling, ",")
+	/* Approval evidence trusts answers attributed to these identities even
+	 * when an embedded host has no interactive question tool. */
+	question := tools.NewAskUserQuestionTool(nil)
+	reserved = append(reserved, question.Name())
+	reserved = append(reserved, question.Aliases()...)
 	if err := packageloader.ValidateHostTools(config.Tools, reserved); err != nil {
 		return nil, err
 	}

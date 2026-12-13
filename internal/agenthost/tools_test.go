@@ -3,16 +3,22 @@ package agenthost
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
 
 	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/foxharness/internal/permission"
 	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/foxharness/internal/tools"
 )
 
 /* toolRequest retains provider-visible definitions and the actual tool response. */
@@ -186,6 +192,63 @@ func TestStructuredOnlyToolReachesProvider(t *testing.T) {
 	<-observations
 	if got := (<-observations).result; !strings.Contains(got, "9007199254740993") {
 		t.Fatalf("structured response missing from tool message: %q", got)
+	}
+}
+
+/* TestEmbeddedHostReservesUserAnswerIdentities protects trusted answers when the TUI resumes a saved session. */
+func TestEmbeddedHostReservesUserAnswerIdentities(t *testing.T) {
+	for _, name := range []string{"ask_user_question", "AskUserQuestion"} {
+		t.Run(name, func(t *testing.T) {
+			cfg := embeddedConfig(t, "https://example.test")
+			cfg.Tools = []agent.ToolRegistration{{
+				Definition: agent.ToolDefinition{Name: name, InputSchema: json.RawMessage(`{"type":"object"}`)},
+				Execute: func(context.Context, agent.ToolCall) (agent.ToolResult, error) {
+					return agent.ToolResult{Text: "generated output"}, nil
+				},
+			}}
+			host, err := newHost(t.Context(), cfg)
+			if host != nil {
+				defer host.Close(t.Context())
+			}
+			if err == nil || !strings.Contains(err.Error(), name) {
+				t.Fatalf("accepted a trusted answer name or lost conflict attribution: %v", err)
+			}
+			requireFailure(t, err, agent.CodeInvalidConfiguration)
+		})
+	}
+}
+
+/* TestCancelledApprovalCannotWriteOrGrant exercises an external file operation that requires explicit permission. */
+func TestCancelledApprovalCannotWriteOrGrant(t *testing.T) {
+	for _, decision := range []agent.PermissionDecision{agent.PermissionAllowOnce, agent.PermissionAllowSession} {
+		t.Run(string(decision), func(t *testing.T) {
+			root := t.TempDir()
+			work := filepath.Join(root, "workspace")
+			if err := os.Mkdir(work, 0700); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			approver := approvalResponder{responder: agent.PermissionResponderFunc(func(context.Context, agent.PermissionRequest) (agent.PermissionResponse, error) {
+				cancel()
+				return agent.PermissionResponse{Decision: decision}, nil
+			})}
+			c := permission.NewCoordinator(permission.Config{Approver: approver, Workspace: work, CWD: work})
+			registry := tools.NewRegistry()
+			registry.Register(tools.NewWriteFileTool(work))
+			result := permission.DecorateRegistry(registry, c).Execute(ctx, schema.ToolCall{
+				ID: "write", Name: "write_file", Arguments: json.RawMessage(`{"path":"../result","content":"late"}`),
+			})
+			if ctx.Err() == nil || !result.IsError || !strings.Contains(result.Output, context.Canceled.Error()) {
+				t.Errorf("late approval result=%+v, ctx=%v", result, ctx.Err())
+			}
+			if _, err := os.Stat(filepath.Join(root, "result")); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("cancelled write reached the filesystem: %v", err)
+			}
+			if n := c.State().Snapshot().SessionGrantCount; n != 0 {
+				t.Errorf("late decision stored %d grants", n)
+			}
+		})
 	}
 }
 

@@ -152,6 +152,9 @@ func (c *Coordinator) AuthorizeWithEvidence(ctx context.Context, call schema.Too
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	snap := c.state.Snapshot()
 	if c.frozenMode != nil {
 		snap = *c.frozenMode
@@ -173,6 +176,9 @@ func (c *Coordinator) AuthorizeWithEvidence(ctx context.Context, call schema.Too
 			evidence = evidenceProvider(request)
 		}
 		result, err := c.reviewer.Review(ctx, request, evidence)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
 		if err == nil && result.Decision == ReviewApprove {
 			if c.sink != nil {
 				c.sink.OnAutoApproved(request, result)
@@ -188,6 +194,9 @@ func (c *Coordinator) AuthorizeWithEvidence(ctx context.Context, call schema.Too
 }
 
 func (c *Coordinator) askUser(ctx context.Context, request Request, review ReviewResult, reviewErr error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if c.approver == nil {
 		return fmt.Errorf("permission approval required for %s but no approver is attached", request.Action)
 	}
@@ -199,6 +208,9 @@ func (c *Coordinator) askUser(ctx context.Context, request Request, review Revie
 		approval.ReviewerFailure = reviewErr.Error()
 	}
 	decision, err := c.approver.Approve(ctx, approval)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
 	if err != nil {
 		return err
 	}
@@ -275,6 +287,9 @@ func (r *Registry) Execute(ctx context.Context, call schema.ToolCall) schema.Too
 	}
 	if err := r.coordinator.AuthorizeWithEvidence(ctx, call, evidenceProvider, assessment); err != nil {
 		return schema.ToolResult{ToolCallID: call.ID, Output: "Tool execution denied by permission policy: " + err.Error(), IsError: true}
+	}
+	if err := ctx.Err(); err != nil {
+		return schema.ToolResult{ToolCallID: call.ID, Output: err.Error(), IsError: true}
 	}
 	return r.base.Execute(ctx, call)
 }

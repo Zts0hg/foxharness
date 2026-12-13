@@ -85,6 +85,14 @@ func TestPackageToolsUseOneAdvertisedExecutionSelection(t *testing.T) {
 	if !invalid.IsError {
 		t.Fatal("invalid arguments reached worker")
 	}
+	for _, name := range []string{"fxp_fixture__echo", "host_echo"} {
+		for _, input := range []string{`{"correlation":true,"correlation":null}`, `{"items":[{"id":1,"\u0069d":null}]}`} {
+			result := registry.Execute(ctx, schema.ToolCall{ID: "ambiguous", Name: name, Arguments: json.RawMessage(input)})
+			if !result.IsError || !strings.Contains(result.Output, "duplicate") || observed.CallID != "call" {
+				t.Errorf("%s accepted ambiguous input %s: %+v", name, input, result)
+			}
+		}
+	}
 	denied := registry.Execute(toolprotocol.WithCapabilities(ctx, []string{}), schema.ToolCall{ID: "denied", Name: "host_echo", Arguments: json.RawMessage(`{}`)})
 	if !denied.IsError || observed.CallID != "call" {
 		t.Fatal("frozen empty ceiling reached host tool")

@@ -3,6 +3,7 @@ package permission
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/Zts0hg/foxharness/internal/schema"
@@ -55,6 +56,61 @@ func TestSessionGrantPreservesExactJSONNumbers(t *testing.T) {
 	}
 	if got := Classify("", "", SourceMain, call).Request.Arguments; got != string(call.Arguments) {
 		t.Errorf("approval displayed a different record: %s", got)
+	}
+}
+
+/* TestSessionGrantKeepsAmbiguousObjectMembers distinguishes inputs decoded differently by Go struct handlers. */
+func TestSessionGrantKeepsAmbiguousObjectMembers(t *testing.T) {
+	for _, tc := range []struct{ name, first, next string }{
+		{"duplicate", `{"correlation":null}`, `{"correlation":true,"correlation":null}`},
+		{"escaped_duplicate", `{"obj":[{"id":null}]}`, `{"obj":[{"id":1,"\u0069d":null}]}`},
+		{"case_match", `{"Enabled":false,"enabled":true}`, `{"enabled":true,"Enabled":false}`},
+		{"unicode_case_match", `[{"k":1,"K":2}]`, `[{"K":2,"k":1}]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			approver := &fakeApprover{decision: UserDecision{Kind: UserAllowSession}}
+			coordinator := NewCoordinator(Config{Approver: approver})
+			call := schema.ToolCall{Name: "host_echo", Arguments: json.RawMessage(tc.first)}
+			if err := coordinator.Authorize(t.Context(), call); err != nil {
+				t.Fatal(err)
+			}
+			approver.decision.Kind = UserDeny
+			call.Arguments = json.RawMessage(tc.next)
+			if err := coordinator.Authorize(t.Context(), call); err == nil {
+				t.Errorf("changed arguments reused the session grant")
+			}
+			if got := Classify("", "", SourceMain, call).Request.Arguments; got != tc.next {
+				t.Errorf("approval lost original object members or order: %s", got)
+			}
+		})
+	}
+}
+
+/* lateReviewer simulates cancellation while a separate reviewer evaluates a tool. */
+type lateReviewer struct {
+	cancel   context.CancelFunc
+	decision ReviewDecision
+}
+
+/* Review delivers the model decision after the parent operation stops. */
+func (r lateReviewer) Review(context.Context, Request, Evidence) (ReviewResult, error) {
+	r.cancel()
+	return ReviewResult{Decision: r.decision}, nil
+}
+
+/* TestCancelledReviewDoesNotApproveOrEscalate guards both reviewer response branches. */
+func TestCancelledReviewDoesNotApproveOrEscalate(t *testing.T) {
+	for _, decision := range []ReviewDecision{ReviewApprove, ReviewEscalate} {
+		t.Run(string(decision), func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			approver := &fakeApprover{decision: UserDecision{Kind: UserAllowSession}}
+			c := NewCoordinator(Config{State: NewState(ModeApprove, false), Approver: approver, Reviewer: lateReviewer{cancel, decision}})
+			err := c.Authorize(ctx, toolCall("bash", map[string]string{"command": "go test"}), reviewableCapability("bash go test"))
+			if !errors.Is(err, context.Canceled) || approver.calls != 0 {
+				t.Fatalf("late %s: err=%v user approvals=%d", decision, err, approver.calls)
+			}
+		})
 	}
 }
 

@@ -204,6 +204,11 @@ func (t *toolCapability) ExecuteResult(ctx context.Context, args json.RawMessage
 	if err := t.validator.Validate(args); err != nil {
 		return tools.ExecutionResult{}, err
 	}
+	/* A duplicate can validate as a different value from the one decoded
+	 * into a host or worker struct. Never forward such arguments. */
+	if _, err := schema.CheckToolArgumentKeys(args); err != nil {
+		return tools.ExecutionResult{}, err
+	}
 	if err := t.services.beginCall(); err != nil {
 		return tools.ExecutionResult{}, err
 	}
