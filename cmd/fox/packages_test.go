@@ -55,6 +55,33 @@ func TestPackageCandidateConflict(t *testing.T) {
 	}
 }
 
+/* TestShadowedUserCandidateValidation checks that project precedence also applies to rejected project records. */
+func TestShadowedUserCandidateValidation(t *testing.T) {
+	work, source := t.TempDir(), packageCommandSource(t)
+	var out bytes.Buffer
+	if err := runPackage(t.Context(), t.TempDir(), work, []string{"install", "--scope", "project", "--path", source}, &out); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(work, ".foxharness", "commands", "sample", "run.md")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("existing command"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	/* This home has no installation receipt for the project's package. */
+	home := t.TempDir()
+	if err := runPackage(t.Context(), home, work, []string{"install", "--scope", "user", "--path", source}, &out); err != nil {
+		t.Fatalf("shadowed user package conflicted with a project command: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(source, "skills", "sample", "SKILL.md"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := runPackage(t.Context(), home, work, []string{"update", "sample", "--scope", "user"}, &out); err == nil || !strings.Contains(err.Error(), "skill file is empty") {
+		t.Fatalf("invalid shadowed user skill was not rejected: %v", err)
+	}
+}
+
 /* TestPackageListChecksLegacyConflicts reports new static conflicts only for effective records. */
 func TestPackageListChecksLegacyConflicts(t *testing.T) {
 	home, work, source := t.TempDir(), t.TempDir(), packageCommandSource(t)
@@ -124,6 +151,7 @@ func TestPackageListChecksConflictsAfterUnshadowing(t *testing.T) {
 	install("user", "sample", "run", "user skill")
 	install("project", "sample", "other", "project skill")
 	install("project", "guide", "help", "---\naliases: [sample:run]\n---\nGuide")
+	run("update", "sample", "--scope", "user")
 	if out := run("list"); strings.Count(out, "status=pending") != 3 || !strings.Contains(out, "shadowed") {
 		t.Fatalf("shadowed entry participated in conflicts: %s", out)
 	}

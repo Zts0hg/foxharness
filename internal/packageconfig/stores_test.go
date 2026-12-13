@@ -162,6 +162,40 @@ func TestProjectRootResolution(t *testing.T) {
 	}
 }
 
+/* TestProjectRootThroughDirectoryLink checks the physical worktree's ancestors and explicit overrides. */
+func TestProjectRootThroughDirectoryLink(t *testing.T) {
+	project, other := t.TempDir(), t.TempDir()
+	subdir := filepath.Join(project, "src")
+	if err := os.Mkdir(subdir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, ".git"), []byte("gitdir: somewhere"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(other, ".git"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(other, "linked")
+	if err := os.Symlink(subdir, link); err != nil {
+		t.Fatal(err)
+	}
+	root, err := ResolveProjectRoot(link, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.Stat(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.Stat(project)
+	if err != nil || !os.SameFile(got, want) {
+		t.Fatalf("selected %q through %q, want project %q: %v", root, link, project, err)
+	}
+	if root, err := ResolveProjectRoot(link, other); err != nil || root != other {
+		t.Fatalf("explicit project = %q, %v", root, err)
+	}
+}
+
 /* TestInvalidProjectSelectionNeverFallsBack covers T009-S03 rejected shadows. */
 func TestInvalidProjectSelectionNeverFallsBack(t *testing.T) {
 	stores, home, project := storeFixture(t)

@@ -18,19 +18,25 @@ type CandidateProbe struct {
 	HostVersion string
 	config      Config
 	existing    []*loadedPackage
+	shadowed    map[string]bool
 }
 
 /*
-NewCandidateProbe captures known registrations before the manager locks a scope.
-No worker starts here. Startup repeats this check against its own live options.
+NewCandidateProbe captures registrations and project overrides for the requested
+scope before the manager locks it. No worker starts here. Startup repeats this
+check against its own live options.
 */
-func NewCandidateProbe(ctx context.Context, stores *packageconfig.Stores, config Config) (CandidateProbe, error) {
-	probe := CandidateProbe{HostVersion: config.HostVersion, config: config}
+func NewCandidateProbe(ctx context.Context, stores *packageconfig.Stores, scope agent.Scope, config Config) (CandidateProbe, error) {
+	probe := CandidateProbe{HostVersion: config.HostVersion, config: config, shadowed: make(map[string]bool)}
 	snapshot, err := stores.SnapshotLeased(ctx)
 	if err != nil {
 		return probe, err
 	}
 	for _, selection := range snapshot.Selections {
+		/* A rejected project record still prevents activation of its user counterpart. */
+		if scope == agent.ScopeUser && selection.Scope == agent.ScopeProject {
+			probe.shadowed[selection.Record.Name] = true
+		}
 		item := &loadedPackage{info: agent.PackageInfo{Name: selection.Record.Name, Scope: selection.Scope, Status: agent.PackageEnabled}}
 		if err := prepare(ctx, item, selection, config); err == nil {
 			probe.existing = append(probe.existing, item)
@@ -57,14 +63,16 @@ func (p CandidateProbe) Probe(ctx context.Context, root *os.Root, manifest packa
 	if err := candidate.loadResources(root); err != nil {
 		return err
 	}
-	packages := []*loadedPackage{candidate}
-	for _, other := range p.existing {
-		if other.info.Name != manifest.Name {
-			packages = append(packages, other)
+	if !p.shadowed[manifest.Name] {
+		packages := []*loadedPackage{candidate}
+		for _, other := range p.existing {
+			if other.info.Name != manifest.Name {
+				packages = append(packages, other)
+			}
 		}
-	}
-	if err := registrationConflicts(packages, p.config)[candidate]; err != nil {
-		return err
+		if err := registrationConflicts(packages, p.config)[candidate]; err != nil {
+			return err
+		}
 	}
 	if manifest.Worker == nil {
 		return nil

@@ -69,7 +69,7 @@ func (m packageManagement) ExecutePackage(ctx context.Context, command app.Packa
 	}
 	manager := packageinstall.Manager{Stores: m.stores}
 	if command.Action == "install" || command.Action == "update" {
-		probe, err := packageloader.NewCandidateProbe(ctx, m.stores, config)
+		probe, err := packageloader.NewCandidateProbe(ctx, m.stores, agent.Scope(command.Scope), config)
 		if err != nil {
 			return result, err
 		}

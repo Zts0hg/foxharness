@@ -40,6 +40,18 @@ func ResolveProjectRoot(workDir, explicitRoot string) (string, error) {
 		if !errors.Is(err, os.ErrNotExist) {
 			return "", err
 		}
+		/* Resolve a directory link before stepping to its parent. This keeps
+		the caller's path spelling when the marker is reached first. */
+		info, err := os.Lstat(dir)
+		if err != nil {
+			return "", err
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			dir, err = filepath.EvalSymlinks(dir)
+			if err != nil {
+				return "", err
+			}
+		}
 		if filepath.Dir(dir) == dir {
 			break
 		}
