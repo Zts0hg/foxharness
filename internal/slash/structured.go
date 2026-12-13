@@ -5,7 +5,7 @@ func (e *Executor) PlanArguments(command *Command, args []string, sessionID stri
 	return e.planArguments(command, args, sessionID, true)
 }
 
-/* copyPlanTools preserves explicit deny-all only for the additive structured path. */
+/* copyPlanTools preserves explicit deny-all for public entries and fixed package skills. */
 func copyPlanTools(values []string, preserveEmpty bool) []string {
 	if preserveEmpty && values != nil {
 		return append([]string{}, values...)

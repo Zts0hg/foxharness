@@ -11,6 +11,19 @@ import (
 	"github.com/Zts0hg/foxharness/internal/tui"
 )
 
+/* TestFormalPlanEmptyToolSelection distinguishes explicit denial from inheritance. */
+func TestFormalPlanEmptyToolSelection(t *testing.T) {
+	c := new(tuiRuntimeComposition)
+	cmd := app.RunCommand{CollaborationMode: "formal_plan"}
+	if err := c.validateFormalPlanAllowedTools(cmd); err != nil {
+		t.Fatal(err)
+	}
+	cmd.AllowedTools = []string{}
+	if err := c.validateFormalPlanAllowedTools(cmd); err == nil || !strings.Contains(err.Error(), "submit_plan") {
+		t.Fatalf("expected missing lifecycle tools for explicit denial, got %v", err)
+	}
+}
+
 /* TestTUIRestrictedFormalPlanRunRequiresSubmitPlan verifies that an
  * allowed-tools restriction missing a required Formal Plan lifecycle tool
  * fails before model invocation, listing every missing tool. */

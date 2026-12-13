@@ -833,7 +833,7 @@ var formalPlanRequiredTools = []string{
  * collaboration mode is the command override when present, otherwise the
  * mode selected for future runs. */
 func (c *tuiRuntimeComposition) validateFormalPlanAllowedTools(command app.RunCommand) error {
-	if len(command.AllowedTools) == 0 {
+	if command.AllowedTools == nil {
 		return nil
 	}
 	mode := collaboration.Normalize(collaboration.Mode(command.CollaborationMode))

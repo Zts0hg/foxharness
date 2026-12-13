@@ -55,7 +55,9 @@ func TestPackageToolsUseOneAdvertisedExecutionSelection(t *testing.T) {
 		t.Fatalf("package trust=%+v %v", packageAssessment, err)
 	}
 	hostAssessment, _, err := permissionRegistry.AssessPermission("host_echo", toolpolicy.Context{}, json.RawMessage(`{}`))
-	if err != nil || !hostAssessment.ReadOnly {
+	if err != nil || !hostAssessment.ReadOnly || hostAssessment.Scope != toolpolicy.ScopeExternal ||
+		hostAssessment.Behavior != toolpolicy.BehaviorHumanOnly || hostAssessment.RiskHint != toolpolicy.RiskHigh ||
+		!strings.Contains(hostAssessment.Reason, "authorization") {
 		t.Fatalf("host classification=%+v %v", hostAssessment, err)
 	}
 	ctx := WithInvocation(toolprotocol.WithRun(context.Background(), "session", "run"), "scenario")

@@ -10,6 +10,7 @@ func (r *Registry) WithFixedSkills(commands []*Command) *Registry {
 			continue
 		}
 		copy := *command
+		copy.fixedSkill = true
 		copy.Aliases = slices.Clone(command.Aliases)
 		copy.Frontmatter.Aliases = slices.Clone(command.Frontmatter.Aliases)
 		copy.Frontmatter.AllowedTools = slices.Clone(command.Frontmatter.AllowedTools)

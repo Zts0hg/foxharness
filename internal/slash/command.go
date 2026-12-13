@@ -111,6 +111,9 @@ type Command struct {
 	SkillDir    string
 
 	Handler HandlerFunc
+
+	/* fixedSkill distinguishes package resources from standalone commands at the same scope. */
+	fixedSkill bool
 }
 
 // IsUserInvocable reports whether the command should be offered to the user

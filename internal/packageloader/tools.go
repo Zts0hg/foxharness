@@ -167,10 +167,8 @@ func (t *toolCapability) AssessPermission(toolpolicy.Context, json.RawMessage) (
 	result := toolpolicy.Assessment{Action: t.Name(), Behavior: toolpolicy.BehaviorHumanOnly, Effects: []toolpolicy.Effect{toolpolicy.EffectUnknown}, Scope: toolpolicy.ScopeExternal, RiskHint: toolpolicy.RiskHigh, Reason: "External tool effects require caller authorization"}
 	if t.registration.ReadOnly {
 		result.ReadOnly = true
-		result.Behavior = toolpolicy.BehaviorFastAllow
 		result.Effects = []toolpolicy.Effect{toolpolicy.EffectObserve}
-		result.RiskHint = toolpolicy.RiskLow
-		result.Reason = "Host policy classifies this tool as read-only"
+		result.Reason = "Read-only access outside the workspace requires caller authorization"
 	}
 	return result, nil
 }

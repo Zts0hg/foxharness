@@ -148,10 +148,12 @@ type ExecutionPlan struct {
 	preserveEmpty bool
 }
 
-// Plan applies pure substitutions and records every shell command that the
-// execution pipeline may run.
+/*
+Plan parses raw arguments for all slash commands. Fixed package skills retain
+explicit empty tool restrictions even when invoked through a raw command.
+*/
 func (e *Executor) Plan(cmd *Command, rawArgs, sessionID string) (ExecutionPlan, error) {
-	return e.planArguments(cmd, ParseArguments(rawArgs), sessionID, false)
+	return e.planArguments(cmd, ParseArguments(rawArgs), sessionID, cmd != nil && cmd.fixedSkill)
 }
 
 /* planArguments shares preparation while retaining the legacy empty-list convention. */
