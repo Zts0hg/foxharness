@@ -191,7 +191,8 @@ func TestEdgeExtractionCrashLeavesExistingMemoriesIntact(t *testing.T) {
 	prov := &crashingProvider{
 		first: schema.Message{Role: schema.RoleAssistant, ToolCalls: []schema.ToolCall{writeFileToolCall(t, "c1", rel, feedbackFile("feedback-new", "new", "x\n\n**Why:** w\n**How to apply:** h"))}},
 	}
-	if err := NewExtractor(prov, store, workDir).Run(context.Background(), nil, nil); err != nil {
+	signal := []schema.Message{{Role: schema.RoleUser, Content: "Remember my feedback about testing."}}
+	if err := NewExtractor(prov, store, workDir).Run(context.Background(), signal, nil); err != nil {
 		t.Fatalf("extraction crash must be swallowed: %v", err)
 	}
 

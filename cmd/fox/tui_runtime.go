@@ -674,7 +674,7 @@ func (c *tuiRuntimeComposition) newContext(_ context.Context, assembly foxruntim
 	collector := foxruntime.NewPromptCollector(c.workDir).
 		WithInteractiveAsk(true).
 		WithMemory(resource.memory.WorkingMemoryPath()).
-		WithAutoMemory(c.autoMemory, automemory.MainMemoryGuidance).
+		WithAutoMemory(c.autoMemory, automemory.GuidanceForPrompt(assembly.Spec.Prompt, assembly.Spec.DisplayPrompt, assembly.Spec.UntrustedPrompt)).
 		WithSkillList(func() string {
 			window := compaction.NewModelRegistry().Lookup(assembly.Run.Model)
 			return skilltool.FormatSkillsWithinBudget(c.registry.ModelInvocable(), window)

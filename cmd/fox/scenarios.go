@@ -203,6 +203,9 @@ func (a *tuiScenarioAdapter) Invoke(ctx context.Context, command app.ScenarioCom
 		arguments, _ := json.Marshal(map[string]any{"entry": request.EntryID, "commands": request.Plan.Commands, "fork": request.Plan.Fork})
 		return permissions.WithSource(permission.SourceSkill).Authorize(tools.WithRunContext(ctx, bound.State.Session.ID, ""), schema.ToolCall{ID: scenarioexec.InvocationID(ctx), Name: "skill", Arguments: arguments}, assessment)
 	}, Run: func(ctx context.Context, request agent.RunRequest, observer agent.Observer) (agent.RunResult, error) {
+		if strings.TrimSpace(request.DisplayPrompt) == "" {
+			request.DisplayPrompt = tui.ScenarioDisplayPrompt(command, len(stagePaths)+1)
+		}
 		result, err := bound.Run(ctx, app.RunCommand{Prompt: request.Prompt, DisplayPrompt: request.DisplayPrompt, UntrustedPrompt: true, Model: request.Options.Model, Effort: request.Options.Effort, AllowedTools: request.Options.AllowedTools, MaxTurns: request.Options.MaxTurns, Timeout: request.Options.Timeout}, scenarioNotificationSink{observer: observer})
 		if result.RunID != "" {
 			stagePaths[result.RunID] = result

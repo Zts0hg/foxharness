@@ -21,21 +21,73 @@ func BuiltinCommandNames() []string {
 	return append(names, "quit")
 }
 
-/* scenarioMenuActions carries entry identity separately from the visible menu label. */
-func (m Model) scenarioMenuActions() []slashCommand {
+/* scenarioEntryActions keeps the entry identity independent of its label in both menus. */
+func (m Model) scenarioEntryActions(prefix string) []slashCommand {
 	host, ok := m.runner.(app.ScenarioApplication)
 	if !ok {
 		return nil
 	}
 	var actions []slashCommand
 	for _, entry := range host.ScenarioCatalog().Entries {
+		if !strings.HasPrefix(entry.ID, prefix) {
+			continue
+		}
 		copy := entry
-		actions = append(actions, slashCommand{Name: "Scenario: " + entry.ID, Description: entry.Description, Scenario: &copy})
-	}
-	if m.scenarioLauncherAvailable() {
-		actions = append(actions, slashCommand{Name: "/scenario", Description: "invoke a package entry with JSON arguments", ArgumentHint: "<package:entry> <JSON>"})
+		action := slashCommand{Name: "Scenario: " + entry.ID, Description: entry.Description, Scenario: &copy}
+		if entry.ID == prefix {
+			return []slashCommand{action}
+		}
+		actions = append(actions, action)
 	}
 	return actions
+}
+
+/* scenarioMenuActions adds the optional launcher to the ordinary slash menu only. */
+func (m Model) scenarioMenuActions() []slashCommand {
+	actions := m.scenarioEntryActions("")
+	if m.scenarioLauncherAvailable() {
+		actions = append(actions, slashCommand{Name: "/scenario", Description: "choose a scenario or enter a package:entry and JSON arguments"})
+	}
+	return actions
+}
+
+/* scenarioPickerQuery stops completion at the argument boundary so selection cannot replace JSON. */
+func (m Model) scenarioPickerQuery() (string, bool) {
+	if m.running || m.pendingScenario != nil || len(m.input) < len("/scenario ") || m.input[0] != '/' {
+		return "", false
+	}
+	name, prefix, found := strings.Cut(string(m.input), " ")
+	if !found || !strings.EqualFold(name, "/scenario") || strings.ContainsAny(prefix, " \t\r\n") || !m.scenarioLauncherAvailable() {
+		return "", false
+	}
+	return prefix, true
+}
+
+/* scenarioSelectionBlocked explains why a menu action cannot interrupt the current operation. */
+func (m *Model) scenarioSelectionBlocked() bool {
+	if !m.running {
+		return false
+	}
+	m.appendEntry("error", "scenario", "Another operation is active. Try again when it finishes.", true)
+	return true
+}
+
+/* openScenarioPicker starts a fresh menu without submitting a prompt or selecting an entry. */
+func (m *Model) openScenarioPicker() {
+	if m.scenarioSelectionBlocked() {
+		return
+	}
+	m.clearInputPastePreview()
+	m.resetHistoryNavigation()
+	m.resetCompletions()
+	m.input = []rune("/scenario ")
+	m.inputCursor = len(m.input)
+	m.updateSlashSelection()
+	if m.slashSelection < 0 {
+		m.input = nil
+		m.inputCursor = 0
+		m.appendCommandEntry("Scenarios", "No scenario entries available. Run fox package list in your terminal and restart Fox after installing a package.")
+	}
 }
 
 /* scenarioLauncherAvailable preserves every existing core or file-based command and alias. */
@@ -58,13 +110,13 @@ func (m Model) scenarioLauncherAvailable() bool {
 
 /* selectScenarioArguments retains typed identity while the input edits only JSON values. */
 func (m *Model) selectScenarioArguments(entry app.ScenarioEntry) {
-	if m.running {
-		m.status = "Scenario unavailable while an operation is active"
+	if m.scenarioSelectionBlocked() {
 		return
 	}
 	copy := entry
 	m.pendingScenario = &copy
 	m.clearInputPastePreview()
+	m.resetHistoryNavigation()
 	m.input = []rune("{}")
 	if entry.Kind == "skill" {
 		m.input = []rune("[]")
@@ -127,6 +179,18 @@ func (m Model) scenarioInputFailure(err error) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+/*
+	ScenarioDisplayPrompt keeps the live invocation and saved conversation in sync.
+
+Later stages belong to the same invocation and do not repeat its arguments.
+*/
+func ScenarioDisplayPrompt(command app.ScenarioCommand, stage int) string {
+	if stage > 1 {
+		return fmt.Sprintf("Scenario: %s  (stage %d)", command.EntryID, stage)
+	}
+	return "Scenario: " + command.EntryID + "  " + strings.TrimSpace(string(command.Arguments))
+}
+
 /* submitScenario validates the explicit action before taking one outer UI operation. */
 func (m Model) submitScenario(id, raw string) (tea.Model, tea.Cmd) {
 	if m.running {
@@ -155,19 +219,28 @@ func (m Model) submitScenario(id, raw string) (tea.Model, tea.Cmd) {
 	m.runStartedAt = m.nowTime()
 	m.spinnerFrame = 0
 	m.status = "Running scenario: " + id
-	m.appendEntry("user", "scenario "+id, raw, false)
+	command := app.ScenarioCommand{EntryID: id, Arguments: json.RawMessage(raw)}
+	m.appendEntry("user", "you", ScenarioDisplayPrompt(command, 1), false)
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.cancelRun = cancel
-	command := app.ScenarioCommand{EntryID: id, Arguments: json.RawMessage(raw)}
 	return m, runScenarioCmd(ctx, m.runner.(app.ScenarioApplication), command, idOperation, m.events)
 }
 
 /* launchScenario separates only the identity token; JSON whitespace and quoted values stay intact. */
 func (m Model) launchScenario(text string) (tea.Model, tea.Cmd) {
 	raw := strings.TrimSpace(text[len("/scenario"):])
+	if raw == "" {
+		m.openScenarioPicker()
+		return m, nil
+	}
 	index := strings.IndexFunc(raw, unicode.IsSpace)
 	if index < 0 {
-		return m.scenarioInputFailure(fmt.Errorf("scenario %s: usage /scenario <package:entry> <JSON>", raw))
+		entry, err := m.scenarioSelection(raw)
+		if err != nil {
+			return m.scenarioInputFailure(err)
+		}
+		m.selectScenarioArguments(entry)
+		return m, nil
 	}
 	return m.submitScenario(raw[:index], strings.TrimSpace(raw[index:]))
 }

@@ -209,6 +209,7 @@ type entry struct {
 type slashCommand struct {
 	Name         string
 	Description  string
+	Aliases      []string
 	Arguments    string
 	ArgumentHint string
 	/* Scenario carries an explicit menu action independently of Name. */
@@ -1626,11 +1627,12 @@ func (m Model) startPendingEsc() (tea.Model, tea.Cmd) {
 }
 
 func (m Model) applyEscKey() (tea.Model, tea.Cmd) {
-	if m.pendingScenario != nil {
+	if _, picking := m.scenarioPickerQuery(); picking || m.pendingScenario != nil {
 		m.pendingScenario = nil
 		m.input = nil
 		m.inputCursor = 0
 		m.clearInputPastePreview()
+		m.resetHistoryNavigation()
 		m.resetCompletions()
 		m.status = "Scenario selection cancelled"
 		return m, nil
@@ -2088,6 +2090,10 @@ func (m *Model) completeSlashCommand() {
 		m.selectScenarioArguments(*command.Scenario)
 		return
 	}
+	if command.Name == "/scenario" && m.scenarioLauncherAvailable() {
+		m.openScenarioPicker()
+		return
+	}
 	m.clearInputPastePreview()
 	completed := command.Name
 	if command.hasArgumentHint() {
@@ -2144,6 +2150,9 @@ func (m Model) submitInput() (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			text = command.Name
+		}
+		if strings.EqualFold(text, "/scenario") && m.scenarioLauncherAvailable() {
+			return m.handleSlashCommand(text)
 		}
 		m.addInputHistory(text)
 		m.input = nil
@@ -3484,6 +3493,9 @@ func (m Model) matchingSlashCommands() []slashCommand {
 	if m.pendingScenario != nil {
 		return nil
 	}
+	if prefix, picking := m.scenarioPickerQuery(); picking {
+		return m.scenarioEntryActions(prefix)
+	}
 	text := string(m.input)
 	if !strings.HasPrefix(text, "/") || strings.ContainsAny(text, " \t\n") {
 		return nil
@@ -3491,15 +3503,19 @@ func (m Model) matchingSlashCommands() []slashCommand {
 	all := append([]slashCommand(nil), slashCommands...)
 	all = append(all, m.fileBasedSlashCommands()...)
 	all = append(all, m.scenarioMenuActions()...)
+	all = uniqueSlashCommands(all)
 
 	if text == "/" {
-		return uniqueSlashCommands(all)
+		return all
 	}
 	query := strings.TrimPrefix(text, "/")
 	var ranked []scoredSlash
 	for i, command := range all {
 		name := strings.TrimPrefix(command.Name, "/")
-		s := slash.Score(query, name, command.Description, nil)
+		if command.Scenario != nil {
+			name = command.Scenario.ID
+		}
+		s := slash.Score(query, name, command.Description, command.Aliases)
 		if s > 0 {
 			ranked = append(ranked, scoredSlash{command, s, i})
 		}
@@ -3514,7 +3530,7 @@ func (m Model) matchingSlashCommands() []slashCommand {
 	for i, r := range ranked {
 		matches[i] = r.cmd
 	}
-	return uniqueSlashCommands(matches)
+	return matches
 }
 
 type scoredSlash struct {

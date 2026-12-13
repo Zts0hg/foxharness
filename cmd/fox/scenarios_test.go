@@ -72,6 +72,53 @@ func installTUIScenarioFixture(t *testing.T, home, work, kind string, skillBody 
 	}
 }
 
+/* TestTUIScenarioRestoresInvocationAfterRestart checks the real session log and the resumed TUI. */
+func TestTUIScenarioRestoresInvocationAfterRestart(t *testing.T) {
+	ctx := context.Background()
+	home, work := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	installTUIScenarioFixture(t, home, work, "skill")
+	model := &systemPromptTUIProvider{}
+	open := func(id string) tui.Startup {
+		t.Helper()
+		config := foxConfig{WorkDir: work, SessionID: id, Model: "fixture", MaxTurns: 4,
+			ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
+		startup, err := newTUIStartupWithProviderFactory(ctx, config, tui.Interactions{
+			Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{},
+		}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return model, nil }, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return startup
+	}
+
+	const args = `["RPC", "two  words", ""]`
+	const expanded = "Exact [RPC][two  words][]"
+	const display = "Scenario: fixture:run  " + args
+	startup := open("")
+	id := startup.Application.State().Session.ID
+	outcome, err := startup.Application.(app.ScenarioApplication).InvokeScenario(ctx, app.ScenarioCommand{
+		EntryID: "fixture:run", Arguments: json.RawMessage(args),
+	}, nil)
+	if closeErr := startup.Close(ctx); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if err != nil || outcome.Status != "succeeded" || model.systemPromptForUser(expanded) == "" {
+		t.Fatalf("expected the model to receive %q, outcome=%+v err=%v", expanded, outcome, err)
+	}
+
+	resumed := open(id)
+	defer resumed.Close(ctx)
+	records, err := resumed.Application.Conversation(ctx)
+	if err != nil || len(records) == 0 || records[0].Content != expanded || records[0].HumanContent() != display {
+		t.Errorf("restored conversation=%+v err=%v", records, err)
+	}
+	view := tui.NewModel(ctx, resumed.Application, tui.Config{}).View()
+	if strings.Count(view, display) != 1 || strings.Contains(view, expanded) {
+		t.Errorf("expected one original invocation on resume:\n%s", view)
+	}
+}
+
 /* TestTUIScenarioPreparationRetainsFrozenPermissionAndFormalPlanRestrictions checks policy before shell or model effects. */
 func TestTUIScenarioPreparationRetainsFrozenPermissionAndFormalPlanRestrictions(t *testing.T) {
 	for _, mode := range []string{"future-permission", "formal-hook", "formal-empty-tools"} {
@@ -191,6 +238,12 @@ func TestTUIScenariosUseCurrentSessionCompleteStagesAndFrozenFutureSelections(t 
 			}
 			if kind == "skill" && !strings.Contains(result.Runs[0].Run.FinalMessage, `Exact [][a b][literal"quote]`) {
 				t.Fatalf("structured arguments=%s", result.Runs[0].Run.FinalMessage)
+			}
+			if kind == "worker" {
+				history, err := startup.Application.ProjectInputHistory(context.Background(), 2)
+				if err != nil || len(history) != 2 || history[0] != "Scenario: fixture:run  {}" || history[1] != "Scenario: fixture:run  (stage 2)" {
+					t.Fatalf("expected one invocation and one continuation, got %q, err=%v", history, err)
+				}
 			}
 			if state := startup.Application.State(); state.Session.ID != before.Session.ID || state.Model != "future" || state.Effort != "low" {
 				t.Fatalf("future state=%#v", state)

@@ -112,6 +112,12 @@ func TestScenarioGeneratedPromptsNeverAuthorizeLaterTUIActions(t *testing.T) {
 			if err != nil || result.Status != "succeeded" {
 				t.Fatalf("scenario=%+v err=%v", result, err)
 			}
+			if kind == "different" {
+				history, err := startup.Application.ProjectInputHistory(context.Background(), 1)
+				if err != nil || len(history) != 1 || history[0] != scenarioAuthorityMarker+" display" {
+					t.Fatalf("lost explicit worker display: history=%q err=%v", history, err)
+				}
+			}
 			if _, err := startup.Application.Run(context.Background(), app.RunCommand{Prompt: "DIRECT_USER_MARKER continue inspecting"}, nil); err != nil {
 				t.Fatal(err)
 			}

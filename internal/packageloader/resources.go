@@ -39,15 +39,29 @@ func (p *loadedPackage) loadResources(root *os.Root) error {
 			if walkErr != nil {
 				return walkErr
 			}
-			if d.IsDir() || d.Name() != "SKILL.md" || path.Dir(name) == "." {
+			if !d.IsDir() || name == "." {
 				return nil
 			}
-			command, _, err := p.readSkill(root, path.Join(directory, name), strings.ReplaceAll(path.Dir(name), "/", ":"))
+			if strings.HasPrefix(d.Name(), ".") {
+				return fs.SkipDir
+			}
+			resource := path.Join(name, "SKILL.md")
+			info, err := skills.Stat(resource)
+			if os.IsNotExist(err) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if info.IsDir() {
+				return nil
+			}
+			command, _, err := p.readSkill(root, path.Join(directory, resource), strings.ReplaceAll(name, "/", ":"))
 			if err != nil {
 				return err
 			}
 			p.skills = append(p.skills, command)
-			return nil
+			return fs.SkipDir
 		})
 		closeErr := skills.Close()
 		if walkErr != nil {

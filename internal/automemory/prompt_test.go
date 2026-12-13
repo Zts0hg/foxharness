@@ -14,6 +14,7 @@ func TestGuardrailsContainSixElements(t *testing.T) {
 		"verify-before-recommending": "still exists",
 		"ignore directive":           "ignore memory",
 		"dedup-first":                "update the existing",
+		"instruction provenance":     "extension instructions",
 	}
 	for label, marker := range elements {
 		if !strings.Contains(g, marker) {

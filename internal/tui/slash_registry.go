@@ -49,6 +49,7 @@ func (m Model) fileBasedSlashCommands() []slashCommand {
 		out = append(out, slashCommand{
 			Name:         name,
 			Description:  cmd.Description,
+			Aliases:      append(append([]string(nil), cmd.Aliases...), cmd.Frontmatter.Aliases...),
 			Arguments:    cmd.Frontmatter.Arguments,
 			ArgumentHint: cmd.Frontmatter.ArgumentHint,
 		})

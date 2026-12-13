@@ -107,55 +107,15 @@ func loadCommandsFromRoot(root, configDir string, source CommandSource) []*Comma
 }
 
 func loadFromCommandsDir(dir string, source CommandSource) []*Command {
-	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-		return nil
-	}
-	var out []*Command
-	walkErr := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			log.Printf("[slash] walk error at %s: %v", path, err)
-			return nil
-		}
-		if d.IsDir() {
-			return nil
-		}
-		if !strings.HasSuffix(d.Name(), mdExt) {
-			return nil
-		}
-
-		rel, relErr := filepath.Rel(dir, path)
-		if relErr != nil {
-			return nil
-		}
-
-		// SKILL.md inside commands/ also collapses to the directory name.
-		var name string
-		if d.Name() == skillFileName {
-			name = pathToName(filepath.Dir(rel))
-		} else {
-			name = pathToName(strings.TrimSuffix(rel, mdExt))
-		}
-		if name == "" {
-			return nil
-		}
-
-		cmd, ok := loadCommandFile(path, name, source)
-		if !ok {
-			return nil
-		}
-		if d.Name() == skillFileName {
-			cmd.SkillDir = filepath.Dir(path)
-		}
-		out = append(out, cmd)
-		return nil
-	})
-	if walkErr != nil && !errors.Is(walkErr, fs.ErrNotExist) {
-		log.Printf("[slash] walking %s failed: %v", dir, walkErr)
-	}
-	return out
+	return loadFromResourceDir(dir, source, true)
 }
 
 func loadFromSkillsDir(dir string, source CommandSource) []*Command {
+	return loadFromResourceDir(dir, source, false)
+}
+
+/* loadFromResourceDir skips hidden storage and treats a skill directory as one resource, not a namespace. */
+func loadFromResourceDir(dir string, source CommandSource, allowMarkdown bool) []*Command {
 	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 		return nil
 	}
@@ -165,15 +125,35 @@ func loadFromSkillsDir(dir string, source CommandSource) []*Command {
 			log.Printf("[slash] walk error at %s: %v", path, err)
 			return nil
 		}
-		if d.IsDir() {
+		if path != dir && strings.HasPrefix(d.Name(), ".") {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
 			return nil
 		}
-		if d.Name() != skillFileName {
-			if strings.HasSuffix(d.Name(), mdExt) {
-				rel, _ := filepath.Rel(dir, path)
-				if !strings.Contains(rel, string(filepath.Separator)) {
-					log.Printf("[slash] ignoring loose .md file in skills/ (directory format required): %s", path)
+		if d.IsDir() {
+			if path == dir {
+				return nil
+			}
+			skillFile := filepath.Join(path, skillFileName)
+			if info, err := os.Stat(skillFile); err != nil || info.IsDir() {
+				return nil
+			}
+			rel, err := filepath.Rel(dir, path)
+			if err == nil {
+				if cmd, ok := loadCommandFile(skillFile, pathToName(rel), source); ok {
+					cmd.SkillDir = path
+					out = append(out, cmd)
 				}
+			}
+			return fs.SkipDir
+		}
+		if !strings.HasSuffix(d.Name(), mdExt) || d.Name() == skillFileName {
+			return nil
+		}
+		if !allowMarkdown {
+			if filepath.Dir(path) == dir {
+				log.Printf("[slash] ignoring loose .md file in skills/ (directory format required): %s", path)
 			}
 			return nil
 		}
@@ -182,8 +162,8 @@ func loadFromSkillsDir(dir string, source CommandSource) []*Command {
 		if relErr != nil {
 			return nil
 		}
-		name := pathToName(filepath.Dir(rel))
-		if name == "" || name == "." {
+		name := pathToName(strings.TrimSuffix(rel, mdExt))
+		if name == "" {
 			return nil
 		}
 
@@ -191,7 +171,6 @@ func loadFromSkillsDir(dir string, source CommandSource) []*Command {
 		if !ok {
 			return nil
 		}
-		cmd.SkillDir = filepath.Dir(path)
 		out = append(out, cmd)
 		return nil
 	})

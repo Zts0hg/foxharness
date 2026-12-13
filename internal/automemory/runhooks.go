@@ -117,10 +117,24 @@ func (h *PerRunHooks) fireWithContext(parent context.Context, sess *session.Stor
 // by run ID is timing-independent, so a delayed extraction never picks up a
 // later run's messages. Extractor.Run recovers its own panics.
 func (h *PerRunHooks) RunExtraction(ctx context.Context, sess *session.StoredSession, runID string, tracker *Tracker) {
-	messages, err := session.NewMessageLog(sess).LoadMessagesForRun(session.RunID(runID))
+	records, err := session.NewMessageLog(sess).LoadRecords()
 	if err != nil {
 		log.Printf("[automemory] extraction skipped: failed to load run messages: %v", err)
 		return
+	}
+	var messages []schema.Message
+	for _, record := range records {
+		if record.RunID != session.RunID(runID) || record.IsMeta || record.IsCompactSummary || record.IsVisibleInTranscriptOnly {
+			continue
+		}
+		/* Preserve the origin on the extraction copy. A worker can supply
+		 * arbitrary display text, and older slash expansions have only the
+		 * separate display form to distinguish them from direct input. */
+		m := record.Message
+		if m.Role == schema.RoleUser && m.ToolCallID == "" {
+			m.Untrusted = generatedPrompt(m.Content, record.DisplayContent, m.Untrusted)
+		}
+		messages = append(messages, m)
 	}
 	if err := NewExtractor(h.provider, h.store, h.workDir).Run(ctx, messages, tracker); err != nil {
 		log.Printf("[automemory] extraction error (swallowed): %v", err)
