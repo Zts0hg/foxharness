@@ -169,7 +169,9 @@ func (a *tuiScenarioAdapter) Invoke(ctx context.Context, command app.ScenarioCom
 		if formal {
 			profile = profile.WithExternalCapabilities([]foxruntime.ExternalCapability{{Name: "submit_plan"}})
 		}
-		resolved, err := profile.Resolve(foxruntime.RunSpec{Model: options.Model, Effort: options.Effort, AllowedTools: options.AllowedTools, MaxTurns: options.MaxTurns, TaskTimeout: options.Timeout, CollaborationMode: bound.State.CollaborationMode})
+		/* Scenario deadlines are enforced through the invocation and stage
+		 * contexts. Ordinary interactive runs have no profile timeout override. */
+		resolved, err := profile.Resolve(foxruntime.RunSpec{Model: options.Model, Effort: options.Effort, AllowedTools: options.AllowedTools, MaxTurns: options.MaxTurns, CollaborationMode: bound.State.CollaborationMode})
 		if err != nil {
 			return agent.RunOptions{}, err
 		}
@@ -178,9 +180,6 @@ func (a *tuiScenarioAdapter) Invoke(ctx context.Context, command app.ScenarioCom
 		options.Effort = selected.Effort
 		if selected.MaxTurns > 0 {
 			options.MaxTurns = &selected.MaxTurns
-		}
-		if selected.TaskTimeout > 0 {
-			options.Timeout = &selected.TaskTimeout
 		}
 		reviewer := permission.NewProviderReviewer(func() provider.LLMProvider { return model })
 		reviewer.OnRetry = c.permissionReviewRetry
@@ -191,22 +190,41 @@ func (a *tuiScenarioAdapter) Invoke(ctx context.Context, command app.ScenarioCom
 	/* Freeze the permission mode before invocation-start observers can change future defaults. */
 	permissions = frozenPermissions
 	base := scenarioOptions(bound.Options)
+	/* The TUI flag uses zero for unlimited. The scenario contract represents
+	 * an absent host ceiling with nil and rejects explicit nonpositive limits. */
+	if base.MaxTurns != nil && *base.MaxTurns == 0 {
+		base.MaxTurns = nil
+	}
 	ctx = context.WithValue(ctx, scenarioPermissionKey{}, selection)
 	dispatcher := scenarioexec.New(a.resolveEntry, scenarioexec.Binding{Router: c.scenarioRouter, SessionID: bound.State.Session.ID, WorkDir: c.workDir, Options: base, FormalPlan: collaboration.Normalize(collaboration.Mode(bound.State.CollaborationMode)) == collaboration.ModeFormalPlan, ResolveOptions: resolve, ValidateOptions: func(ctx context.Context, options agent.RunOptions) error { _, err := resolve(ctx, options); return err }, AuthorizeSkill: func(ctx context.Context, request scenarioexec.SkillAssessment) error {
 		if len(request.Plan.Commands) == 0 && !request.Plan.Fork {
 			return nil
 		}
-		assessment, err := skilltool.AssessPreparedPlan(toolpolicy.Context{Workspace: c.workDir, CWD: c.workDir, Source: string(permission.SourceSkill)}, "scenario "+request.EntryID, request.EntryID, request.Plan, request.ForkPermissionEnforced)
+		action, arguments, err := request.PermissionDetails()
 		if err != nil {
 			return err
 		}
-		arguments, _ := json.Marshal(map[string]any{"entry": request.EntryID, "commands": request.Plan.Commands, "fork": request.Plan.Fork})
-		return permissions.WithSource(permission.SourceSkill).Authorize(tools.WithRunContext(ctx, bound.State.Session.ID, ""), schema.ToolCall{ID: scenarioexec.InvocationID(ctx), Name: "skill", Arguments: arguments}, assessment)
+		assessment, err := skilltool.AssessPreparedPlan(toolpolicy.Context{Workspace: c.workDir, CWD: c.workDir, Source: string(permission.SourceSkill)}, action, request.EntryID, request.Plan, request.ForkPermissionEnforced)
+		if err != nil {
+			return err
+		}
+		resource, err := c.resource(a.session.Snapshot().ID)
+		if err != nil {
+			return err
+		}
+		evidence := c.permissionEvidence(resource.stored, foxruntime.RunSnapshot{})
+		call := schema.ToolCall{ID: scenarioexec.InvocationID(ctx), Name: "skill", Arguments: arguments}
+		return permissions.WithSource(permission.SourceSkill).AuthorizeWithEvidence(tools.WithRunContext(ctx, bound.State.Session.ID, ""), call, evidence, assessment)
 	}, Run: func(ctx context.Context, request agent.RunRequest, observer agent.Observer) (agent.RunResult, error) {
 		if strings.TrimSpace(request.DisplayPrompt) == "" {
 			request.DisplayPrompt = tui.ScenarioDisplayPrompt(command, len(stagePaths)+1)
 		}
-		result, err := bound.Run(ctx, app.RunCommand{Prompt: request.Prompt, DisplayPrompt: request.DisplayPrompt, UntrustedPrompt: true, Model: request.Options.Model, Effort: request.Options.Effort, AllowedTools: request.Options.AllowedTools, MaxTurns: request.Options.MaxTurns, Timeout: request.Options.Timeout}, scenarioNotificationSink{observer: observer})
+		if request.Options.Timeout != nil {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, *request.Options.Timeout)
+			defer cancel()
+		}
+		result, err := bound.Run(ctx, app.RunCommand{Prompt: request.Prompt, DisplayPrompt: request.DisplayPrompt, UntrustedPrompt: true, Model: request.Options.Model, Effort: request.Options.Effort, AllowedTools: request.Options.AllowedTools, MaxTurns: request.Options.MaxTurns}, scenarioNotificationSink{observer: observer})
 		if result.RunID != "" {
 			stagePaths[result.RunID] = result
 		}

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Zts0hg/foxharness/agent"
 	"github.com/Zts0hg/foxharness/internal/app"
@@ -16,6 +17,7 @@ import (
 	"github.com/Zts0hg/foxharness/internal/packageinstall"
 	"github.com/Zts0hg/foxharness/internal/packageloader"
 	"github.com/Zts0hg/foxharness/internal/provider"
+	"github.com/Zts0hg/foxharness/internal/schema"
 	"github.com/Zts0hg/foxharness/internal/tui"
 )
 
@@ -29,6 +31,12 @@ func (f scenarioSinkFunc) NotifyScenario(ctx context.Context, event app.Scenario
 
 /* installTUIScenarioFixture creates an independently maintained generic package in test-owned storage. */
 func installTUIScenarioFixture(t *testing.T, home, work, kind string, skillBody ...string) {
+	t.Helper()
+	installTUIScenarioWithOptions(t, home, work, kind, nil, skillBody...)
+}
+
+/* installTUIScenarioWithOptions includes real manifest defaults in the installed entry. */
+func installTUIScenarioWithOptions(t *testing.T, home, work, kind string, options *agent.RunOptions, skillBody ...string) {
 	t.Helper()
 	source := t.TempDir()
 	manifest := packageconfig.Manifest{ManifestVersion: 1, Name: "fixture", Version: "1.0.0", HostAPI: packageconfig.VersionRange{MinInclusive: "1.0.0", MaxExclusive: "2.0.0"}}
@@ -54,6 +62,7 @@ func installTUIScenarioFixture(t *testing.T, home, work, kind string, skillBody 
 		manifest.Skills = []string{"skills"}
 		manifest.Entries = []packageconfig.Entry{{Name: "run", Kind: "skill", Path: "skills/task/SKILL.md"}}
 	}
+	manifest.Entries[0].Options = options
 	raw, err := json.Marshal(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -69,6 +78,162 @@ func installTUIScenarioFixture(t *testing.T, home, work, kind string, skillBody 
 	manager := packageinstall.Manager{Stores: stores, Acquirer: packageinstall.Acquirer{Probe: packageloader.CandidateProbe{}}}
 	if _, err := manager.Install(context.Background(), agent.ScopeProject, agent.PackageSource{Kind: agent.SourceLocal, Path: source}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+/* scenarioApprovalPort records exactly what the interactive permission form receives. */
+type scenarioApprovalPort struct {
+	requests   []app.PermissionRequest
+	allowFirst bool
+}
+
+/* RequestPermission permits one session grant when configured, then denies all other scopes. */
+func (p *scenarioApprovalPort) RequestPermission(_ context.Context, request app.PermissionRequest) (app.PermissionResponse, error) {
+	p.requests = append(p.requests, request)
+	decision := app.PermissionDeny
+	if p.allowFirst && len(p.requests) == 1 {
+		decision = app.PermissionAllowSession
+	}
+	return app.PermissionResponse{CorrelationID: request.Correlation.ID, Decision: decision}, nil
+}
+
+/* openScenarioFixture binds a real TUI application to local model and permission fixtures. */
+func openScenarioFixture(t *testing.T, config foxConfig, model provider.LLMProvider, permissions app.PermissionPort) tui.Runner {
+	t.Helper()
+	startup, err := newTUIStartupWithProviderFactory(t.Context(), config,
+		tui.Interactions{Permissions: permissions, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}},
+		func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return model, nil }, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := startup.Close(context.Background()); err != nil {
+			t.Error(err)
+		}
+	})
+	return startup.Application
+}
+
+/* TestTUIScenarioPreparationApproval checks the actual display, review evidence and execution denial. */
+func TestTUIScenarioPreparationApproval(t *testing.T) {
+	for _, mode := range []app.PermissionMode{app.PermissionModeAsk, app.PermissionModeApprove} {
+		t.Run(string(mode), func(t *testing.T) {
+			home, work := t.TempDir(), t.TempDir()
+			t.Setenv("HOME", home)
+			installTUIScenarioFixture(t, home, work, "skill", "---\nhooks:\n  before: touch forbidden-marker\n---\nTask $0")
+			port, model := &scenarioApprovalPort{}, &targetTUIProvider{}
+			application := openScenarioFixture(t, scenarioChildConfig(work), model, port)
+			application.UpdatePermissionMode(t.Context(), app.PermissionModeCommand{Mode: mode})
+			if _, err := application.Run(t.Context(), app.RunCommand{Prompt: "only inspect the fixture"}, nil); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(work, "AGENTS.md"), []byte("do not create marker files"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			result, err := application.(app.ScenarioApplication).InvokeScenario(t.Context(), app.ScenarioCommand{EntryID: "fixture:run", Arguments: json.RawMessage(`["item one"]`)}, nil)
+			if err == nil || result.Failure == nil || result.Failure.Code != "permission_denied" || len(port.requests) != 1 {
+				t.Fatalf("approval requests=%v outcome=%+v err=%v", port.requests, result, err)
+			}
+			if _, err := os.Stat(filepath.Join(work, "forbidden-marker")); !os.IsNotExist(err) {
+				t.Fatal("denied command ran")
+			}
+			action := port.requests[0].Action
+			if !strings.Contains(action, "touch forbidden-marker") || !strings.Contains(action, "item one") {
+				t.Errorf("approval action omitted the plan: %q", action)
+			}
+			if mode == app.PermissionModeApprove {
+				for _, observation := range model.snapshot() {
+					review := lastDirectUserMessage(observation.messages)
+					if strings.Contains(review, "touch forbidden-marker") && strings.Contains(review, "[trusted user]\nonly inspect the fixture") &&
+						strings.Contains(review, "[trusted project instruction]\ndo not create marker files") {
+						return
+					}
+				}
+				t.Fatal("review request lacked live user or project evidence")
+			}
+		})
+	}
+}
+
+/* TestTUIScenarioForkGrantIncludesSkillArguments checks approval before delegating the changed task. */
+func TestTUIScenarioForkGrantIncludesSkillArguments(t *testing.T) {
+	home, work := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	installTUIScenarioFixture(t, home, work, "skill", "---\ncontext: fork\nagent: general-purpose\n---\nInspect $0")
+	port := &scenarioApprovalPort{allowFirst: true}
+	application := openScenarioFixture(t, scenarioChildConfig(work), &targetTUIProvider{}, port)
+	scenarios := application.(app.ScenarioApplication)
+	for index, args := range []string{`["first"]`, `["second"]`} {
+		outcome, err := scenarios.InvokeScenario(t.Context(), app.ScenarioCommand{EntryID: "fixture:run", Arguments: json.RawMessage(args)}, nil)
+		if index == 0 && (err != nil || len(outcome.Runs) != 1) {
+			t.Fatalf("first task failed: %+v err=%v", outcome, err)
+		}
+		if index == 1 && (err == nil || len(outcome.Runs) != 0 || outcome.Failure == nil || outcome.Failure.Code != "permission_denied") {
+			t.Errorf("different task reused the session grant, runs=%d err=%v", len(outcome.Runs), err)
+		}
+	}
+	if len(port.requests) != 2 || !strings.Contains(port.requests[1].Action, "second") || !strings.Contains(port.requests[1].Action, "fork") {
+		t.Fatalf("fork approval prompts=%+v", port.requests)
+	}
+}
+
+/* deadlineScenarioProvider checks that the selected budget reaches the provider context. */
+type deadlineScenarioProvider struct {
+	seen chan time.Time
+}
+
+/* Generate supplies the default model options. */
+func (p *deadlineScenarioProvider) Generate(ctx context.Context, messages []schema.Message, definitions []schema.ToolDefinition) (*provider.GenerateResponse, error) {
+	return p.GenerateWithOptions(ctx, messages, definitions, provider.GenerateOptions{})
+}
+
+/* GenerateWithOptions records the actual deadline for the foreground task. */
+func (p *deadlineScenarioProvider) GenerateWithOptions(ctx context.Context, messages []schema.Message, _ []schema.ToolDefinition, _ provider.GenerateOptions) (*provider.GenerateResponse, error) {
+	prompt := lastDirectUserMessage(messages)
+	if strings.HasPrefix(prompt, "Exact [") || strings.HasPrefix(prompt, "Execute fixture stage ") {
+		deadline, _ := ctx.Deadline()
+		p.seen <- deadline
+	}
+	return &provider.GenerateResponse{Message: &schema.Message{Role: schema.RoleAssistant, Content: "done"}}, nil
+}
+
+/* TestTUIScenarioBudgets permits positive bounds under the unlimited TUI default and preserves deadlines. */
+func TestTUIScenarioBudgets(t *testing.T) {
+	for _, kind := range []string{"skill", "worker"} {
+		t.Run(kind, func(t *testing.T) {
+			home, work := t.TempDir(), t.TempDir()
+			t.Setenv("HOME", home)
+			timeout, turns := 30*time.Second, 2
+			var defaults *agent.RunOptions
+			args, stages := json.RawMessage(`[]`), 1
+			if kind == "worker" {
+				args, stages = json.RawMessage(`{}`), 2
+			} else {
+				defaults = &agent.RunOptions{Timeout: &timeout}
+			}
+			installTUIScenarioWithOptions(t, home, work, kind, defaults)
+			config := scenarioChildConfig(work)
+			config.MaxTurns = 0
+			model := &deadlineScenarioProvider{seen: make(chan time.Time, 16)}
+			application := openScenarioFixture(t, config, model, denyPermissionPort{})
+			for _, options := range []app.ScenarioOptions{{}, {MaxTurns: &turns, Timeout: &timeout}} {
+				outcome, err := application.(app.ScenarioApplication).InvokeScenario(t.Context(), app.ScenarioCommand{EntryID: "fixture:run", Arguments: args, Options: options}, nil)
+				if err != nil || len(outcome.Runs) != stages {
+					t.Errorf("scenario options=%+v, runs=%d err=%v", options, len(outcome.Runs), err)
+					continue
+				}
+				for range stages {
+					select {
+					case deadline := <-model.seen:
+						if (defaults != nil || options.Timeout != nil) && (deadline.IsZero() || time.Until(deadline) > timeout) {
+							t.Errorf("missing scenario timeout, got deadline %v", deadline)
+						}
+					default:
+						t.Fatal("missing foreground provider request")
+					}
+				}
+			}
+		})
 	}
 }
 

@@ -43,6 +43,42 @@ func installSkillFixture(t *testing.T, config agent.Config, body string) {
 	}
 }
 
+/* TestEmbeddedForkGrantIncludesSkillArguments distinguishes exact replay from a different delegated task. */
+func TestEmbeddedForkGrantIncludesSkillArguments(t *testing.T) {
+	config := embeddedConfig(t, modelEndpoint(t, "fork", make(chan modelObservation, 20)).URL)
+	installSkillFixture(t, config, "---\ncontext: fork\nagent: general-purpose\n---\nInspect [$0][$1]")
+	var approvals []agent.PermissionRequest
+	config.PermissionResponder = agent.PermissionResponderFunc(func(_ context.Context, request agent.PermissionRequest) (agent.PermissionResponse, error) {
+		approvals = append(approvals, request)
+		if len(approvals) == 1 {
+			return agent.PermissionResponse{Decision: agent.PermissionAllowSession}, nil
+		}
+		return agent.PermissionResponse{Decision: agent.PermissionDeny}, nil
+	})
+	host, err := newHost(t.Context(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer host.Close(t.Context())
+	session, err := host.CreateSession(t.Context(), agent.SessionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close(t.Context())
+	for index, args := range []string{`["item one",""]`, `[ "item one", "" ]`, `["item","one"]`} {
+		result, err := session.InvokeScenario(t.Context(), agent.ScenarioRequest{EntryID: "guide:explain", Arguments: json.RawMessage(args)}, nil)
+		if index < 2 && (err != nil || len(result.Runs) != 1) {
+			t.Fatalf("approved fork %d: %+v %v", index, result, err)
+		}
+		if index == 2 && (err == nil || len(result.Runs) != 0 || result.Failure == nil || result.Failure.Code != agent.CodePermissionDenied) {
+			t.Errorf("changed arguments escaped approval, runs=%d err=%v", len(result.Runs), err)
+		}
+	}
+	if len(approvals) != 2 || !strings.Contains(string(approvals[0].Arguments), `["item one",""]`) || !strings.Contains(string(approvals[1].Arguments), `["item","one"]`) {
+		t.Fatalf("fork approvals=%+v", approvals)
+	}
+}
+
 /* TestPublicScenarioRunsInlineForkAndWorkerThroughBoundCore covers actual outcomes and ordered boundaries. */
 func TestPublicScenarioRunsInlineForkAndWorkerThroughBoundCore(t *testing.T) {
 	for _, kind := range []string{"inline", "fork", "worker"} {

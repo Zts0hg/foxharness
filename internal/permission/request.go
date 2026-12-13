@@ -1,6 +1,7 @@
 package permission
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -127,8 +128,12 @@ func normalizeJSON(raw json.RawMessage) string {
 	if len(raw) == 0 {
 		return "{}"
 	}
+	/* A tool may decode exact integer identifiers, so display and grant keys
+	 * must preserve their digits through the canonical object ordering. */
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
 	var value any
-	if err := json.Unmarshal(raw, &value); err != nil {
+	if !json.Valid(raw) || decoder.Decode(&value) != nil {
 		return strings.TrimSpace(string(raw))
 	}
 	out, err := json.Marshal(value)

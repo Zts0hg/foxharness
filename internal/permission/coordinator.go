@@ -144,10 +144,11 @@ func (c *Coordinator) FreezeMode(reviewer Reviewer) *Coordinator {
 
 // Authorize returns nil when a tool call may execute.
 func (c *Coordinator) Authorize(ctx context.Context, call schema.ToolCall, assessments ...toolpolicy.Assessment) error {
-	return c.authorize(ctx, call, c.evidence, assessments...)
+	return c.AuthorizeWithEvidence(ctx, call, c.evidence, assessments...)
 }
 
-func (c *Coordinator) authorize(ctx context.Context, call schema.ToolCall, evidenceProvider EvidenceProvider, assessments ...toolpolicy.Assessment) error {
+/* AuthorizeWithEvidence scopes live reviewer evidence to one call without mutating the shared coordinator. */
+func (c *Coordinator) AuthorizeWithEvidence(ctx context.Context, call schema.ToolCall, evidenceProvider EvidenceProvider, assessments ...toolpolicy.Assessment) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -272,7 +273,7 @@ func (r *Registry) Execute(ctx context.Context, call schema.ToolCall) schema.Too
 		evidence.Correlation.ToolCallID = call.ID
 		return evidence
 	}
-	if err := r.coordinator.authorize(ctx, call, evidenceProvider, assessment); err != nil {
+	if err := r.coordinator.AuthorizeWithEvidence(ctx, call, evidenceProvider, assessment); err != nil {
 		return schema.ToolResult{ToolCallID: call.ID, Output: "Tool execution denied by permission policy: " + err.Error(), IsError: true}
 	}
 	return r.base.Execute(ctx, call)

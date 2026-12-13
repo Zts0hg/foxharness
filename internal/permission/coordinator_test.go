@@ -36,6 +36,28 @@ func TestCoordinatorRoutesAskModeToUserAndStoresSessionGrant(t *testing.T) {
 	}
 }
 
+/* TestSessionGrantPreservesExactJSONNumbers checks both the approval text and the granted object identity. */
+func TestSessionGrantPreservesExactJSONNumbers(t *testing.T) {
+	approver := &fakeApprover{decision: UserDecision{Kind: UserAllowSession}}
+	coordinator := NewCoordinator(Config{Approver: approver})
+	call := schema.ToolCall{Name: "host_lookup", Arguments: json.RawMessage(`{"id":9007199254740992,"type":"record"}`)}
+	if err := coordinator.Authorize(t.Context(), call); err != nil {
+		t.Fatal(err)
+	}
+	approver.decision.Kind = UserDeny
+	call.Arguments = json.RawMessage(`{"type": "record", "id": 9007199254740992}`)
+	if err := coordinator.Authorize(t.Context(), call); err != nil || approver.calls != 1 {
+		t.Fatalf("equivalent JSON lost its grant: %v", err)
+	}
+	call.Arguments = json.RawMessage(`{"id":9007199254740993,"type":"record"}`)
+	if err := coordinator.Authorize(t.Context(), call); err == nil || approver.calls != 2 {
+		t.Errorf("different record reused the grant, calls=%d err=%v", approver.calls, err)
+	}
+	if got := Classify("", "", SourceMain, call).Request.Arguments; got != string(call.Arguments) {
+		t.Errorf("approval displayed a different record: %s", got)
+	}
+}
+
 func TestRegistryDecoratorDeniesBeforeExecuteAndDisablesParallel(t *testing.T) {
 	registry := tools.NewRegistry()
 	registry.Register(fakeTool{name: "danger"})

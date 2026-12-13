@@ -153,6 +153,42 @@ func TestCompositionMountsHostToolsBeforePermissionAndFreezing(t *testing.T) {
 	}
 }
 
+/* TestStructuredOnlyToolReachesProvider follows a host callback through the actual model request. */
+func TestStructuredOnlyToolReachesProvider(t *testing.T) {
+	observations := make(chan toolRequest, 24)
+	config := embeddedConfig(t, toolEndpoint(t, "host_lookup", observations).URL)
+	config.AllowedTools = []string{"host_lookup"}
+	config.Tools = []agent.ToolRegistration{{
+		Definition: agent.ToolDefinition{Name: "host_lookup", InputSchema: json.RawMessage(`{"type":"object"}`)},
+		Execute: func(context.Context, agent.ToolCall) (agent.ToolResult, error) {
+			return agent.ToolResult{Structured: json.RawMessage(`{"id":9007199254740993}`)}, nil
+		},
+	}}
+	config.PermissionResponder = agent.PermissionResponderFunc(func(context.Context, agent.PermissionRequest) (agent.PermissionResponse, error) {
+		return agent.PermissionResponse{Decision: agent.PermissionAllowOnce}, nil
+	})
+	host, err := newHost(t.Context(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer host.Close(t.Context())
+	session, err := host.CreateSession(t.Context(), agent.SessionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close(t.Context())
+	if _, err := session.Run(t.Context(), agent.RunRequest{Prompt: "call lookup"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(observations) < 2 {
+		t.Fatal("model did not receive a follow-up request")
+	}
+	<-observations
+	if got := (<-observations).result; !strings.Contains(got, "9007199254740993") {
+		t.Fatalf("structured response missing from tool message: %q", got)
+	}
+}
+
 /* TestCompositionRejectsInvalidConfigurationAndRunOptionsBeforeEffects protects explicit model and tool contracts. */
 func TestCompositionRejectsInvalidConfigurationAndRunOptionsBeforeEffects(t *testing.T) {
 	requests := make(chan modelObservation, 16)

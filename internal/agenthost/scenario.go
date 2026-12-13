@@ -2,7 +2,6 @@ package agenthost
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -106,12 +105,16 @@ func (s *embeddedSession) authorizeSkill(ctx context.Context, request scenarioex
 		return err
 	}
 	work := s.host.composition.config.WorkDir
-	assessment, err := skilltool.AssessPreparedPlan(toolpolicy.Context{Workspace: work, CWD: work, Source: string(permission.SourceSkill)}, "scenario "+request.EntryID, request.EntryID, request.Plan, request.ForkPermissionEnforced)
+	action, arguments, err := request.PermissionDetails()
 	if err != nil {
 		return err
 	}
-	args, _ := json.Marshal(map[string]any{"entry": request.EntryID, "commands": request.Plan.Commands, "fork": request.Plan.Fork})
-	return coordinator.WithSource(permission.SourceSkill).Authorize(tools.WithRunContext(ctx, s.Info().ID, ""), schema.ToolCall{ID: scenarioexec.InvocationID(ctx), Name: "skill", Arguments: args}, assessment)
+	assessment, err := skilltool.AssessPreparedPlan(toolpolicy.Context{Workspace: work, CWD: work, Source: string(permission.SourceSkill)}, action, request.EntryID, request.Plan, request.ForkPermissionEnforced)
+	if err != nil {
+		return err
+	}
+	call := schema.ToolCall{ID: scenarioexec.InvocationID(ctx), Name: "skill", Arguments: arguments}
+	return coordinator.WithSource(permission.SourceSkill).Authorize(tools.WithRunContext(ctx, s.Info().ID, ""), call, assessment)
 }
 
 /* fork captures canonical child evidence before the unchanged skill report adapter. */

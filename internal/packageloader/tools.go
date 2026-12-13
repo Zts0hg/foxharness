@@ -228,6 +228,9 @@ func (t *toolCapability) ExecuteResult(ctx context.Context, args json.RawMessage
 		err = errors.Join(err, fmt.Errorf("tool returned invalid structured JSON"))
 		messages = append(messages, "tool returned invalid structured JSON")
 		result.Structured = nil
+	} else if result.Text == "" && len(result.Structured) > 0 {
+		/* Providers consume the text projection of tool messages. */
+		messages[0] = string(result.Structured)
 	}
 	return tools.ExecutionResult{Output: strings.Join(messages, "\n"), Failed: err != nil || result.Failure != nil, StructuredContent: append(json.RawMessage(nil), result.Structured...)}, nil
 }

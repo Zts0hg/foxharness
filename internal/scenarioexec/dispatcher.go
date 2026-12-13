@@ -33,6 +33,8 @@ type Entry struct {
 type SkillAssessment struct {
 	/* EntryID is the selected public identity. */
 	EntryID string
+	/* Arguments preserves the exact skill arguments, including empty values and boundaries. */
+	Arguments []string
 	/* Plan is an owned, side-effect-free plan for preparation and fork assessment. */
 	Plan slash.ExecutionPlan
 	/* Options contains the effective model, budgets and tool intersection. */

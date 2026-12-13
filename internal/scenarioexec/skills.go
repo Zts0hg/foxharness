@@ -33,6 +33,21 @@ func skillArguments(raw json.RawMessage) ([]string, error) {
 	return result, nil
 }
 
+/* PermissionDetails derives the visible action and exact grant identity from the same prepared plan. */
+func (s SkillAssessment) PermissionDetails() (string, json.RawMessage, error) {
+	action := fmt.Sprintf("scenario %s arguments=%q", s.EntryID, s.Arguments)
+	if s.Plan.Fork {
+		action += " (fork)"
+	}
+	if len(s.Plan.Commands) > 0 {
+		action += fmt.Sprintf("; planned commands=%q", s.Plan.Commands)
+	}
+	args, err := json.Marshal(map[string]any{
+		"entry": s.EntryID, "arguments": s.Arguments, "commands": s.Plan.Commands, "fork": s.Plan.Fork,
+	})
+	return action, args, err
+}
+
 /* executeSkill uses the same assessed structured plan for preparation and actual execution. */
 func (i *invocation) executeSkill(ctx context.Context, entry Entry, request agent.ScenarioRequest) error {
 	args, err := skillArguments(request.Arguments)
@@ -75,7 +90,7 @@ func (i *invocation) executeSkill(ctx context.Context, entry Entry, request agen
 	if i.binding.AuthorizeSkill == nil {
 		return i.fail(fmt.Errorf("skill permission assessment is unavailable"), agent.CodePermissionDenied, "preparation")
 	}
-	assessment := SkillAssessment{EntryID: entry.Info.ID, Plan: copyPlan(plan), Options: cloneOptions(options), ForkPermissionEnforced: bridge.PermissionEnforced()}
+	assessment := SkillAssessment{EntryID: entry.Info.ID, Arguments: args, Plan: copyPlan(plan), Options: cloneOptions(options), ForkPermissionEnforced: bridge.PermissionEnforced()}
 	if err := i.binding.AuthorizeSkill(ctx, assessment); err != nil {
 		return i.fail(err, agent.CodePermissionDenied, "preparation")
 	}
