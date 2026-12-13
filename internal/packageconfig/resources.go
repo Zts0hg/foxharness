@@ -1,11 +1,69 @@
 package packageconfig
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
+
+/* MaxResourceBytes bounds each skill and instruction file at selection and startup. */
+const MaxResourceBytes = 1 << 20
+
+/* WalkSkills visits the same auxiliary skills during installation and startup. */
+func WalkSkills(root *os.Root, directories []string, visit func(resource, name string) error) error {
+	for _, directory := range directories {
+		skills, err := root.OpenRoot(directory)
+		if err != nil {
+			return err
+		}
+		walkErr := fs.WalkDir(skills.FS(), ".", func(name string, d fs.DirEntry, walkErr error) error {
+			if walkErr != nil || !d.IsDir() || name == "." {
+				return walkErr
+			}
+			if strings.HasPrefix(d.Name(), ".") {
+				return fs.SkipDir
+			}
+			resource := path.Join(name, "SKILL.md")
+			info, err := skills.Stat(resource)
+			if os.IsNotExist(err) || err == nil && info.IsDir() {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if err := visit(path.Join(directory, resource), strings.ReplaceAll(name, "/", ":")); err != nil {
+				return err
+			}
+			return fs.SkipDir
+		})
+		if err := errors.Join(walkErr, skills.Close()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+/* ValidateCandidateResources catches unreadable or oversized prompts before selection. */
+func ValidateCandidateResources(root *os.Root, manifest Manifest) error {
+	check := func(resource, _ string) error {
+		_, err := ReadResource(root, resource, MaxResourceBytes)
+		return err
+	}
+	for _, entry := range manifest.Entries {
+		for _, resource := range []string{entry.Path, entry.Instructions} {
+			if resource != "" {
+				if err := check(resource, entry.Name); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return WalkSkills(root, manifest.Skills, check)
+}
 
 /*
 ValidateResources checks declared directories and regular files through root.

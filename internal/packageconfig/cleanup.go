@@ -13,32 +13,33 @@ import (
 /* CleanupUnused retries interrupted cleanup of managed generations in both scopes without creating absent stores. */
 func (s *Stores) CleanupUnused(ctx context.Context) error {
 	for _, scope := range []agent.Scope{agent.ScopeUser, agent.ScopeProject} {
-		base, _ := s.scope(scope)
-		root, err := openDirectory(base, ".foxharness", false)
-		if errors.Is(err, os.ErrNotExist) {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		if _, err := root.Lstat("package-cache"); errors.Is(err, os.ErrNotExist) {
-			if err := root.Close(); err != nil {
-				return err
-			}
-			continue
-		} else if err != nil {
-			return errors.Join(err, root.Close())
-		}
-		err = withCleanupTransaction(ctx, root, func(tx *Transaction) error { return tx.cleanupUnused() })
-		if err := errors.Join(err, root.Close()); err != nil {
+		if err := s.cleanupScope(ctx, scope); err != nil {
 			return fmt.Errorf("%s managed generation cleanup: %w", scope, err)
 		}
 	}
 	return nil
 }
 
+/* cleanupScope isolates maintenance so a broken store cannot prevent independent host startup. */
+func (s *Stores) cleanupScope(ctx context.Context, scope agent.Scope) error {
+	root, err := s.openScope(scope, false)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := root.Lstat("package-cache"); errors.Is(err, os.ErrNotExist) {
+		return root.Close()
+	} else if err != nil {
+		return errors.Join(err, root.Close())
+	}
+	err = withCleanupTransaction(ctx, root, s.receipts(scope), func(tx *Transaction) error { return tx.cleanupUnused() })
+	return errors.Join(err, root.Close())
+}
+
 /* withCleanupTransaction rereads persisted selection under its scope lock before deletion. */
-func withCleanupTransaction(ctx context.Context, root *os.Root, cleanup func(*Transaction) error) (result error) {
+func withCleanupTransaction(ctx context.Context, root *os.Root, receipts *projectReceipts, cleanup func(*Transaction) error) (result error) {
 	lock, _, err := acquireStoreLock(ctx, root, "packages.lock", false, true)
 	if err != nil {
 		return err
@@ -48,14 +49,14 @@ func withCleanupTransaction(ctx context.Context, root *os.Root, cleanup func(*Tr
 	if err != nil {
 		return err
 	}
-	return cleanup(&Transaction{ctx: ctx, root: root, document: doc})
+	return cleanup(&Transaction{ctx: ctx, root: root, document: doc, receipts: receipts})
 }
 
 /* cleanupSelections conservatively retains all content when a malformed record prevents proving ownership. */
 func (t *Transaction) cleanupSelections() (map[string]string, bool) {
 	selected := make(map[string]string, len(t.document.packages))
-	for name, raw := range t.document.packages {
-		record, err := decodeRecord(name, raw)
+	for name := range t.document.packages {
+		record, _, err := t.Record(name)
 		if err != nil {
 			return nil, false
 		}
@@ -117,10 +118,10 @@ func (t *Transaction) cleanupUnused() error {
 }
 
 /* cleanupReleased retries this generation after release using an independent, bounded cleanup lifetime. */
-func cleanupReleased(root *os.Root, record Record) error {
+func cleanupReleased(root *os.Root, record Record, receipts *projectReceipts) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	return withCleanupTransaction(ctx, root, func(tx *Transaction) error {
+	return withCleanupTransaction(ctx, root, receipts, func(tx *Transaction) error {
 		selected, known := tx.cleanupSelections()
 		if !known || selected[record.Name] == record.Generation {
 			return nil

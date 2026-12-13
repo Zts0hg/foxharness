@@ -105,11 +105,14 @@ func (a Acquirer) Acquire(ctx context.Context, source agent.PackageSource, stage
 	if err != nil {
 		return nil, err
 	}
+	if err := packageconfig.ValidateCandidateResources(root, manifest); err != nil {
+		return nil, err
+	}
 	digest, err := ContentDigest(ctx, root)
 	if err != nil {
 		return nil, err
 	}
-	if manifest.Worker != nil {
+	if manifest.Worker != nil || a.Probe != nil {
 		if a.Probe == nil {
 			return nil, fmt.Errorf("package %q requires a worker initialization probe", manifest.Name)
 		}

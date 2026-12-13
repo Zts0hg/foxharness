@@ -39,6 +39,42 @@ func selectedFixture(t *testing.T, m *Manager) packageconfig.Record {
 	return snapshot.Selections[0].Record
 }
 
+/* TestManagerRejectsOversizedResources keeps the last usable generation selected. */
+func TestManagerRejectsOversizedResources(t *testing.T) {
+	for _, path := range []string{"skills/sample/SKILL.md", "skills/aux/SKILL.md", "notes.md"} {
+		t.Run(path, func(t *testing.T) {
+			m, _, source := managerFixture(t)
+			current, err := m.Install(t.Context(), agent.ScopeProject, agent.PackageSource{Kind: agent.SourceLocal, Path: source})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if path == "notes.md" {
+				name := filepath.Join(source, ManifestFile)
+				data, err := os.ReadFile(name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(name, bytes.Replace(data, []byte(`"kind":"skill"`), []byte(`"kind":"skill","instructions":"notes.md"`), 1), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			name := filepath.Join(source, path)
+			if err := os.MkdirAll(filepath.Dir(name), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(name, make([]byte, (1<<20)+1), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if change, err := m.Update(t.Context(), agent.ScopeProject, "sample", ""); err == nil || change.Selected {
+				t.Fatal("selected oversized resource")
+			}
+			if selectedFixture(t, m).Generation != current.Record.Generation {
+				t.Fatal("replaced prior generation")
+			}
+		})
+	}
+}
+
 /* TestManagerInstallUpdateRemove covers T011-S01/S03/S04 ownership and activation. */
 func TestManagerInstallUpdateRemove(t *testing.T) {
 	ctx := context.Background()

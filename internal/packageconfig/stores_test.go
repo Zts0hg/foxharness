@@ -284,7 +284,7 @@ func TestStoresSameAuthorityAndAbsentScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer snapshot.Close()
-	if len(snapshot.Selections) != 1 || snapshot.Selections[0].Scope != agent.ScopeProject {
+	if len(snapshot.Selections) != 1 || snapshot.Selections[0].Scope != agent.ScopeUser {
 		t.Fatalf("same authority=%+v", snapshot.Selections)
 	}
 }

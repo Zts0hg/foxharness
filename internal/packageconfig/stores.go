@@ -14,8 +14,9 @@ import (
 
 /* Stores binds user/project directory authorities. Close follows all operations. */
 type Stores struct {
-	user, project         *os.Root
-	userPath, projectPath string
+	user, project *os.Root
+	projectPath   string
+	sameBase      bool
 }
 
 /* Transaction is valid only inside Update; it borrows the locked scope root. */
@@ -23,6 +24,8 @@ type Transaction struct {
 	ctx      context.Context
 	root     *os.Root
 	document recordDocument
+	receipts *projectReceipts
+	pending  map[string]Record
 	dirty    bool
 }
 
@@ -39,6 +42,10 @@ func OpenStores(userHome, projectRoot string) (*Stores, error) {
 	if err != nil {
 		return nil, err
 	}
+	project, err = filepath.EvalSymlinks(project)
+	if err != nil {
+		return nil, err
+	}
 	u, err := os.OpenRoot(home)
 	if err != nil {
 		return nil, err
@@ -48,19 +55,32 @@ func OpenStores(userHome, projectRoot string) (*Stores, error) {
 		u.Close()
 		return nil, err
 	}
-	return &Stores{user: u, project: p, userPath: home, projectPath: project}, nil
+	homeInfo, homeErr := u.Stat(".")
+	projectInfo, projectErr := p.Stat(".")
+	if err := errors.Join(homeErr, projectErr); err != nil {
+		return nil, errors.Join(err, u.Close(), p.Close())
+	}
+	return &Stores{user: u, project: p, projectPath: project, sameBase: os.SameFile(homeInfo, projectInfo)}, nil
 }
 
 /* Close releases base handles; snapshots own their independent leases/roots. */
 func (s *Stores) Close() error { return errors.Join(s.user.Close(), s.project.Close()) }
 
-/* scope selects an explicit availability scope without a default. */
-func (s *Stores) scope(scope agent.Scope) (*os.Root, error) {
+/*
+openScope keeps project records, locks and generations separate when the
+project root is also home. The normal home store always retains user scope.
+*/
+func (s *Stores) openScope(scope agent.Scope, create bool) (*os.Root, error) {
 	switch scope {
 	case agent.ScopeUser:
-		return s.user, nil
+		return openDirectory(s.user, ".foxharness", create)
 	case agent.ScopeProject:
-		return s.project, nil
+		root, err := openDirectory(s.project, ".foxharness", create)
+		if err != nil || !s.sameBase {
+			return root, err
+		}
+		defer root.Close()
+		return openDirectory(root, "project-packages", create)
 	default:
 		return nil, fmt.Errorf("explicit project or user scope is required")
 	}
@@ -71,11 +91,7 @@ func (s *Stores) Update(ctx context.Context, scope agent.Scope, change func(*Tra
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	base, err := s.scope(scope)
-	if err != nil {
-		return false, err
-	}
-	root, err := openDirectory(base, ".foxharness", true)
+	root, err := s.openScope(scope, true)
 	if err != nil {
 		return false, err
 	}
@@ -92,7 +108,7 @@ func (s *Stores) Update(ctx context.Context, scope agent.Scope, change func(*Tra
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	tx := &Transaction{ctx: ctx, root: root, document: doc}
+	tx := &Transaction{ctx: ctx, root: root, document: doc, receipts: s.receipts(scope)}
 	if change == nil {
 		return false, fmt.Errorf("mutation callback is required")
 	}
@@ -108,7 +124,7 @@ func (s *Stores) Update(ctx context.Context, scope agent.Scope, change func(*Tra
 	if !tx.dirty {
 		return false, nil
 	}
-	return writeRecords(root, tx.document)
+	return tx.commit()
 }
 
 /* Record returns the selected identity without masking malformed metadata. */
@@ -118,6 +134,11 @@ func (t *Transaction) Record(name string) (Record, bool, error) {
 		return Record{}, false, nil
 	}
 	record, err := decodeRecord(name, raw)
+	if err == nil {
+		if _, pending := t.pending[name]; !pending {
+			err = t.receipts.verify(record)
+		}
+	}
 	return record, true, err
 }
 
@@ -131,6 +152,12 @@ func (t *Transaction) Select(record Record) error {
 		return err
 	}
 	t.document.packages[record.Name] = raw
+	if t.receipts != nil {
+		if t.pending == nil {
+			t.pending = make(map[string]Record)
+		}
+		t.pending[record.Name] = record
+	}
 	t.dirty = true
 	return nil
 }
@@ -141,6 +168,7 @@ func (t *Transaction) Remove(name string) error {
 		return fmt.Errorf("package %q is not selected in this scope", name)
 	}
 	delete(t.document.packages, name)
+	delete(t.pending, name)
 	t.dirty = true
 	return nil
 }
@@ -224,7 +252,7 @@ RemoveGeneration removes unselected, unleased owned content under scope lock.
 Call it in a separate Update after selection commit; pending edits cannot justify
 deleting a generation still selected by the persisted document.
 */
-func (t *Transaction) RemoveGeneration(name, digest string) (bool, error) {
+func (t *Transaction) RemoveGeneration(name, digest string) (busy bool, result error) {
 	if err := t.ctx.Err(); err != nil {
 		return false, err
 	}
@@ -245,6 +273,20 @@ func (t *Transaction) RemoveGeneration(name, digest string) (bool, error) {
 		if record.Name == name && record.Generation == digest {
 			return false, fmt.Errorf("generation is still selected")
 		}
+	}
+	if t.receipts != nil {
+		dir, markers, err := t.receipts.generationMarkers(name, digest)
+		if err != nil || dir == nil {
+			return false, err
+		}
+		defer func() {
+			if !busy && result == nil {
+				for _, marker := range markers {
+					result = errors.Join(result, dir.Remove(marker))
+				}
+			}
+			result = errors.Join(result, dir.Close())
+		}()
 	}
 	lock, busy, err := generationLease(t.ctx, t.root, name, digest, false, false)
 	if err != nil || busy {

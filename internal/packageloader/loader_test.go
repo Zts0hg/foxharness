@@ -165,6 +165,28 @@ func TestLoaderProjectPrecedenceAndFixedGeneration(t *testing.T) {
 	}
 }
 
+/* TestAuxiliarySkillExactTools checks the tool ceiling of a package skill in the ordinary registry. */
+func TestAuxiliarySkillExactTools(t *testing.T) {
+	manager, _, _ := loaderFixture(t)
+	source := packageFixture(t, "demo", "skill")
+	if err := os.WriteFile(filepath.Join(source, "skills", "guide", "SKILL.md"), []byte("---\nallowed-tools: [send-Note]\n---\nRun"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	installFixture(t, manager, agent.ScopeProject, source)
+	owner, err := Load(t.Context(), manager.Stores, Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer owner.Close()
+	skills := owner.Skills()
+	if len(skills) != 1 {
+		t.Fatalf("skills=%v", skills)
+	}
+	if allowed := skills[0].Frontmatter.AllowedTools; len(allowed) != 1 || allowed[0] != "send-Note" {
+		t.Fatalf("allowed=%v", allowed)
+	}
+}
+
 /* TestLoaderRejectsConflictsAndIncompatibility covers visible whole-package rejection. */
 func TestLoaderRejectsConflictsAndIncompatibility(t *testing.T) {
 	manager, _, _ := loaderFixture(t)

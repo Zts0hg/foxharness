@@ -103,10 +103,10 @@ func (m *Manager) change(ctx context.Context, scope agent.Scope, name, revision 
 		}
 		if name == "" {
 			_, exists, err := tx.Record(candidate.Record.Name)
-			if err != nil {
+			if err != nil && !errors.Is(err, packageconfig.ErrUnverifiedProject) {
 				return err
 			}
-			if exists {
+			if exists && err == nil {
 				return fmt.Errorf("package %q is already installed in this scope; use update", candidate.Record.Name)
 			}
 		}
@@ -145,9 +145,11 @@ func (m *Manager) Remove(ctx context.Context, scope agent.Scope, name string) (C
 	if m.Stores == nil {
 		return result, fmt.Errorf("package stores are required")
 	}
+	verified := false
 	committed, err := m.Stores.Update(ctx, scope, func(tx *packageconfig.Transaction) error {
 		record, ok, err := tx.Record(name)
-		if err != nil {
+		verified = err == nil
+		if err != nil && !errors.Is(err, packageconfig.ErrUnverifiedProject) {
 			return err
 		}
 		if !ok {
@@ -157,7 +159,7 @@ func (m *Manager) Remove(ctx context.Context, scope agent.Scope, name string) (C
 		return tx.Remove(name)
 	})
 	result.Removed = committed
-	if committed {
+	if committed && verified {
 		busy, cleanupErr := m.Cleanup(ctx, scope, result.Record)
 		result.CleanupPending = busy || cleanupErr != nil
 		if cleanupErr != nil {

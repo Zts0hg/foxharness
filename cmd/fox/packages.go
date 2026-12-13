@@ -16,11 +16,14 @@ import (
 	"github.com/Zts0hg/foxharness/internal/packageconfig"
 	"github.com/Zts0hg/foxharness/internal/packageinstall"
 	"github.com/Zts0hg/foxharness/internal/packageloader"
+	"github.com/Zts0hg/foxharness/internal/slash"
+	"github.com/Zts0hg/foxharness/internal/tui"
 )
 
 /* packageManagement composes real acquisition/probe and selection with application-owned commands. */
 type packageManagement struct {
 	stores *packageconfig.Stores
+	home   string
 	work   string
 }
 
@@ -44,7 +47,23 @@ func (m packageManagement) ExecutePackage(ctx context.Context, command app.Packa
 		}
 		return result, ctx.Err()
 	}
-	manager := packageinstall.Manager{Stores: m.stores, Acquirer: packageinstall.Acquirer{Probe: packageloader.CandidateProbe{}}}
+	manager := packageinstall.Manager{Stores: m.stores}
+	if command.Action == "install" || command.Action == "update" {
+		registry := slash.NewRegistry(m.work).WithUserHome(m.home)
+		if err := registry.Load(); err != nil {
+			return result, err
+		}
+		names := tui.BuiltinCommandNames()
+		for _, cmd := range registry.All() {
+			names = append(names, cmd.Name)
+			names = append(names, cmd.Aliases...)
+		}
+		probe, err := packageloader.NewCandidateProbe(ctx, m.stores, packageloader.Config{ReservedCommands: names})
+		if err != nil {
+			return result, err
+		}
+		manager.Acquirer.Probe = probe
+	}
 	var change packageinstall.Change
 	var err error
 	switch command.Action {
@@ -114,7 +133,7 @@ func runPackage(ctx context.Context, home, work string, args []string, out io.Wr
 		return err
 	}
 	defer func() { resultErr = errors.Join(resultErr, stores.Close()) }()
-	var manager app.PackageManager = packageManagement{stores: stores, work: work}
+	var manager app.PackageManager = packageManagement{stores: stores, home: home, work: work}
 	result, operationErr := manager.ExecutePackage(ctx, command)
 	_, writeErr := fmt.Fprintln(out, packagecmd.Format(result))
 	return errors.Join(operationErr, writeErr)

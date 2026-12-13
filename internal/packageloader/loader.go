@@ -73,14 +73,11 @@ func Load(ctx context.Context, stores *packageconfig.Stores, config Config) (*Ow
 	if stores == nil {
 		return nil, fmt.Errorf("package stores are required")
 	}
-	snapshot, err := stores.SnapshotLeased(ctx)
+	snapshot, err := stores.StartupSnapshot(ctx)
 	if err != nil {
 		return nil, err
 	}
 	owner := &Owner{snapshot: snapshot}
-	if err := stores.CleanupUnused(ctx); err != nil {
-		return nil, errors.Join(err, snapshot.Close())
-	}
 	for _, selection := range snapshot.Selections {
 		record := selection.Record
 		item := &loadedPackage{info: agent.PackageInfo{Name: record.Name, Version: record.Version, Scope: selection.Scope, Source: record.Source, Generation: record.Generation, Status: agent.PackageEnabled}}
@@ -93,7 +90,12 @@ func Load(ctx context.Context, stores *packageconfig.Stores, config Config) (*Ow
 			owner.reject(item, err)
 		}
 	}
-	owner.rejectConflicts(config)
+	conflicts := registrationConflicts(owner.packages, config)
+	for _, item := range owner.packages {
+		if err := conflicts[item]; err != nil {
+			owner.reject(item, err)
+		}
+	}
 	for _, item := range owner.packages {
 		if item.info.Status != agent.PackageEnabled || item.manifest.Worker == nil {
 			continue
@@ -164,8 +166,8 @@ func (o *Owner) reject(item *loadedPackage, cause error) {
 	item.info.Failure = &agent.Failure{Code: agent.CodePackageRejected, Message: fmt.Sprintf("package %q rejected: %v", item.info.Name, cause), Phase: "startup", Cause: cause}
 }
 
-/* rejectConflicts refuses all new owners of a colliding public namespace. */
-func (o *Owner) rejectConflicts(config Config) {
+/* registrationConflicts identifies all colliding owners during selection and startup. */
+func registrationConflicts(packages []*loadedPackage, config Config) map[*loadedPackage]error {
 	commands := map[string][]*loadedPackage{}
 	tools := map[string][]*loadedPackage{}
 	for _, name := range config.ReservedCommands {
@@ -174,7 +176,7 @@ func (o *Owner) rejectConflicts(config Config) {
 	for _, name := range config.ReservedTools {
 		tools[name] = []*loadedPackage{nil}
 	}
-	for _, item := range o.packages {
+	for _, item := range packages {
 		if item.info.Status != agent.PackageEnabled {
 			continue
 		}
@@ -186,7 +188,7 @@ func (o *Owner) rejectConflicts(config Config) {
 			tools[name] = append(tools[name], item)
 		}
 	}
-	for _, item := range o.packages {
+	for _, item := range packages {
 		if item.info.Status != agent.PackageEnabled {
 			continue
 		}
@@ -227,16 +229,21 @@ func (o *Owner) rejectConflicts(config Config) {
 			}
 		}
 	}
-	for _, item := range o.packages {
-		if err := conflicts[item]; err != nil {
-			o.reject(item, err)
-		}
-	}
+	return conflicts
 }
 
 /* Catalog returns owned descriptions; worker failure updates diagnostics only. */
 func (o *Owner) Catalog() agent.Catalog {
 	result := agent.Catalog{Packages: []agent.PackageInfo{}, Entries: []agent.EntryInfo{}, Tools: []agent.ToolDefinition{}}
+	for _, scope := range []agent.Scope{agent.ScopeUser, agent.ScopeProject} {
+		if o.snapshot != nil && o.snapshot.StoreErrors[scope] != nil {
+			err := o.snapshot.StoreErrors[scope]
+			result.Packages = append(result.Packages, agent.PackageInfo{
+				Name: fmt.Sprintf("[%s packages]", scope), Scope: scope, Status: agent.PackageRejected,
+				Failure: &agent.Failure{Code: agent.CodePackageRejected, Message: fmt.Sprintf("%s packages: %v", scope, err), Phase: "startup", Cause: err},
+			})
+		}
+	}
 	for _, item := range o.packages {
 		info := item.info
 		if info.Failure != nil {

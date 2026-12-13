@@ -3,13 +3,13 @@ package packageinstall
 import (
 	"context"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 
 	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/foxharness/internal/packageconfig"
 )
 
 /* GitRunner executes exact shell-free Git arguments with owned bounded cleanup. */
@@ -32,7 +32,7 @@ func (a Acquirer) acquireGit(ctx context.Context, source agent.PackageSource, st
 	if source.URL == "" || strings.HasPrefix(source.URL, "-") || source.RequestedRevision == "" {
 		return nil, source, fmt.Errorf("Git URL and fixed revision are required")
 	}
-	if err := validateGitAddress(source.URL); err != nil {
+	if err := packageconfig.ValidateGitAddress(source.URL); err != nil {
 		return nil, source, err
 	}
 	if !strings.Contains(source.URL, ":") {
@@ -93,36 +93,4 @@ func (a Acquirer) acquireGit(ctx context.Context, source agent.PackageSource, st
 	source.ResolvedRevision = commit
 	root, err := stage.OpenRoot("git")
 	return root, source, err
-}
-
-/* validateGitAddress rejects embedded secrets and executable remote helpers. */
-func validateGitAddress(address string) error {
-	if strings.ContainsAny(address, "\x00\r\n") || strings.Contains(address, "::") {
-		return fmt.Errorf("unsupported Git address; use a local path or standard Git transport")
-	}
-	if !strings.Contains(address, "://") {
-		return nil
-	}
-	u, err := url.Parse(address)
-	if err != nil {
-		return fmt.Errorf("invalid Git address")
-	}
-	if u.RawQuery != "" || u.Fragment != "" {
-		return fmt.Errorf("Git address must not contain query or fragment credentials")
-	}
-	switch u.Scheme {
-	case "https", "http", "git", "file":
-		if u.User != nil {
-			return fmt.Errorf("Git address must not contain embedded credentials")
-		}
-	case "ssh":
-		if u.User != nil {
-			if _, present := u.User.Password(); present {
-				return fmt.Errorf("Git address must not contain a password")
-			}
-		}
-	default:
-		return fmt.Errorf("unsupported Git transport")
-	}
-	return nil
 }

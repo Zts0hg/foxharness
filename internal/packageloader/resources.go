@@ -3,9 +3,7 @@ package packageloader
 import (
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 
@@ -30,46 +28,16 @@ func (o *Owner) Skills() []*slash.Command {
 
 /* loadResources captures declared entries and auxiliary skills from leased content. */
 func (p *loadedPackage) loadResources(root *os.Root) error {
-	for _, directory := range p.manifest.Skills {
-		skills, err := root.OpenRoot(directory)
+	err := packageconfig.WalkSkills(root, p.manifest.Skills, func(resource, name string) error {
+		command, _, err := p.readSkill(root, resource, name)
 		if err != nil {
 			return err
 		}
-		walkErr := fs.WalkDir(skills.FS(), ".", func(name string, d fs.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				return walkErr
-			}
-			if !d.IsDir() || name == "." {
-				return nil
-			}
-			if strings.HasPrefix(d.Name(), ".") {
-				return fs.SkipDir
-			}
-			resource := path.Join(name, "SKILL.md")
-			info, err := skills.Stat(resource)
-			if os.IsNotExist(err) {
-				return nil
-			}
-			if err != nil {
-				return err
-			}
-			if info.IsDir() {
-				return nil
-			}
-			command, _, err := p.readSkill(root, path.Join(directory, resource), strings.ReplaceAll(name, "/", ":"))
-			if err != nil {
-				return err
-			}
-			p.skills = append(p.skills, command)
-			return fs.SkipDir
-		})
-		closeErr := skills.Close()
-		if walkErr != nil {
-			return walkErr
-		}
-		if closeErr != nil {
-			return closeErr
-		}
+		p.skills = append(p.skills, command)
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 	for _, declaration := range p.manifest.Entries {
 		entry := Entry{Info: agent.EntryInfo{ID: packageconfig.EntryID(p.info.Name, declaration.Name), Package: p.info.Name, Name: declaration.Name, Kind: agent.EntryKind(declaration.Kind)}, Options: declaration.Options}
@@ -91,7 +59,7 @@ func (p *loadedPackage) loadResources(root *os.Root) error {
 			return err
 		}
 		if declaration.Instructions != "" {
-			raw, err := packageconfig.ReadResource(root, declaration.Instructions, packageconfig.MaxManifestBytes)
+			raw, err := packageconfig.ReadResource(root, declaration.Instructions, packageconfig.MaxResourceBytes)
 			if err != nil {
 				return err
 			}
@@ -102,13 +70,13 @@ func (p *loadedPackage) loadResources(root *os.Root) error {
 	return nil
 }
 
-/* readSkill preserves legacy frontmatter defaults and content without raw parsing changes. */
+/* readSkill preserves exact package tool names for auxiliary skills and entries. */
 func (p *loadedPackage) readSkill(root *os.Root, resource, name string) (*slash.Command, []byte, error) {
-	raw, err := packageconfig.ReadResource(root, resource, 1<<20)
+	raw, err := packageconfig.ReadResource(root, resource, packageconfig.MaxResourceBytes)
 	if err != nil {
 		return nil, nil, err
 	}
-	frontmatter, body, warning := slash.ParseFrontmatter(raw)
+	frontmatter, body, warning := slash.ParseStructuredFrontmatter(raw)
 	if warning != nil {
 		p.warnings = append(p.warnings, fmt.Sprintf("%s: %v", resource, warning))
 	}

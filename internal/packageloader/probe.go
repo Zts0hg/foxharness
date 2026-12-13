@@ -17,6 +17,30 @@ import (
 type CandidateProbe struct {
 	/* HostVersion defaults to agent.APIVersion. */
 	HostVersion string
+	config      Config
+	existing    []*loadedPackage
+}
+
+/*
+NewCandidateProbe captures known registrations before the manager locks a scope.
+No worker starts here. Startup repeats this check against its own live options.
+*/
+func NewCandidateProbe(ctx context.Context, stores *packageconfig.Stores, config Config) (CandidateProbe, error) {
+	probe := CandidateProbe{HostVersion: config.HostVersion, config: config}
+	snapshot, err := stores.SnapshotLeased(ctx)
+	if err != nil {
+		return probe, err
+	}
+	for _, selection := range snapshot.Selections {
+		if selection.Err != nil || selection.Root == nil {
+			continue
+		}
+		item := &loadedPackage{info: agent.PackageInfo{Name: selection.Record.Name, Scope: selection.Scope, Status: agent.PackageEnabled}}
+		if err := prepare(ctx, item, selection, config); err == nil {
+			probe.existing = append(probe.existing, item)
+		}
+	}
+	return probe, errors.Join(snapshot.Close(), ctx.Err())
 }
 
 /* ValidateSelection applies startup static validation without executing package code or claiming activation. */
@@ -37,6 +61,19 @@ func (p CandidateProbe) Probe(ctx context.Context, root *os.Root, manifest packa
 		return err
 	}
 	if err := packageconfig.ValidateResources(root, manifest); err != nil {
+		return err
+	}
+	candidate := &loadedPackage{info: agent.PackageInfo{Name: manifest.Name, Status: agent.PackageEnabled}, manifest: manifest}
+	if err := candidate.loadResources(root); err != nil {
+		return err
+	}
+	packages := []*loadedPackage{candidate}
+	for _, other := range p.existing {
+		if other.info.Name != manifest.Name {
+			packages = append(packages, other)
+		}
+	}
+	if err := registrationConflicts(packages, p.config)[candidate]; err != nil {
 		return err
 	}
 	if manifest.Worker == nil {

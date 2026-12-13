@@ -28,6 +28,33 @@ func packageCommandSource(t *testing.T) string {
 	return path
 }
 
+/* TestPackageCandidateConflict checks effective command names before replacing a selection. */
+func TestPackageCandidateConflict(t *testing.T) {
+	home, work, source := t.TempDir(), t.TempDir(), packageCommandSource(t)
+	var out bytes.Buffer
+	if err := runPackage(t.Context(), home, work, []string{"install", "--scope", "project", "--path", source}, &out); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(work, ".foxharness", "commands", "sample", "other.md")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("existing command"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	manifest := filepath.Join(source, packageconfig.ManifestFile)
+	raw, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, bytes.Replace(raw, []byte(`"run"`), []byte(`"other"`), 1), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := runPackage(t.Context(), home, work, []string{"update", "sample", "--scope", "project"}, &out); err == nil || !strings.Contains(err.Error(), "sample:other") {
+		t.Fatalf("expected existing command conflict, got %v", err)
+	}
+}
+
 /* TestPackageCommandsManageScopesAndRetainFailedUpdate exercises actual installation and static listing. */
 func TestPackageCommandsManageScopesAndRetainFailedUpdate(t *testing.T) {
 	home, work, source := t.TempDir(), t.TempDir(), packageCommandSource(t)

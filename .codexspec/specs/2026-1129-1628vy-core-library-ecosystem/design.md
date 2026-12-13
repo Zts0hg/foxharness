@@ -193,7 +193,8 @@ Optional entry configuration supplies instructions and supported default model/t
 
 | Entity | Fields and constraints | Covers |
 | --- | --- | --- |
-| Scope configuration | `<user-home>/.foxharness/packages.json` or `<project-root>/.foxharness/packages.json`; format version, package records; preserve unrelated/unknown record metadata during focused mutation | REQ-011, REQ-012, REQ-016 |
+| Scope configuration | `<user-home>/.foxharness/packages.json` or `<project-root>/.foxharness/packages.json`. When both roots identify the same directory, project storage uses `.foxharness/project-packages/`. Focused mutations preserve unrelated and unknown record metadata. | REQ-011, REQ-012, REQ-016 |
+| Project installation receipt | The current user's `.foxharness/package-receipts/` binds the canonical project path, package, generation and source record to an explicit local installation. Shared checkout contents alone cannot activate a project package. | REQ-011, REQ-016 |
 | Source selection | Local absolute source root, or Git URL/requested revision/resolved full commit; identity/version/generation; no credentials copied into user-facing diagnostics | REQ-010, REQ-012, NFR-004 |
 | Managed generation | `<scope-root>/.foxharness/package-cache/<name>/<digest>/`; manifest/resources/executable snapshot, published only after validation | REQ-010, REQ-013, REQ-016 |
 | Generation-use lease | Scope-owned lease metadata/OS lock outside content; acquired before startup can race cleanup; shared while host owns resources, exclusive/nonblocking before deletion | REQ-012, REQ-013, REQ-016 |

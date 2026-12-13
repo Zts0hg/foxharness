@@ -3,8 +3,10 @@ package packageconfig
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"regexp"
+	"strings"
 
 	"github.com/Zts0hg/foxharness/agent"
 )
@@ -56,6 +58,9 @@ func (r Record) Validate() error {
 		if r.Source.URL == "" || r.Source.Path != "" || r.Source.RequestedRevision == "" || !commitPattern.MatchString(r.Source.ResolvedRevision) {
 			return fmt.Errorf("Git source requires a URL and requested/resolved fixed revision")
 		}
+		if err := ValidateGitAddress(r.Source.URL); err != nil {
+			return err
+		}
 	default:
 		return fmt.Errorf("unsupported source kind %q", r.Source.Kind)
 	}
@@ -71,7 +76,43 @@ func decodeRecord(name string, raw json.RawMessage) (Record, error) {
 	if record.Name != name {
 		return Record{Name: name}, fmt.Errorf("package %q record identity mismatch", name)
 	}
-	return record, record.Validate()
+	if err := record.Validate(); err != nil {
+		record.Source = agent.PackageSource{}
+		return record, err
+	}
+	return record, nil
+}
+
+/* ValidateGitAddress rejects embedded secrets and executable remote helpers. */
+func ValidateGitAddress(address string) error {
+	if strings.ContainsAny(address, "\x00\r\n") || strings.Contains(address, "::") {
+		return fmt.Errorf("unsupported Git address; use a local path or standard Git transport")
+	}
+	if !strings.Contains(address, "://") {
+		return nil
+	}
+	u, err := url.Parse(address)
+	if err != nil {
+		return fmt.Errorf("invalid Git address")
+	}
+	if u.RawQuery != "" || u.Fragment != "" {
+		return fmt.Errorf("Git address must not contain query or fragment credentials")
+	}
+	switch u.Scheme {
+	case "https", "http", "git", "file":
+		if u.User != nil {
+			return fmt.Errorf("Git address must not contain embedded credentials")
+		}
+	case "ssh":
+		if u.User != nil {
+			if _, present := u.User.Password(); present {
+				return fmt.Errorf("Git address must not contain a password")
+			}
+		}
+	default:
+		return fmt.Errorf("unsupported Git transport")
+	}
+	return nil
 }
 
 /* decodeRecordDocument rejects unreadable authority without inventing fallback. */

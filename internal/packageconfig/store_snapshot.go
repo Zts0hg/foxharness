@@ -29,15 +29,18 @@ type Selection struct {
 	Err         error
 	lease       *os.File
 	cleanupRoot *os.Root
+	receipts    *projectReceipts
 }
 
 /* Snapshot keeps selected generations alive independently of later management. */
 type Snapshot struct {
 	/* Selections contains effective packages in name order, including failures. */
 	Selections []Selection
-	mu         sync.Mutex
-	closeOnce  sync.Once
-	closeErr   error
+	/* StoreErrors reports scope failures separately from individual package selections at startup. */
+	StoreErrors map[agent.Scope]error
+	mu          sync.Mutex
+	closeOnce   sync.Once
+	closeErr    error
 }
 
 /* Close releases content handles and their process-released leases exactly once. */
@@ -79,37 +82,82 @@ func closeSelection(item *Selection) error {
 		item.lease = nil
 	}
 	if item.cleanupRoot != nil {
-		err = errors.Join(err, cleanupReleased(item.cleanupRoot, item.Record), item.cleanupRoot.Close())
+		err = errors.Join(err, cleanupReleased(item.cleanupRoot, item.Record, item.receipts), item.cleanupRoot.Close())
 		item.cleanupRoot = nil
+	}
+	if item.receipts != nil {
+		err = errors.Join(err, item.receipts.home.Close())
+		item.receipts = nil
 	}
 	return err
 }
 
-/* lockedScope retains one physical configuration lock with semantic scope views. */
+/* lockedScope retains a scope's selection lock until its active generations have leases. */
 type lockedScope struct {
 	root     *os.Root
 	lock     *os.File
-	info     os.FileInfo
 	document recordDocument
 }
 
-/*
-SnapshotLeased locks user then project and acquires leases before unlocking.
+/* lockScope opens an existing store only. Absent stores require no creation or lock. */
+func (s *Stores) lockScope(ctx context.Context, scope agent.Scope) (*lockedScope, error) {
+	root, err := s.openScope(scope, false)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if _, err := root.Lstat("packages.json"); errors.Is(err, os.ErrNotExist) {
+		return nil, root.Close()
+	} else if err != nil {
+		return nil, errors.Join(err, root.Close())
+	}
+	lock, _, err := acquireStoreLock(ctx, root, "packages.lock", false, true)
+	if err != nil {
+		return nil, errors.Join(err, root.Close())
+	}
+	doc, err := readRecords(root)
+	if err != nil {
+		return nil, errors.Join(err, lock.Close(), root.Close())
+	}
+	return &lockedScope{root: root, lock: lock, document: doc}, nil
+}
 
-Absent scopes require no write. The same physical scope is locked once even if
-both availability names point to it. Malformed documents return no fallback.
-*/
+/* SnapshotLeased reads effective records strictly, without fallback on malformed documents. */
 func (s *Stores) SnapshotLeased(ctx context.Context) (*Snapshot, error) {
-	return s.snapshotLeased(ctx, false)
+	return s.snapshotLeased(ctx, false, nil)
 }
 
 /* SnapshotAllLeased retains both scope records for management without changing startup precedence. */
 func (s *Stores) SnapshotAllLeased(ctx context.Context) (*Snapshot, error) {
-	return s.snapshotLeased(ctx, true)
+	return s.snapshotLeased(ctx, true, nil)
+}
+
+/* StartupSnapshot reports unusable stores and deferred cleanup separately from fatal cancellation. */
+func (s *Stores) StartupSnapshot(ctx context.Context) (*Snapshot, error) {
+	failures := make(map[agent.Scope]error)
+	snapshot, err := s.snapshotLeased(ctx, false, failures)
+	if err != nil {
+		return nil, err
+	}
+	for _, scope := range []agent.Scope{agent.ScopeUser, agent.ScopeProject} {
+		if failures[scope] != nil {
+			continue
+		}
+		if err := s.cleanupScope(ctx, scope); err != nil {
+			failures[scope] = fmt.Errorf("managed generation cleanup failed: %w", err)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, errors.Join(err, snapshot.Close())
+	}
+	snapshot.StoreErrors = failures
+	return snapshot, nil
 }
 
 /* snapshotLeased reads both scopes under one ordered lock interval before acquiring generation leases. */
-func (s *Stores) snapshotLeased(ctx context.Context, all bool) (snapshot *Snapshot, result error) {
+func (s *Stores) snapshotLeased(ctx context.Context, all bool, failures map[agent.Scope]error) (snapshot *Snapshot, result error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -125,50 +173,22 @@ func (s *Stores) snapshotLeased(ctx context.Context, all bool) (snapshot *Snapsh
 	}()
 	views := map[agent.Scope]*lockedScope{}
 	for _, scope := range []agent.Scope{agent.ScopeUser, agent.ScopeProject} {
-		base, _ := s.scope(scope)
-		root, err := openDirectory(base, ".foxharness", false)
-		if errors.Is(err, os.ErrNotExist) {
-			continue
-		}
+		held, err := s.lockScope(ctx, scope)
 		if err != nil {
-			return nil, fmt.Errorf("%s packages: %w", scope, err)
-		}
-		if _, err := root.Lstat("packages.json"); errors.Is(err, os.ErrNotExist) {
-			root.Close()
-			continue
-		} else if err != nil {
-			root.Close()
-			return nil, err
-		}
-		info, err := root.Stat(".")
-		if err != nil {
-			root.Close()
-			return nil, err
-		}
-		var existing *lockedScope
-		for _, held := range locks {
-			if os.SameFile(info, held.info) {
-				existing = held
-				break
+			if failures == nil || ctx.Err() != nil {
+				return nil, fmt.Errorf("%s packages: %w", scope, err)
 			}
-		}
-		if existing != nil {
-			root.Close()
-			views[scope] = existing
+			failures[scope] = fmt.Errorf("cannot read package selections: %w", err)
+			if scope == agent.ScopeProject {
+				/* The unreadable project may shadow any user record. */
+				delete(views, agent.ScopeUser)
+			}
 			continue
 		}
-		lock, _, err := acquireStoreLock(ctx, root, "packages.lock", false, true)
-		if err != nil {
-			root.Close()
-			return nil, err
+		if held != nil {
+			locks = append(locks, held)
+			views[scope] = held
 		}
-		held := &lockedScope{root: root, lock: lock, info: info}
-		locks = append(locks, held)
-		held.document, err = readRecords(root)
-		if err != nil {
-			return nil, fmt.Errorf("%s packages: %w", scope, err)
-		}
-		views[scope] = held
 	}
 	selected := map[string]agent.Scope{}
 	for _, scope := range []agent.Scope{agent.ScopeUser, agent.ScopeProject} {
@@ -201,11 +221,21 @@ func (s *Stores) snapshotLeased(ctx context.Context, all bool) (snapshot *Snapsh
 				continue
 			}
 			record, err := decodeRecord(name, raw)
+			receipts := s.receipts(scope)
+			if err == nil {
+				err = receipts.verify(record)
+			}
 			item := Selection{Record: record, Scope: scope, Err: err, Shadowed: scope != selected[name]}
 			if err == nil {
 				item.lease, _, item.Err = generationLease(ctx, view.root, name, record.Generation, true, true)
 				if item.Err == nil {
 					item.Root, item.Err = openGeneration(view.root, name, record.Generation)
+				}
+				if item.Err == nil && receipts != nil {
+					receipts.home, item.Err = receipts.home.OpenRoot(".")
+					if item.Err == nil {
+						item.receipts = receipts
+					}
 				}
 				if item.Err == nil {
 					item.cleanupRoot, item.Err = view.root.OpenRoot(".")
