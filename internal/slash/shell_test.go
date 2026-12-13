@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -112,6 +113,62 @@ func TestExecuteEmbeddedShell_ParentCtxCancelKillsCommand(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("ExecuteEmbeddedShell did not honor parent cancel within 3s — ctx not wired through")
+	}
+}
+
+/* TestEmbeddedShellDrainsInheritedStdout retains late output before the deadline. */
+func TestEmbeddedShellDrainsInheritedStdout(t *testing.T) {
+	out, err := ExecuteEmbeddedShell(context.Background(), "!`(sleep 0.25; echo late) &`", t.TempDir(), 5*time.Second)
+	if err != nil || out != "late" {
+		t.Fatalf("background output = %q, %v", out, err)
+	}
+}
+
+/* TestEmbeddedShellInterruptsInheritedStdout covers cancellation after the shell exits. */
+func TestEmbeddedShellInterruptsInheritedStdout(t *testing.T) {
+	for _, reason := range []string{"canceled", "timeout"} {
+		t.Run(reason, func(t *testing.T) {
+			workDir := t.TempDir()
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			timeout := 5 * time.Second
+			if reason == "timeout" {
+				timeout = 500 * time.Millisecond
+			}
+			done := make(chan string, 1)
+			start := time.Now()
+			go func() {
+				out, _ := ExecuteEmbeddedShell(ctx, "!`(sleep 1; echo leaked > survived; sleep 1) & echo ready > started`", workDir, timeout)
+				done <- out
+			}()
+			for {
+				if _, err := os.Stat(filepath.Join(workDir, "started")); err == nil {
+					break
+				}
+				if time.Since(start) > 2*time.Second {
+					t.Fatal("shell never started its background job")
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			ready := time.Now()
+			if reason == "canceled" {
+				/* Let the direct shell exit while its child still holds stdout. */
+				time.Sleep(100 * time.Millisecond)
+				cancel()
+			}
+			select {
+			case out := <-done:
+				if !strings.Contains(out, "[ERROR:") || !strings.Contains(out, ": "+reason) {
+					t.Errorf("embedding returned %q, want %s", out, reason)
+				}
+			case <-time.After(1400 * time.Millisecond):
+				t.Error("embedding waited for the background job to close stdout")
+			}
+			time.Sleep(time.Until(ready.Add(1200 * time.Millisecond)))
+			if _, err := os.Stat(filepath.Join(workDir, "survived")); !os.IsNotExist(err) {
+				t.Errorf("background job survived %s: %v", reason, err)
+			}
+		})
 	}
 }
 

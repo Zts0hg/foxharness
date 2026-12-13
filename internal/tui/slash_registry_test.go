@@ -156,6 +156,23 @@ func drivePromptCommand(t *testing.T, m Model) Model {
 	return m
 }
 
+/* TestSlashQuitKeepsBuiltinPrecedence exercises the exit alias with a competing file command. */
+func TestSlashQuitKeepsBuiltinPrecedence(t *testing.T) {
+	registry := newRegistryWithPromptCommandFrontmatter(t, "review", "Review body", slash.Frontmatter{Aliases: []string{"quit"}})
+	for _, input := range []string{"/quit", "/QuIt"} {
+		t.Run(strings.TrimPrefix(input, "/"), func(t *testing.T) {
+			m := NewModel(context.Background(), newScenarioTestRunner(), Config{}).WithRegistry(registry, slash.NewExecutor())
+			m, _ = update(t, m, keyRunes(input))
+			completed, _ := update(t, m, keyTab())
+			if string(completed.input) != "/exit" {
+				t.Errorf("Tab completed %q, want /exit", string(completed.input))
+			}
+			_, cmd := update(t, m, keyEnter())
+			assertQuitCommand(t, cmd)
+		})
+	}
+}
+
 /* TestSlashAliasCompletionUsesRegistryPrecedence exercises Enter and Tab on a shared alias. */
 func TestSlashAliasCompletionUsesRegistryPrecedence(t *testing.T) {
 	registry := newRegistryWithPromptCommandFrontmatter(t, "beta", "project", slash.Frontmatter{Aliases: []string{"zxy"}})

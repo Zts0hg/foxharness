@@ -247,7 +247,7 @@ var slashCommands = []slashCommand{
 	{Name: "/sidebar", Description: "show or hide right sidebar"},
 	{Name: "/help", Description: "show available commands"},
 	{Name: "/mcp", Description: "manage MCP connections and login"},
-	{Name: "/exit", Description: "quit"},
+	{Name: "/exit", Description: "quit", Aliases: []string{"quit"}},
 }
 
 var workingFrames = []string{"✦", "✧"}
@@ -3528,7 +3528,9 @@ func (m Model) matchingSlashCommands() []slashCommand {
 			name = command.Scenario.ID
 		}
 		s := slash.Score(query, name, command.Description, command.Aliases)
-		if found && command.Scenario == nil && name == owner.Name {
+		/* Built-ins precede file commands in both the menu and dispatch. */
+		builtinAlias := i < len(slashCommands) && s == slash.ScoreAlias
+		if builtinAlias || (found && command.Scenario == nil && name == owner.Name) {
 			s = slash.ScoreExact
 		}
 		if s > 0 {

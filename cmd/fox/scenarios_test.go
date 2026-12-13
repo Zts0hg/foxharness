@@ -202,7 +202,6 @@ func TestTUIScenarioBudgets(t *testing.T) {
 	for _, kind := range []string{"skill", "worker"} {
 		t.Run(kind, func(t *testing.T) {
 			home, work := t.TempDir(), t.TempDir()
-			t.Setenv("HOME", home)
 			timeout, turns := 30*time.Second, 2
 			var defaults *agent.RunOptions
 			args, stages := json.RawMessage(`[]`), 1
@@ -211,7 +210,10 @@ func TestTUIScenarioBudgets(t *testing.T) {
 			} else {
 				defaults = &agent.RunOptions{Timeout: &timeout}
 			}
+			// Build the worker with the caller's Go caches. Installation uses the
+			// explicit temporary home, and the application runs with that HOME.
 			installTUIScenarioWithOptions(t, home, work, kind, defaults)
+			t.Setenv("HOME", home)
 			config := scenarioChildConfig(work)
 			config.MaxTurns = 0
 			model := &deadlineScenarioProvider{seen: make(chan time.Time, 16)}
@@ -332,8 +334,8 @@ func TestTUIScenariosUseCurrentSessionCompleteStagesAndFrozenFutureSelections(t 
 	for _, kind := range []string{"skill", "worker"} {
 		t.Run(kind, func(t *testing.T) {
 			home, work := t.TempDir(), t.TempDir()
-			t.Setenv("HOME", home)
 			installTUIScenarioFixture(t, home, work, kind)
+			t.Setenv("HOME", home)
 			models := map[string]*targetTUIProvider{"initial": {}, "future": {}}
 			config := foxConfig{WorkDir: work, Model: "initial", EffortOverride: "high", MaxTurns: 4, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "initial"}}
 			startup, err := newTUIStartupWithProviderFactory(context.Background(), config, tui.Interactions{Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(config llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return models[config.Model], nil }, nil)

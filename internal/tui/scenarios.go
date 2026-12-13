@@ -17,8 +17,9 @@ func BuiltinCommandNames() []string {
 	names := make([]string, 0, len(slashCommands)+1)
 	for _, command := range slashCommands {
 		names = append(names, strings.TrimPrefix(command.Name, "/"))
+		names = append(names, command.Aliases...)
 	}
-	return append(names, "quit")
+	return names
 }
 
 /* scenarioEntryActions keeps the entry identity independent of its label in both menus. */
