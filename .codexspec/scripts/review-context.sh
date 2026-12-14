@@ -500,10 +500,8 @@ case "$selector" in
 esac
 
 is_binary_file() {
-    local result path="$1"
-    # A relative '-' names a file here; grep must not interpret it as stdin.
-    if [[ "$path" != /* ]]; then path="./$path"; fi
-    if LC_ALL=C grep -Iq . -- "$path" 2>/dev/null; then
+    local result
+    if LC_ALL=C grep -Iq . "$1" 2>/dev/null; then
         return 1
     else
         result=$?
