@@ -8,9 +8,11 @@ import (
 	"time"
 
 	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/foxharness/internal/childruntime"
 	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
 	"github.com/Zts0hg/foxharness/internal/scenarioexec"
 	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/foxharness/internal/toolprotocol"
 )
 
 /* embeddedSession adds nonblocking outer operation admission around authoritative core sessions. */
@@ -44,7 +46,12 @@ func (s *embeddedSession) begin(ctx context.Context) (context.Context, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, publicFailure(err, agent.CodeCancelled, "admission", s.Info().ID, "")
 	}
-	operation, cancel := context.WithCancel(scenarioexec.WithoutInvocation(ctx))
+	// Applications may reuse a callback context. Only public operations reset these
+	// bindings so that nested stages and delegated tasks retain their parent's limits.
+	ctx = scenarioexec.WithoutInvocation(ctx)
+	ctx = toolprotocol.WithoutToolState(ctx)
+	ctx = childruntime.WithChildObservation(ctx, childruntime.ChildObservation{})
+	operation, cancel := context.WithCancel(ctx)
 	s.cancel = cancel
 	s.active = true
 	return operation, nil
