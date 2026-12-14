@@ -99,29 +99,49 @@ type lockedScope struct {
 	document recordDocument
 }
 
-/* lockScope opens an existing store only. Absent stores require no creation or lock. */
-func (s *Stores) lockScope(ctx context.Context, scope agent.Scope) (*lockedScope, error) {
-	root, err := s.openScope(scope, false)
-	if errors.Is(err, os.ErrNotExist) {
+/* close releases the selection lock before dropping the directory authority. */
+func (v *lockedScope) close() error {
+	if v.lock == nil {
+		return v.root.Close()
+	}
+	return errors.Join(v.lock.Close(), v.root.Close())
+}
+
+/* lockScope opens the target or a peer used to determine effective registrations. */
+func (s *Stores) lockScope(ctx context.Context, scope agent.Scope, create, shared bool) (*lockedScope, error) {
+	root, err := s.openScope(scope, create)
+	if !create && errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if _, err := root.Lstat("packages.json"); errors.Is(err, os.ErrNotExist) {
-		return nil, root.Close()
-	} else if err != nil {
-		return nil, errors.Join(err, root.Close())
+	if !create {
+		if _, err := root.Lstat("packages.json"); errors.Is(err, os.ErrNotExist) {
+			return nil, root.Close()
+		} else if err != nil {
+			return nil, errors.Join(err, root.Close())
+		}
 	}
-	lock, _, err := acquireStoreLock(ctx, root, "packages.lock", false, true)
+	view := &lockedScope{root: root}
+	if !create && shared {
+		/* A user installation must not create lock files in a shared checkout.
+		If only packages.json was copied, verify the lock remains absent before commit. */
+		view.lock, _, err = openStoreLock(ctx, root, "packages.lock", true, true, os.O_RDONLY)
+		if errors.Is(err, os.ErrNotExist) {
+			err = nil
+		}
+	} else {
+		view.lock, _, err = acquireStoreLock(ctx, root, "packages.lock", shared, true)
+	}
 	if err != nil {
 		return nil, errors.Join(err, root.Close())
 	}
-	doc, err := readRecords(root)
+	view.document, err = readRecords(root)
 	if err != nil {
-		return nil, errors.Join(err, lock.Close(), root.Close())
+		return nil, errors.Join(err, view.close())
 	}
-	return &lockedScope{root: root, lock: lock, document: doc}, nil
+	return view, nil
 }
 
 /* SnapshotLeased reads effective records strictly, without fallback on malformed documents. */
@@ -164,7 +184,7 @@ func (s *Stores) snapshotLeased(ctx context.Context, all bool, failures map[agen
 	var locks []*lockedScope
 	defer func() {
 		for i := len(locks) - 1; i >= 0; i-- {
-			result = errors.Join(result, locks[i].lock.Close(), locks[i].root.Close())
+			result = errors.Join(result, locks[i].close())
 		}
 		if result != nil && snapshot != nil {
 			result = errors.Join(result, snapshot.Close())
@@ -173,7 +193,7 @@ func (s *Stores) snapshotLeased(ctx context.Context, all bool, failures map[agen
 	}()
 	views := map[agent.Scope]*lockedScope{}
 	for _, scope := range []agent.Scope{agent.ScopeUser, agent.ScopeProject} {
-		held, err := s.lockScope(ctx, scope)
+		held, err := s.lockScope(ctx, scope, false, false)
 		if err != nil {
 			if failures == nil || ctx.Err() != nil {
 				return nil, fmt.Errorf("%s packages: %w", scope, err)
@@ -190,6 +210,11 @@ func (s *Stores) snapshotLeased(ctx context.Context, all bool, failures map[agen
 			views[scope] = held
 		}
 	}
+	return s.selections(ctx, views, all, true)
+}
+
+/* selections opens effective generations. Only views outliving the scope locks need leases. */
+func (s *Stores) selections(ctx context.Context, views map[agent.Scope]*lockedScope, all, lease bool) (*Snapshot, error) {
 	selected := map[string]agent.Scope{}
 	for _, scope := range []agent.Scope{agent.ScopeUser, agent.ScopeProject} {
 		if view := views[scope]; view != nil {
@@ -203,7 +228,7 @@ func (s *Stores) snapshotLeased(ctx context.Context, all bool, failures map[agen
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	snapshot = &Snapshot{}
+	snapshot := &Snapshot{}
 	for _, name := range names {
 		if err := ctx.Err(); err != nil {
 			return snapshot, err
@@ -226,7 +251,9 @@ func (s *Stores) snapshotLeased(ctx context.Context, all bool, failures map[agen
 				err = receipts.verify(record)
 			}
 			item := Selection{Record: record, Scope: scope, Err: err, Shadowed: scope != selected[name]}
-			if err == nil {
+			if err == nil && !lease {
+				item.Root, item.Err = openGeneration(view.root, name, record.Generation)
+			} else if err == nil {
 				item.lease, _, item.Err = generationLease(ctx, view.root, name, record.Generation, true, true)
 				if item.Err == nil {
 					item.Root, item.Err = openGeneration(view.root, name, record.Generation)

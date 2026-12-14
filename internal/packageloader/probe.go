@@ -22,17 +22,12 @@ type CandidateProbe struct {
 }
 
 /*
-NewCandidateProbe captures registrations and project overrides for the requested
-scope before the manager locks it. No worker starts here. Startup repeats this
-check against its own live options.
+NewCandidateProbe captures registrations and overrides from the manager's
+locked selections. No worker starts here.
 */
-func NewCandidateProbe(ctx context.Context, stores *packageconfig.Stores, scope agent.Scope, config Config) (CandidateProbe, error) {
+func NewCandidateProbe(ctx context.Context, selections []packageconfig.Selection, scope agent.Scope, config Config) (CandidateProbe, error) {
 	probe := CandidateProbe{HostVersion: config.HostVersion, config: config, shadowed: make(map[string]bool)}
-	snapshot, err := stores.SnapshotLeased(ctx)
-	if err != nil {
-		return probe, err
-	}
-	for _, selection := range snapshot.Selections {
+	for _, selection := range selections {
 		/* A rejected project record still prevents activation of its user counterpart. */
 		if scope == agent.ScopeUser && selection.Scope == agent.ScopeProject {
 			probe.shadowed[selection.Record.Name] = true
@@ -42,7 +37,7 @@ func NewCandidateProbe(ctx context.Context, stores *packageconfig.Stores, scope 
 			probe.existing = append(probe.existing, item)
 		}
 	}
-	return probe, errors.Join(snapshot.Close(), ctx.Err())
+	return probe, ctx.Err()
 }
 
 /* ValidateSelections returns one static startup error per record in input order without starting workers. */

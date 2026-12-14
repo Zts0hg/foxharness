@@ -16,7 +16,9 @@ type Manager struct {
 	Stores *packageconfig.Stores
 	/* Acquirer validates sources and requires the injected worker probe. */
 	Acquirer Acquirer
-	publish  func(*packageconfig.Transaction, *packageconfig.Stage, packageconfig.Record) (*os.Root, bool, error)
+	/* PrepareProbe binds host registration checks to the selections locked for this mutation. */
+	PrepareProbe func([]packageconfig.Selection) (CandidateProbe, error)
+	publish      func(*packageconfig.Transaction, *packageconfig.Stage, packageconfig.Record) (*os.Root, bool, error)
 }
 
 /* Change reports selection independently from optional managed-content cleanup. */
@@ -53,7 +55,16 @@ func (m *Manager) change(ctx context.Context, scope agent.Scope, name, revision 
 		return result, fmt.Errorf("package stores are required")
 	}
 	var previous packageconfig.Record
-	committed, err := m.Stores.Update(ctx, scope, func(tx *packageconfig.Transaction) (operationErr error) {
+	acquirer := m.Acquirer
+	var prepare func([]packageconfig.Selection) error
+	if m.PrepareProbe != nil {
+		prepare = func(selections []packageconfig.Selection) error {
+			var err error
+			acquirer.Probe, err = m.PrepareProbe(selections)
+			return err
+		}
+	}
+	committed, err := m.Stores.UpdateWithSelections(ctx, scope, prepare, func(tx *packageconfig.Transaction) (operationErr error) {
 		if name != "" {
 			var ok bool
 			var err error
@@ -88,7 +99,6 @@ func (m *Manager) change(ctx context.Context, scope agent.Scope, name, revision 
 				operationErr = errors.Join(operationErr, fmt.Errorf("owned staging cleanup: %w", err))
 			}
 		}()
-		acquirer := m.Acquirer
 		acquirer.excludedDirectories = append(append([]os.FileInfo(nil), acquirer.excludedDirectories...), stage.StorageIdentity)
 		candidate, err := acquirer.Acquire(ctx, source, stage.Root)
 		if err != nil {

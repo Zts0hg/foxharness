@@ -88,27 +88,50 @@ func (s *Stores) openScope(scope agent.Scope, create bool) (*os.Root, error) {
 
 /* Update serializes one focused mutation and reports the rename commit point. */
 func (s *Stores) Update(ctx context.Context, scope agent.Scope, change func(*Transaction) error) (committed bool, result error) {
+	return s.UpdateWithSelections(ctx, scope, nil, change)
+}
+
+/*
+UpdateWithSelections runs prepare against effective registrations before changing
+one scope. The selections are borrowed only during prepare. Both scopes remain
+locked in startup order through commit, including the user lock for a project's
+first installation when neither scope has a record yet.
+*/
+func (s *Stores) UpdateWithSelections(ctx context.Context, scope agent.Scope, prepare func([]Selection) error, change func(*Transaction) error) (committed bool, result error) {
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	root, err := s.openScope(scope, true)
-	if err != nil {
-		return false, err
+	if scope != agent.ScopeUser && scope != agent.ScopeProject {
+		return false, fmt.Errorf("explicit project or user scope is required")
 	}
-	defer func() { result = errors.Join(result, root.Close()) }()
-	lock, _, err := acquireStoreLock(ctx, root, "packages.lock", false, true)
-	if err != nil {
-		return false, err
+	views := make(map[agent.Scope]*lockedScope)
+	for _, current := range []agent.Scope{agent.ScopeUser, agent.ScopeProject} {
+		if current != scope && prepare == nil {
+			continue
+		}
+		view, err := s.lockScope(ctx, current, current == scope || current == agent.ScopeUser, current != scope)
+		if err != nil {
+			return false, err
+		}
+		if view != nil {
+			defer func() { result = errors.Join(result, view.close()) }()
+			views[current] = view
+		}
 	}
-	defer func() { result = errors.Join(result, lock.Close()) }()
-	doc, err := readRecords(root)
-	if err != nil {
-		return false, err
+	if prepare != nil {
+		snapshot, err := s.selections(ctx, views, false, false)
+		if err == nil {
+			err = prepare(snapshot.Selections)
+		}
+		if err := errors.Join(err, snapshot.Close()); err != nil {
+			return false, err
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	tx := &Transaction{ctx: ctx, root: root, document: doc, receipts: s.receipts(scope)}
+	target := views[scope]
+	tx := &Transaction{ctx: ctx, root: target.root, document: target.document, receipts: s.receipts(scope)}
 	if change == nil {
 		return false, fmt.Errorf("mutation callback is required")
 	}
@@ -118,8 +141,14 @@ func (s *Stores) Update(ctx context.Context, scope agent.Scope, change func(*Tra
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if err := verifyStoreFile(root, "packages.lock", lock); err != nil {
-		return false, err
+	for _, view := range views {
+		if view.lock == nil {
+			if _, err := view.root.Lstat("packages.lock"); !errors.Is(err, os.ErrNotExist) {
+				return false, fmt.Errorf("project package lock changed during selection")
+			}
+		} else if err := verifyStoreFile(view.root, "packages.lock", view.lock); err != nil {
+			return false, err
+		}
 	}
 	if !tx.dirty {
 		return false, nil
@@ -175,10 +204,15 @@ func (t *Transaction) Remove(name string) error {
 
 /* acquireStoreLock keeps a stable OS lock file; lock files are never unlinked. */
 func acquireStoreLock(ctx context.Context, root *os.Root, name string, shared, wait bool) (*os.File, bool, error) {
+	return openStoreLock(ctx, root, name, shared, wait, os.O_CREATE|os.O_RDWR)
+}
+
+/* openStoreLock permits read-only shared locking of an existing peer store. */
+func openStoreLock(ctx context.Context, root *os.Root, name string, shared, wait bool, flags int) (*os.File, bool, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, false, err
 	}
-	f, err := openStoreFile(root, name, os.O_CREATE|os.O_RDWR)
+	f, err := openStoreFile(root, name, flags)
 	if err != nil {
 		return nil, false, err
 	}
