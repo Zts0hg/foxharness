@@ -161,6 +161,29 @@ func TestPackageListChecksConflictsAfterUnshadowing(t *testing.T) {
 	}
 }
 
+/* TestPackageGitUsesWorkDir checks that a local Git source follows the explicit project directory. */
+func TestPackageGitUsesWorkDir(t *testing.T) {
+	home, work := t.TempDir(), t.TempDir()
+	source := filepath.Join(work, "demo")
+	if err := os.Rename(packageCommandSource(t), source); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	packageDeliveryGit(t, source, "init", "--quiet")
+	packageDeliveryGit(t, source, "add", ".")
+	packageDeliveryGit(t, source, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "--quiet", "-m", "fixture")
+	commit := packageDeliveryGit(t, source, "rev-parse", "HEAD")
+	var out bytes.Buffer
+	if err := runPackage(t.Context(), home, ".", []string{"--workdir", work, "install", "--scope", "project", "--git", "./demo", "--revision", "HEAD"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), source) || !strings.Contains(out.String(), commit) {
+		t.Fatalf("expected workdir source and pinned revision, got %s", &out)
+	}
+}
+
 /* TestPackageUpdateAttributesGitFailure checks a failed fetch without disclosing the remote or arguments. */
 func TestPackageUpdateAttributesGitFailure(t *testing.T) {
 	home, work, source := t.TempDir(), t.TempDir(), packageCommandSource(t)

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/Zts0hg/foxharness/agent"
@@ -84,6 +85,9 @@ func (m packageManagement) ExecutePackage(ctx context.Context, command app.Packa
 				path = filepath.Join(m.work, path)
 			}
 			source = agent.PackageSource{Kind: agent.SourceLocal, Path: path}
+		} else if source.URL != "" && !strings.HasPrefix(source.URL, "-") && !strings.Contains(source.URL, ":") && !filepath.IsAbs(source.URL) {
+			// Resolve local Git paths like --path. Leave transport URLs and SCP syntax intact.
+			source.URL = filepath.Join(m.work, source.URL)
 		}
 		change, err = manager.Install(ctx, agent.Scope(command.Scope), source)
 	case "update":
