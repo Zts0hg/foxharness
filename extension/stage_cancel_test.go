@@ -3,12 +3,80 @@ package extension
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net"
 	"testing"
 	"time"
 
 	"github.com/Zts0hg/foxharness/agent"
 )
+
+/* TestCoreCancellationBeforeStageDispatch keeps an early cancellation attached to its exact invocation. */
+func TestCoreCancellationBeforeStageDispatch(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	left, right := net.Pipe()
+	defer right.Close()
+	deadline, _ := ctx.Deadline()
+	if err := right.SetDeadline(deadline); err != nil {
+		t.Fatal(err)
+	}
+	release := make(chan struct{})
+	defer close(release)
+	client := NewClient(ctx, left, left, HostCallbacks{RunStage: func(stage context.Context, _ CoreRunRequest) (agent.RunResult, error) {
+		/* Hold the callback before host admission until the outer calls have returned. */
+		select {
+		case <-release:
+		case <-ctx.Done():
+		}
+		return agent.RunResult{}, stage.Err()
+	}})
+	defer client.Close()
+	encoder, decoder := json.NewEncoder(right), json.NewDecoder(right)
+	send := func(f frame) {
+		t.Helper()
+		f.JSONRPC = "2.0"
+		if err := encoder.Encode(f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	invoke := func(id string) (string, <-chan error) {
+		t.Helper()
+		done := make(chan error, 1)
+		go func() {
+			output, err := client.Invoke(ctx, Invocation{InvocationID: id, Token: id + "-token", SessionID: id, Entry: "task", Arguments: json.RawMessage(`{}`)})
+			if string(output) != `{"caught":true}` {
+				t.Errorf("invocation %s lost supplemental output: %s", id, output)
+			}
+			done <- err
+		}()
+		var request frame
+		if err := decoder.Decode(&request); err != nil {
+			t.Fatal(err)
+		}
+		return request.ID, done
+	}
+	first, firstDone := invoke("first")
+	other, otherDone := invoke("other")
+	send(frame{ID: "w:1", Method: "core.run", Params: json.RawMessage(`{"invocationID":"first","token":"first-token","request":{"prompt":"stage"}}`)})
+	send(frame{Method: "core.cancel", Params: json.RawMessage(`{"id":"w:1"}`)})
+	send(frame{ID: "w:2", Method: "core.run", Params: json.RawMessage(`{"invocationID":"other","token":"first-token","request":{"prompt":"wrong token"}}`)})
+	send(frame{Method: "core.cancel", Params: json.RawMessage(`{"id":"w:2"}`)})
+	send(frame{ID: first, Result: json.RawMessage(`{"caught":true}`)})
+	send(frame{ID: other, Result: json.RawMessage(`{"caught":true}`)})
+	if err := <-otherDone; err != nil {
+		t.Fatalf("unrelated workflow interrupted: %v", err)
+	}
+	if err := <-firstDone; !errors.Is(err, context.Canceled) {
+		t.Fatalf("workflow reported success despite queued stage cancellation: %v", err)
+	}
+	later, laterDone := invoke("first")
+	send(frame{Method: "core.cancel", Params: json.RawMessage(`{"id":"w:1"}`)})
+	send(frame{ID: later, Result: json.RawMessage(`{"caught":true}`)})
+	if err := <-laterDone; err != nil {
+		t.Fatalf("late notification affected the next workflow: %v", err)
+	}
+}
 
 /* TestCoreCancellationUsesRequestIdentity covers immediate admission and stale cancellation without touching a later stage. */
 func TestCoreCancellationUsesRequestIdentity(t *testing.T) {

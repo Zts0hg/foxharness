@@ -21,18 +21,32 @@ type HostCallbacks struct {
 	Progress func(context.Context, Progress) error
 }
 
+/* clientInvocation owns the stages received before one workflow response. */
+type clientInvocation struct {
+	ctx       context.Context
+	token     string
+	cancelled bool
+}
+
+/* clientStage retains the original owner even if a later call reuses an identity. */
+type clientStage struct {
+	owner  *clientInvocation
+	cancel context.CancelFunc
+}
+
 /* Client is the typed host side of a connection; it does not own a process. */
 type Client struct {
-	peer      *peer
-	callbacks HostCallbacks
-	mu        sync.Mutex
-	stages    map[string]context.CancelFunc
+	peer        *peer
+	callbacks   HostCallbacks
+	mu          sync.Mutex
+	invocations map[string]*clientInvocation
+	stages      map[string]clientStage
 }
 
 /* NewClient starts independent dispatch and takes ownership of both streams. */
 func NewClient(ctx context.Context, input io.ReadCloser, output io.WriteCloser, callbacks HostCallbacks) *Client {
 	p := newPeer(ctx, input, output, "h:")
-	client := &Client{peer: p, callbacks: callbacks, stages: make(map[string]context.CancelFunc)}
+	client := &Client{peer: p, callbacks: callbacks, invocations: make(map[string]*clientInvocation), stages: make(map[string]clientStage)}
 	p.handle = client.handle
 	p.start()
 	return client
@@ -68,17 +82,31 @@ func (c *Client) Initialize(ctx context.Context, initialization Initialization) 
 
 /* Invoke returns supplemental workflow output even when execution also fails. */
 func (c *Client) Invoke(ctx context.Context, invocation Invocation) (json.RawMessage, error) {
+	stages, stop := context.WithCancel(c.peer.ctx)
+	defer stop()
+	owner := &clientInvocation{ctx: stages, token: invocation.Token}
+	c.mu.Lock()
+	if c.invocations[invocation.InvocationID] != nil {
+		c.mu.Unlock()
+		return nil, fmt.Errorf("invocation identity is already active")
+	}
+	c.invocations[invocation.InvocationID] = owner
+	c.mu.Unlock()
 	f, err := c.peer.call(ctx, "scenario.invoke", invocation)
+	c.mu.Lock()
+	delete(c.invocations, invocation.InvocationID)
+	cancelled := owner.cancelled
+	c.mu.Unlock()
 	if ctx.Err() != nil {
 		err = errors.Join(err, c.cancel("invocation.cancel", invocation.InvocationID))
 	}
-	if err != nil {
-		if f.Error != nil {
-			return f.Error.Data.Output, err
-		}
-		return nil, err
+	if cancelled {
+		err = errors.Join(err, context.Canceled)
 	}
-	return f.Result, nil
+	if f.Error != nil {
+		return f.Error.Data.Output, err
+	}
+	return f.Result, err
 }
 
 /* Execute retains run-owned tool outcomes and forwards execution cancellation. */
@@ -117,17 +145,27 @@ func (c *Client) handle(f frame) {
 			c.peer.stop(fmt.Errorf("invalid core stage request"))
 			return
 		}
-		operation, cancel := context.WithCancel(c.peer.ctx)
+		if c.callbacks.RunStage == nil {
+			go c.peer.respond(f.ID, nil, fmt.Errorf("core stage capability unavailable"), PartialOutcome{})
+			return
+		}
 		c.mu.Lock()
-		c.stages[f.ID] = cancel
+		owner := c.invocations[request.InvocationID]
+		parent := c.peer.ctx
+		if owner != nil && owner.token == request.Token {
+			parent = owner.ctx
+		} else {
+			owner = nil
+		}
+		operation, cancel := context.WithCancel(parent)
+		c.stages[f.ID] = clientStage{owner: owner, cancel: cancel}
 		c.mu.Unlock()
 		go func() {
-			defer func() { cancel(); c.mu.Lock(); delete(c.stages, f.ID); c.mu.Unlock() }()
-			if c.callbacks.RunStage == nil {
-				c.peer.respond(f.ID, nil, fmt.Errorf("core stage capability unavailable"), PartialOutcome{})
-				return
-			}
+			defer cancel()
 			result, err := c.callbacks.RunStage(operation, request)
+			c.mu.Lock()
+			delete(c.stages, f.ID)
+			c.mu.Unlock()
 			err = errors.Join(err, operation.Err())
 			c.peer.respond(f.ID, result, err, PartialOutcome{Run: &result, Failure: executionFailure(err, request.InvocationID)})
 		}()
@@ -138,8 +176,12 @@ func (c *Client) handle(f frame) {
 			return
 		}
 		c.mu.Lock()
-		if cancel := c.stages[request.ID]; cancel != nil {
-			cancel()
+		if stage, ok := c.stages[request.ID]; ok {
+			/* The workflow response can arrive before RunStage starts. */
+			if stage.owner != nil {
+				stage.owner.cancelled = true
+			}
+			stage.cancel()
 		}
 		c.mu.Unlock()
 	case "scenario.progress":
