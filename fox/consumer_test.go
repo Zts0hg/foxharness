@@ -3,7 +3,6 @@ package fox_test
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,11 +23,12 @@ func TestIndependentPublicConsumer(t *testing.T) {
 		t.Fatal(err)
 	}
 	consumer, source, home, project := t.TempDir(), t.TempDir(), t.TempDir(), t.TempDir()
-	module := fmt.Sprintf("module example.org/fox-consumer\n\ngo 1.25.0\n\nrequire github.com/Zts0hg/foxharness v0.0.0\n\nreplace github.com/Zts0hg/foxharness => %q\n", root)
-	if err := os.WriteFile(filepath.Join(consumer, "go.mod"), []byte(module), 0600); err != nil {
-		t.Fatal(err)
-	}
-	for from, to := range map[string]string{"go.sum": "go.sum", "internal/testsupport/scenariofixture/consumer/main_test.go": "main_test.go", "internal/testsupport/scenariofixture/worker/main.go": "worker/main.go"} {
+	for from, to := range map[string]string{
+		"go.mod": "go.mod",
+		"go.sum": "go.sum",
+		"internal/testsupport/scenariofixture/consumer/main_test.go": "main_test.go",
+		"internal/testsupport/scenariofixture/worker/main.go":        "worker/main.go",
+	} {
 		raw, err := os.ReadFile(filepath.Join(root, from))
 		if err != nil {
 			t.Fatal(err)
@@ -47,11 +47,20 @@ func TestIndependentPublicConsumer(t *testing.T) {
 		cmd.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOSUMDB=off", "FOX_CONSUMER_HOME="+home, "FOX_CONSUMER_PROJECT="+project)
 		return cmd
 	}
-	if output, err := command("build", "-mod=mod", "-o", filepath.Join(source, "worker"), "./worker").CombinedOutput(); err != nil {
+	/*
+		Keep the pinned requirements so an offline build can prune dependencies
+		whose go.mod files a fresh repository test run never downloads.
+	*/
+	const foxModule = "github.com/Zts0hg/foxharness"
+	if output, err := command("mod", "edit", "-module=example.org/fox-consumer",
+		"-require="+foxModule+"@v0.0.0", "-replace="+foxModule+"="+root).CombinedOutput(); err != nil {
+		t.Fatalf("external consumer module setup: %v\n%s", err, output)
+	}
+	if output, err := command("build", "-mod=readonly", "-o", filepath.Join(source, "worker"), "./worker").CombinedOutput(); err != nil {
 		t.Fatalf("external worker build: %v\n%s", err, output)
 	}
 	consumerBinary := filepath.Join(consumer, "consumer.test")
-	if output, err := command("test", "-mod=mod", consumerRaceFlag, "-c", "-o", consumerBinary, ".").CombinedOutput(); err != nil {
+	if output, err := command("test", "-mod=readonly", consumerRaceFlag, "-c", "-o", consumerBinary, ".").CombinedOutput(); err != nil {
 		t.Fatalf("external consumer build: %v\n%s", err, output)
 	}
 	/* Execution has its own bound; compiler scheduling does not consume it. */
