@@ -24,7 +24,7 @@ func TestIndependentPublicConsumer(t *testing.T) {
 		t.Fatal(err)
 	}
 	consumer, source, home, project := t.TempDir(), t.TempDir(), t.TempDir(), t.TempDir()
-	module := fmt.Sprintf("module example.org/fox-consumer\n\ngo 1.25.0\n\nrequire github.com/Zts0hg/foxharness v0.0.0\n\nreplace github.com/Zts0hg/foxharness => %s\n", root)
+	module := fmt.Sprintf("module example.org/fox-consumer\n\ngo 1.25.0\n\nrequire github.com/Zts0hg/foxharness v0.0.0\n\nreplace github.com/Zts0hg/foxharness => %q\n", root)
 	if err := os.WriteFile(filepath.Join(consumer, "go.mod"), []byte(module), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestIndependentPublicConsumer(t *testing.T) {
 		t.Fatalf("external worker build: %v\n%s", err, output)
 	}
 	consumerBinary := filepath.Join(consumer, "consumer.test")
-	if output, err := command("test", "-mod=mod", "-race", "-c", "-o", consumerBinary, ".").CombinedOutput(); err != nil {
+	if output, err := command("test", "-mod=mod", consumerRaceFlag, "-c", "-o", consumerBinary, ".").CombinedOutput(); err != nil {
 		t.Fatalf("external consumer build: %v\n%s", err, output)
 	}
 	/* Execution has its own bound; compiler scheduling does not consume it. */
