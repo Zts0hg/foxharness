@@ -93,10 +93,13 @@ func OpenChildRoot(parent *os.Root, name string) (*os.Root, error) {
 
 /* openDirectory checks the directory object reached through an opened root. */
 func openDirectory(root *os.Root, name string, create bool) (*os.Root, error) {
+	createdConfig := false
 	if create {
-		if err := root.Mkdir(name, 0700); err != nil && !errors.Is(err, os.ErrExist) {
+		err := root.Mkdir(name, 0700)
+		if err != nil && !errors.Is(err, os.ErrExist) {
 			return nil, err
 		}
+		createdConfig = err == nil && name == ".foxharness"
 	}
 	before, err := root.Lstat(name)
 	if err != nil {
@@ -113,6 +116,17 @@ func openDirectory(root *os.Root, name string, create bool) (*os.Root, error) {
 	if err != nil || !os.SameFile(before, actual) {
 		child.Close()
 		return nil, fmt.Errorf("directory changed while opening %s", name)
+	}
+	/* A package-created store must not shadow an ancestor's standalone commands.
+	Existing configuration directories keep their original discovery boundary. */
+	if createdConfig {
+		marker, err := child.OpenFile(".package-created", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err == nil {
+			err = marker.Close()
+		}
+		if err != nil {
+			return nil, errors.Join(err, child.Close())
+		}
 	}
 	return child, nil
 }

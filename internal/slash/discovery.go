@@ -32,16 +32,13 @@ const (
 	mdExt          = ".md"
 )
 
-// DiscoverCommands walks the user-level and project-level .foxharness/
-// directories and returns the prompt commands loaded from each.
-//
-// Project discovery searches from workDir upward to the git root (the
-// nearest ancestor containing .git). Only the closest .foxharness/ directory
-// is considered. If workDir or userHome are empty, the corresponding source
-// is skipped.
-//
-// File system errors during traversal are logged and the offending file is
-// skipped — discovery never returns a fatal error to its caller.
+/*
+DiscoverCommands loads user and project commands, skipping sources with an
+empty root. Project discovery searches from workDir up to the nearest Git
+root. Package-created directories without standalone resources do not
+shadow existing command roots. Discovery logs file system errors and
+skips unreadable files.
+*/
 func DiscoverCommands(workDir, userHome string) (userCmds []*Command, projectCmds []*Command, err error) {
 	userCmds = append(userCmds, loadCommandsFromRoot(userHome, claudeDir, SourceClaudeUser)...)
 	userCmds = append(userCmds, loadCommandsFromRoot(userHome, foxharnessDir, SourceFoxUser)...)
@@ -66,6 +63,23 @@ func findProjectFoxharness(workDir string) string {
 	return findProjectConfigRoot(workDir, foxharnessDir)
 }
 
+/*
+packageOnlyRoot recognizes a package store without local commands or skills.
+Unknown states keep the nearest discovery boundary.
+*/
+func packageOnlyRoot(dir string) bool {
+	marker, err := os.Lstat(filepath.Join(dir, ".package-created"))
+	if err != nil || !marker.Mode().IsRegular() {
+		return false
+	}
+	for _, subdir := range []string{commandsSubdir, skillsSubdir} {
+		if _, err := os.Lstat(filepath.Join(dir, subdir)); !errors.Is(err, os.ErrNotExist) {
+			return false
+		}
+	}
+	return true
+}
+
 func findProjectConfigRoot(workDir, configDir string) string {
 	if workDir == "" {
 		return ""
@@ -76,7 +90,8 @@ func findProjectConfigRoot(workDir, configDir string) string {
 	}
 	for dir := abs; ; {
 		candidate := filepath.Join(dir, configDir)
-		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
+		if info, err := os.Stat(candidate); err == nil && info.IsDir() &&
+			(configDir != foxharnessDir || !packageOnlyRoot(candidate)) {
 			return dir
 		}
 		// Stop at the git root if encountered without a .foxharness directory.
