@@ -59,6 +59,38 @@ func ResolveProjectRoot(workDir, explicitRoot string) (string, error) {
 	return abs, nil
 }
 
+/*
+OpenChildRoot keeps a usable path for subprocesses as well as a confined
+directory handle. Go 1.25.0 gives nested roots only the relative child name.
+Accept a reopened path only when it refers to the same directory that the
+parent handle resolved.
+*/
+func OpenChildRoot(parent *os.Root, name string) (*os.Root, error) {
+	child, err := parent.OpenRoot(name)
+	if err != nil || filepath.IsAbs(child.Name()) {
+		return child, err
+	}
+	defer child.Close()
+	opened, err := child.Stat(".")
+	if err != nil {
+		return nil, err
+	}
+	path, err := filepath.Abs(filepath.Join(parent.Name(), name))
+	if err != nil {
+		return nil, err
+	}
+	named, err := os.OpenRoot(path)
+	if err != nil {
+		return nil, err
+	}
+	actual, err := named.Stat(".")
+	if err != nil || !os.SameFile(opened, actual) {
+		named.Close()
+		return nil, errors.Join(err, fmt.Errorf("directory changed while resolving %s", name))
+	}
+	return named, nil
+}
+
 /* openDirectory checks the directory object reached through an opened root. */
 func openDirectory(root *os.Root, name string, create bool) (*os.Root, error) {
 	if create {
@@ -73,7 +105,7 @@ func openDirectory(root *os.Root, name string, create bool) (*os.Root, error) {
 	if !before.IsDir() || before.Mode()&os.ModeSymlink != 0 {
 		return nil, fmt.Errorf("%s must be an owned directory, not a link", name)
 	}
-	child, err := root.OpenRoot(name)
+	child, err := OpenChildRoot(root, name)
 	if err != nil {
 		return nil, err
 	}

@@ -91,6 +91,6 @@ func (a Acquirer) acquireGit(ctx context.Context, source agent.PackageSource, st
 		return nil, source, err
 	}
 	source.ResolvedRevision = commit
-	root, err := stage.OpenRoot("git")
+	root, err := packageconfig.OpenChildRoot(stage, "git")
 	return root, source, err
 }

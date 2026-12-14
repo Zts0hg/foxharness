@@ -102,7 +102,7 @@ func ContentDigest(ctx context.Context, root *os.Root) (string, error) {
 		if name == "." {
 			return nil
 		}
-		info, err := entry.Info()
+		info, err := root.Lstat(name)
 		if err != nil {
 			return err
 		}

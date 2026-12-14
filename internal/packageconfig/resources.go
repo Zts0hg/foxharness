@@ -17,7 +17,7 @@ const MaxResourceBytes = 1 << 20
 /* WalkSkills visits the same auxiliary skills during installation and startup. */
 func WalkSkills(root *os.Root, directories []string, visit func(resource, name string) error) error {
 	for _, directory := range directories {
-		skills, err := root.OpenRoot(directory)
+		skills, err := OpenChildRoot(root, directory)
 		if err != nil {
 			return err
 		}

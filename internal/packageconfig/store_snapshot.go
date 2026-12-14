@@ -259,13 +259,13 @@ func (s *Stores) selections(ctx context.Context, views map[agent.Scope]*lockedSc
 					item.Root, item.Err = openGeneration(view.root, name, record.Generation)
 				}
 				if item.Err == nil && receipts != nil {
-					receipts.home, item.Err = receipts.home.OpenRoot(".")
+					receipts.home, item.Err = OpenChildRoot(receipts.home, ".")
 					if item.Err == nil {
 						item.receipts = receipts
 					}
 				}
 				if item.Err == nil {
-					item.cleanupRoot, item.Err = view.root.OpenRoot(".")
+					item.cleanupRoot, item.Err = OpenChildRoot(view.root, ".")
 				}
 				if item.Err != nil && item.lease != nil {
 					item.Err = errors.Join(item.Err, item.lease.Close())

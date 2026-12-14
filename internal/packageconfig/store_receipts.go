@@ -133,7 +133,7 @@ func (p *projectReceipts) generationMarkers(name, digest string) (*os.Root, []st
 		if !generationPattern.MatchString(entry.Name()) {
 			continue
 		}
-		info, err := entry.Info()
+		info, err := dir.Lstat(entry.Name())
 		if err != nil {
 			return nil, nil, errors.Join(err, dir.Close())
 		}

@@ -88,7 +88,7 @@ func (a Acquirer) Acquire(ctx context.Context, source agent.PackageSource, stage
 	if err := stage.Mkdir("content", 0700); err != nil {
 		return nil, err
 	}
-	root, err := stage.OpenRoot("content")
+	root, err := packageconfig.OpenChildRoot(stage, "content")
 	if err != nil {
 		return nil, err
 	}

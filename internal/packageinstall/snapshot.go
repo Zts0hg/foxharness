@@ -53,7 +53,7 @@ func copySnapshot(ctx context.Context, source, destination *os.Root, excluded ..
 			}
 			return nil
 		}
-		info, err := entry.Info()
+		info, err := source.Lstat(name)
 		if err != nil {
 			return err
 		}
