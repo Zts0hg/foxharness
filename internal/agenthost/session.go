@@ -9,6 +9,7 @@ import (
 
 	"github.com/Zts0hg/foxharness/agent"
 	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	"github.com/Zts0hg/foxharness/internal/scenarioexec"
 	"github.com/Zts0hg/foxharness/internal/session"
 )
 
@@ -43,7 +44,7 @@ func (s *embeddedSession) begin(ctx context.Context) (context.Context, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, publicFailure(err, agent.CodeCancelled, "admission", s.Info().ID, "")
 	}
-	operation, cancel := context.WithCancel(ctx)
+	operation, cancel := context.WithCancel(scenarioexec.WithoutInvocation(ctx))
 	s.cancel = cancel
 	s.active = true
 	return operation, nil

@@ -7,10 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Zts0hg/foxharness/agent"
 	"github.com/Zts0hg/foxharness/internal/packageconfig"
 	"github.com/Zts0hg/foxharness/internal/packageinstall"
+	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/foxharness/internal/slash"
 )
 
 /* installSkillFixture installs a declared generic skill without publishing other files as entries. */
@@ -157,6 +160,76 @@ func TestPublicScenarioRunsInlineForkAndWorkerThroughBoundCore(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+/* TestPublicRunIsolatesScenarioCallbackContext reuses a stage observer's context in a second session. */
+func TestPublicRunIsolatesScenarioCallbackContext(t *testing.T) {
+	type traceKey struct{}
+	config := embeddedConfig(t, toolEndpoint(t, "probe", make(chan toolRequest, 8)).URL)
+	installSkillFixture(t, config, "---\ndescription: fixture\n---\nScenario task")
+	config.AllowedTools = []string{"probe"}
+	config.PermissionResponder = agent.PermissionResponderFunc(func(context.Context, agent.PermissionRequest) (agent.PermissionResponse, error) {
+		return agent.PermissionResponse{Decision: agent.PermissionAllowOnce}, nil
+	})
+	var calls []agent.ToolCall
+	deadline := time.Now().Add(10 * time.Second)
+	config.Tools = []agent.ToolRegistration{{
+		Definition: agent.ToolDefinition{Name: "probe", InputSchema: json.RawMessage(`{"type":"object"}`)},
+		Execute: func(ctx context.Context, call agent.ToolCall) (agent.ToolResult, error) {
+			calls = append(calls, call)
+			if len(calls) == 1 {
+				if ctx.Value(traceKey{}) != "direct" {
+					t.Error("lost application context value")
+				}
+				if got, ok := ctx.Deadline(); !ok || !got.Equal(deadline) {
+					t.Errorf("caller deadline changed: %v", got)
+				}
+				_ = slash.ExecuteHooks(ctx, &slash.FrontmatterHooks{Before: "exit 7"}, config.WorkDir, time.Second)
+			}
+			return agent.ToolResult{Text: "ok"}, nil
+		},
+	}}
+	h, err := newHost(t.Context(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close(t.Context())
+	source, err := h.CreateSession(t.Context(), agent.SessionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, err := h.CreateSession(t.Context(), agent.SessionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := source.InvokeScenario(t.Context(), agent.ScenarioRequest{EntryID: "guide:explain", Arguments: json.RawMessage(`[]`)}, agent.ObserverFunc(func(ctx context.Context, event agent.Event) {
+		if event.Kind != agent.EventStageStarted {
+			return
+		}
+		direct, cancel := context.WithDeadline(context.WithoutCancel(ctx), deadline)
+		defer cancel()
+		if _, err := target.Run(context.WithValue(direct, traceKey{}, "direct"), agent.RunRequest{Prompt: "direct input"}, nil); err != nil {
+			t.Errorf("direct run failed: %v", err)
+		}
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != 2 || calls[0].SessionID != target.Info().ID || calls[0].InvocationID != "" || calls[1].InvocationID != result.InvocationID {
+		t.Errorf("tool attribution crossed sessions: %+v", calls)
+	}
+	if len(result.Warnings) != 0 {
+		t.Errorf("scenario received another run's hook failure: %+v", result.Warnings)
+	}
+	for _, s := range []agent.Session{source, target} {
+		records, err := session.NewMessageLog(&session.StoredSession{RootDir: s.Info().Directory}).LoadRecords()
+		if err != nil || len(records) == 0 {
+			t.Fatalf("read persisted input: %v", err)
+		}
+		if records[0].Message.Untrusted != (s == source) {
+			t.Errorf("incorrect input provenance: %+v", records[0].Message)
+		}
 	}
 }
 

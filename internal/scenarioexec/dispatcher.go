@@ -106,6 +106,11 @@ func New(resolve Resolver, binding Binding) *Dispatcher {
 	return &Dispatcher{resolve: resolve, binding: binding}
 }
 
+/* WithoutInvocation masks a prior callback's attribution and hook observer for a new public operation. */
+func WithoutInvocation(ctx context.Context) context.Context {
+	return slash.WithHookObserver(context.WithValue(ctx, invocationKey{}, ""), nil)
+}
+
 /* Invoke validates an explicit entry and returns executed core evidence with any failure. */
 func (d *Dispatcher) Invoke(ctx context.Context, request agent.ScenarioRequest, observer agent.Observer) (agent.ScenarioResult, error) {
 	i := &invocation{binding: d.binding, observer: observer, result: agent.ScenarioResult{InvocationID: rand.Text(), EntryID: request.EntryID, Status: agent.StatusFailed}}
