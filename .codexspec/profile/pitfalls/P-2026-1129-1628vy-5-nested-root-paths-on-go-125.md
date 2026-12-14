@@ -1,0 +1,11 @@
+### P-2026-1129-1628vy-5: Nested root paths on Go 1.25
+- claim: Use rooted metadata lookups during directory walks. Check that paths passed to subprocesses identify the directories opened through their parents.
+- type: pitfall
+- scope/when: walking an os.Root or using a nested root as a working directory on the minimum supported Go toolchain
+- root-cause: On Go 1.25.0 a child opened with parent.OpenRoot can report just the relative child name. A path-based directory entry lookup or process working directory then resolves against the process directory. A renamed parent can also make a previously absolute path stale.
+- workaround: Use root.Lstat with the walk's relative path. For a required absolute directory path, open the child through its parent first and verify any reopened directory with os.SameFile before use. See OpenChildRoot in internal/packageconfig/store_fs.go. Continue to enforce the caller's link checks.
+- lesson: Exercise filesystem code on the toolchain selected by CI and test how it handles renames. A directory handle and its recorded name have different lifetimes.
+- evidence.facts: TestDigestUsesOpenedRoot failed after a directory rename. TestStagingPublicationIsSeparateFromSelection observed a relative staging name. Both passed after the change, together with the package acquisition and loading tests.
+- evidence.state: Reproduced with Go 1.25.0 on darwin/arm64 during PR #70. The original Linux CI run failed on paths such as content/./fox-package.json.
+- provenance: automatic distill during CI diagnosis, 2026-12-14, source feature 2026-1129-1628vy, derivation: inferred, confidence: high
+- status: candidate

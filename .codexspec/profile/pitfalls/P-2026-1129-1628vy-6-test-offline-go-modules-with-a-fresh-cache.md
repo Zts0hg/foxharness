@@ -1,0 +1,11 @@
+### P-2026-1129-1628vy-6: Test offline Go modules with a fresh cache
+- claim: Verify temporary offline consumer modules with only the dependencies downloaded by an ordinary build of the parent project.
+- type: pitfall
+- scope/when: running Go integration tests that create independent modules with GOPROXY=off
+- root-cause: A minimal temporary go.mod can force Go to read additional transitive module files to resolve the graph. A developer's populated module cache hides this dependency. A go.sum file supplies checksums only.
+- workaround: When testing a public API against the project's locked versions, seed the temporary module with go.mod and go.sum, set its independent module name and local dependency using go mod edit, and build it with GOWORK=off, GOPROXY=off and -mod=readonly. Verify with a fresh outer GOMODCACHE.
+- lesson: Check which dependency metadata the offline subprocess can actually access on a clean runner.
+- evidence.facts: The original independent consumer required go-spew v1.1.1 metadata offline. TestIndependentPublicConsumer passed with a fresh outer module cache that still lacked go-spew after the test.
+- evidence.state: Verified with Go 1.25.0 on darwin/arm64 and dependency resolution for linux/amd64 during PR #70.
+- provenance: automatic distill during CI diagnosis, 2026-12-14, source feature 2026-1129-1628vy, derivation: inferred, confidence: high
+- status: candidate
