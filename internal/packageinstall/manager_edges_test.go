@@ -235,3 +235,56 @@ func TestManagerCanInstallItsProjectRoot(t *testing.T) {
 		t.Fatalf("copied live host storage: %v", err)
 	}
 }
+
+/* TestManagerExcludesBothStores keeps receipts and selections out of local generations. */
+func TestManagerExcludesBothStores(t *testing.T) {
+	for _, layout := range []string{"shared-home", "nested-home"} {
+		t.Run(layout, func(t *testing.T) {
+			project := t.TempDir()
+			home := project
+			if layout == "nested-home" {
+				home = filepath.Join(project, "home")
+				if err := os.Mkdir(home, 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			sourceFixture(t, project)
+			resource := filepath.Join(project, "example", ".foxharness", "keep")
+			if err := os.MkdirAll(filepath.Dir(resource), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(resource, []byte("package resource"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			root, err := os.OpenRoot(project)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer root.Close()
+			want, err := ContentDigest(t.Context(), root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stores, err := packageconfig.OpenStores(home, project)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer stores.Close()
+			m := Manager{Stores: stores}
+			local := agent.PackageSource{Kind: agent.SourceLocal, Path: project}
+			for _, scope := range []agent.Scope{agent.ScopeProject, agent.ScopeUser} {
+				first, err := m.Install(t.Context(), scope, local)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if first.Record.Generation != want {
+					t.Errorf("%s install generation = %s, want original source digest %s", scope, first.Record.Generation, want)
+				}
+				next, err := m.Update(t.Context(), scope, "sample", "")
+				if err != nil || next.Record != first.Record {
+					t.Errorf("%s update changed generation from %s to %s, err = %v", scope, first.Record.Generation, next.Record.Generation, err)
+				}
+			}
+		})
+	}
+}

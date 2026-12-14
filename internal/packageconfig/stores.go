@@ -86,6 +86,32 @@ func (s *Stores) openScope(scope agent.Scope, create bool) (*os.Root, error) {
 	}
 }
 
+/*
+PeerStorageIdentity identifies the other scope's existing storage without
+creating it. A project stage can be nested inside the user's storage, which
+also holds installation receipts outside the stage's own scope.
+*/
+func (s *Stores) PeerStorageIdentity(scope agent.Scope) (os.FileInfo, error) {
+	var peer agent.Scope
+	switch scope {
+	case agent.ScopeProject:
+		peer = agent.ScopeUser
+	case agent.ScopeUser:
+		peer = agent.ScopeProject
+	default:
+		return nil, fmt.Errorf("explicit project or user scope is required")
+	}
+	root, err := s.openScope(peer, false)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	return root.Stat(".")
+}
+
 /* Update serializes one focused mutation and reports the rename commit point. */
 func (s *Stores) Update(ctx context.Context, scope agent.Scope, change func(*Transaction) error) (committed bool, result error) {
 	return s.UpdateWithSelections(ctx, scope, nil, change)

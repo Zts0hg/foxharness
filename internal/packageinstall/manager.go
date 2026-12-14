@@ -100,6 +100,15 @@ func (m *Manager) change(ctx context.Context, scope agent.Scope, name, revision 
 			}
 		}()
 		acquirer.excludedDirectories = append(append([]os.FileInfo(nil), acquirer.excludedDirectories...), stage.StorageIdentity)
+		if source.Kind == agent.SourceLocal {
+			peer, err := m.Stores.PeerStorageIdentity(scope)
+			if err != nil {
+				return err
+			}
+			if peer != nil {
+				acquirer.excludedDirectories = append(acquirer.excludedDirectories, peer)
+			}
+		}
 		/* Reject ineligible identities under the scope lock before running any candidate code. */
 		acquirer.checkIdentity = func(candidate string) error {
 			if name != "" {
