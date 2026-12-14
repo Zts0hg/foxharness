@@ -27,6 +27,18 @@ func (gitCommands) Run(ctx context.Context, dir string, args ...string) ([]byte,
 
 var fullCommit = regexp.MustCompile(`^[a-f0-9]{40}([a-f0-9]{24})?$`)
 
+/* verifyGitDirectory checks the path passed to Git against its original staging directory. */
+func verifyGitDirectory(path string, original os.FileInfo) error {
+	current, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !current.IsDir() || !os.SameFile(original, current) {
+		return fmt.Errorf("Git staging directory %q changed", filepath.Base(path))
+	}
+	return nil
+}
+
 /* acquireGit fetches one requested or previously resolved revision into staging. */
 func (a Acquirer) acquireGit(ctx context.Context, source agent.PackageSource, stage *os.Root) (*os.Root, agent.PackageSource, error) {
 	if source.URL == "" || strings.HasPrefix(source.URL, "-") || source.RequestedRevision == "" {
@@ -59,13 +71,28 @@ func (a Acquirer) acquireGit(ctx context.Context, source agent.PackageSource, st
 		return nil, source, err
 	}
 	dir := filepath.Join(stage.Name(), "git")
+	hooks := filepath.Join(stage.Name(), "empty-hooks")
+	repository, err := stage.Lstat("git")
+	if err != nil {
+		return nil, source, err
+	}
+	hooksDir, err := stage.Lstat("empty-hooks")
+	if err != nil {
+		return nil, source, err
+	}
 	runner := a.Git
 	if runner == nil {
 		runner = gitCommands{}
 	}
-	base := []string{"-c", "core.hooksPath=" + filepath.Join(stage.Name(), "empty-hooks"), "-c", "core.fsmonitor=false", "-c", "protocol.ext.allow=never"}
+	base := []string{"-c", "core.hooksPath=" + hooks, "-c", "core.fsmonitor=false", "-c", "protocol.ext.allow=never"}
 	run := func(args ...string) ([]byte, error) {
 		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if err := verifyGitDirectory(dir, repository); err != nil {
+			return nil, err
+		}
+		if err := verifyGitDirectory(hooks, hooksDir); err != nil {
 			return nil, err
 		}
 		return runner.Run(ctx, dir, append(append([]string(nil), base...), args...)...)
@@ -92,5 +119,13 @@ func (a Acquirer) acquireGit(ctx context.Context, source agent.PackageSource, st
 	}
 	source.ResolvedRevision = commit
 	root, err := packageconfig.OpenChildRoot(stage, "git")
-	return root, source, err
+	if err != nil {
+		return nil, source, err
+	}
+	actual, err := root.Stat(".")
+	if err != nil || !os.SameFile(repository, actual) {
+		root.Close()
+		return nil, source, fmt.Errorf("Git checkout directory identity changed")
+	}
+	return root, source, nil
 }

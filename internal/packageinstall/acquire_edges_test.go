@@ -182,3 +182,30 @@ func TestAcquireRejectsCredentialURLs(t *testing.T) {
 		})
 	}
 }
+
+/* TestGitChecksStagingDirectoriesBetweenCommands simulates replacement during acquisition. */
+func TestGitChecksStagingDirectoriesBetweenCommands(t *testing.T) {
+	for _, name := range []string{"git", "empty-hooks"} {
+		t.Run(name, func(t *testing.T) {
+			calls := 0
+			runner := gitFunc(func(_ context.Context, dir string, _ ...string) ([]byte, error) {
+				calls++
+				if calls > 1 {
+					return nil, errors.New("reused replaced staging path")
+				}
+				path := filepath.Join(filepath.Dir(dir), name)
+				if err := os.Rename(path, path+".moved"); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Mkdir(path, 0700); err != nil {
+					t.Fatal(err)
+				}
+				return nil, nil
+			})
+			source := agent.PackageSource{Kind: agent.SourceGit, URL: "local-fixture", RequestedRevision: "main"}
+			if _, err := acquireFixture(t, Acquirer{Git: runner}, source); err == nil || calls != 1 {
+				t.Fatalf("Git calls after directory replacement = %d, error = %v", calls-1, err)
+			}
+		})
+	}
+}
