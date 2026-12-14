@@ -12,7 +12,7 @@ import (
 	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
 	"github.com/Zts0hg/foxharness/internal/scenarioexec"
 	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/foxharness/internal/tools"
 )
 
 /* embeddedSession adds nonblocking outer operation admission around authoritative core sessions. */
@@ -49,7 +49,7 @@ func (s *embeddedSession) begin(ctx context.Context) (context.Context, error) {
 	// Applications may reuse a callback context. Only public operations reset these
 	// bindings so that nested stages and delegated tasks retain their parent's limits.
 	ctx = scenarioexec.WithoutInvocation(ctx)
-	ctx = toolprotocol.WithoutToolState(ctx)
+	ctx = tools.WithoutInvocationContext(ctx)
 	ctx = childruntime.WithChildObservation(ctx, childruntime.ChildObservation{})
 	operation, cancel := context.WithCancel(ctx)
 	s.cancel = cancel
