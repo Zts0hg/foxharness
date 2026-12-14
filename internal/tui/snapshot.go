@@ -286,7 +286,8 @@ func (snapshotRunner) Run(context.Context, app.RunCommand, app.NotificationSink)
 
 func (snapshotRunner) State() app.InteractiveSessionState {
 	return app.InteractiveSessionState{
-		Session: app.SessionInfo{ID: "snapshot"}, WorkDir: ".", Model: "glm-4.5-air",
+		// An empty work directory keeps offline rendering independent of the caller's Git branch.
+		Session: app.SessionInfo{ID: "snapshot"}, Model: "glm-4.5-air",
 		ContextUsage: "12%", CollaborationMode: "default",
 		AutoMemoryIndex: "- Prefer edit_file over write_file for existing code\n- Interact in Chinese; keep code and specs in English",
 		RunCapabilities: app.RunCapabilities{ToolRestrictions: true, EffortOverrides: true},

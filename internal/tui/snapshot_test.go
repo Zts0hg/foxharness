@@ -38,6 +38,12 @@ func TestRenderSceneANSIUnknownSceneErrors(t *testing.T) {
 	}
 }
 
+func TestSnapshotAvoidsAmbientWorkspace(t *testing.T) {
+	if dir := (snapshotRunner{}).State().WorkDir; dir != "" {
+		t.Fatalf("offline snapshots must not query the current Git branch for %q", dir)
+	}
+}
+
 func TestRenderSceneANSIIsDeterministic(t *testing.T) {
 	for _, name := range SceneNames() {
 		first, err := RenderSceneANSI(name, 110, 32)
