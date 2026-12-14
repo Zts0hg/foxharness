@@ -91,7 +91,10 @@ func IsLocalGitPath(address string) bool {
 
 /* ValidateGitAddress rejects embedded secrets and executable remote helpers. */
 func ValidateGitAddress(address string) error {
-	if strings.ContainsAny(address, "\x00\r\n") || strings.Contains(address, "::") {
+	/* Only a leading <transport>:: selects a remote helper. A preceding slash,
+	colon or opening bracket puts :: in a path, URL or IPv6 host instead. */
+	prefix, _, doubleColon := strings.Cut(address, "::")
+	if strings.ContainsAny(address, "\x00\r\n") || doubleColon && !strings.ContainsAny(prefix, "/:[") {
 		return fmt.Errorf("unsupported Git address; use a local path or standard Git transport")
 	}
 	if !strings.Contains(address, "://") {

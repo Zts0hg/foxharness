@@ -29,6 +29,26 @@ func TestGitAddressPathClassification(t *testing.T) {
 	}
 }
 
+/* TestGitAddressDoubleColon distinguishes Git helper prefixes from IPv6 hosts and repository paths. */
+func TestGitAddressDoubleColon(t *testing.T) {
+	for _, address := range []string{
+		"./demo::one", "/tmp/demo::one", "git@host:org/demo::one",
+		"ssh://git@[2001:db8::1]/org/demo.git", "https://[::1]:8443/demo.git", "git@[::1]:org/demo.git",
+	} {
+		if err := ValidateGitAddress(address); err != nil {
+			t.Errorf("valid Git address %q rejected: %v", address, err)
+		}
+	}
+	for _, address := range []string{
+		"ext::command", "custom-helper::repo", "helper::https://[::1]/demo.git",
+		"ftp://[::1]/demo.git", "ssh://user:secret@[::1]/demo.git", "https://[::1]/demo.git?token=secret",
+	} {
+		if err := ValidateGitAddress(address); err == nil {
+			t.Errorf("unsupported Git address %q accepted", address)
+		}
+	}
+}
+
 /* TestScopeAliasIsolation keeps a project rooted at home separate even through an alias. */
 func TestScopeAliasIsolation(t *testing.T) {
 	home := t.TempDir()
