@@ -15,7 +15,7 @@ var askFocusedStyle = lipgloss.NewStyle().Foreground(cAccentHi)
 // askDoneMsg signals that the active askForm finished (answered or cancelled).
 // The model reads the form's accumulated state and replies on the request's
 // channel, then clears the overlay.
-type askDoneMsg struct{}
+type askDoneMsg struct{ lifetime interactionLifetime }
 
 // otherPlaceholder is shown, placeholder-style, on the free-text row until the
 // user types something (REQ-008's auto "Other" entry).
@@ -239,14 +239,14 @@ func (f *askForm) submit() tea.Cmd {
 	f.collect()
 	f.cancelled = false
 	f.done = true
-	return askDoneCmd()
+	return askDoneCmd(f.req.lifetime)
 }
 
 // cancel aborts the form.
 func (f *askForm) cancel() tea.Cmd {
 	f.cancelled = true
 	f.done = true
-	return askDoneCmd()
+	return askDoneCmd(f.req.lifetime)
 }
 
 // collect builds the answer list from per-question state, in question order,
@@ -466,6 +466,6 @@ func (f *askForm) renderRow(idx, num int, label string, multi, sel bool) string 
 	return row
 }
 
-func askDoneCmd() tea.Cmd {
-	return func() tea.Msg { return askDoneMsg{} }
+func askDoneCmd(lifetime interactionLifetime) tea.Cmd {
+	return func() tea.Msg { return askDoneMsg{lifetime: lifetime} }
 }

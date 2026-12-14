@@ -637,23 +637,41 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case askUserMsg:
 		m.askForm = newAskForm(msg.req)
-		return m, nil
+		return m.watchInteraction(msg.req.lifetime, askDoneMsg{lifetime: msg.req.lifetime})
 
 	case askDoneMsg:
+		if m.askForm == nil || m.askForm.req.lifetime != msg.lifetime {
+			return m, nil
+		}
+		if msg.lifetime.ended() {
+			return m.endInteraction(msg.lifetime)
+		}
 		return m.handleAskDone()
 
 	case planReviewMsg:
 		m.planForm = newPlanReviewForm(msg.req)
-		return m, nil
+		return m.watchInteraction(msg.req.lifetime, planReviewDoneMsg{lifetime: msg.req.lifetime})
 
 	case planReviewDoneMsg:
+		if m.planForm == nil || m.planForm.req.lifetime != msg.lifetime {
+			return m, nil
+		}
+		if msg.lifetime.ended() {
+			return m.endInteraction(msg.lifetime)
+		}
 		return m.handlePlanReviewDone()
 
 	case permissionUserMsg:
 		m.approvalForm = newApprovalForm(msg.req)
-		return m, nil
+		return m.watchInteraction(msg.req.lifetime, approvalDoneMsg{lifetime: msg.req.lifetime})
 
 	case approvalDoneMsg:
+		if m.approvalForm == nil || m.approvalForm.req.lifetime != msg.lifetime {
+			return m, nil
+		}
+		if msg.lifetime.ended() {
+			return m.endInteraction(msg.lifetime)
+		}
 		return m.handleApprovalDone()
 
 	case permissionDoneMsg:
@@ -2280,8 +2298,13 @@ func (m Model) hasBlockingInteraction() bool {
 }
 
 func (m *Model) cancelRunInteractions() tea.Cmd {
+	return m.cancelInteractions(nil)
+}
+
+/* cancelInteractions re-arms the matching listener, or all consumed listeners when the run ends. */
+func (m *Model) cancelInteractions(target interactionLifetime) tea.Cmd {
 	var rearm []tea.Cmd
-	if m.askForm != nil {
+	if m.askForm != nil && (target == nil || m.askForm.req.lifetime == target) {
 		select {
 		case m.askForm.req.reply <- answerResult{cancelled: true}:
 		default:
@@ -2291,7 +2314,7 @@ func (m *Model) cancelRunInteractions() tea.Cmd {
 			rearm = append(rearm, listenForAsk(m.ctx, m.asker))
 		}
 	}
-	if m.planForm != nil {
+	if m.planForm != nil && (target == nil || m.planForm.req.lifetime == target) {
 		select {
 		case m.planForm.req.reply <- planReviewResult{cancelled: true}:
 		default:
@@ -2301,7 +2324,7 @@ func (m *Model) cancelRunInteractions() tea.Cmd {
 			rearm = append(rearm, listenForPlanReview(m.ctx, m.planReviewer))
 		}
 	}
-	if m.approvalForm != nil {
+	if m.approvalForm != nil && (target == nil || m.approvalForm.req.lifetime == target) {
 		select {
 		case m.approvalForm.req.reply <- app.PermissionResponse{
 			CorrelationID: m.approvalForm.req.approval.Correlation.ID, Decision: app.PermissionDeny,

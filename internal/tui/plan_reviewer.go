@@ -8,8 +8,9 @@ import (
 )
 
 type planReviewRequest struct {
-	request app.PlanReviewRequest
-	reply   chan planReviewResult
+	request  app.PlanReviewRequest
+	reply    chan planReviewResult
+	lifetime interactionLifetime
 }
 
 type planReviewResult struct {
@@ -34,8 +35,10 @@ func (r *PlanReviewer) Requests() <-chan planReviewRequest {
 
 // ReviewPlan blocks until the TUI approves, continues planning, or cancels.
 func (r *PlanReviewer) ReviewPlan(ctx context.Context, request app.PlanReviewRequest) (app.PlanReviewResponse, error) {
+	ctx, finish := context.WithCancel(ctx)
+	defer finish()
 	reply := make(chan planReviewResult, 1)
-	req := planReviewRequest{request: request, reply: reply}
+	req := planReviewRequest{request: request, reply: reply, lifetime: ctx.Done()}
 	select {
 	case r.requests <- req:
 	case <-ctx.Done():
