@@ -764,3 +764,28 @@ func TestModel_AllowedTools_UnsupportedRunner_ErrorsOut(t *testing.T) {
 		t.Errorf("expected error entry mentioning allowed-tools, got %+v", m.entries)
 	}
 }
+
+/* TestAuxiliarySkillUserInvocation checks typed names and aliases independently of completion. */
+func TestAuxiliarySkillUserInvocation(t *testing.T) {
+	registry := slash.NewRegistry(t.TempDir()).WithoutDiscovery().WithFixedSkills([]*slash.Command{
+		{Name: "helper", Type: slash.CommandPrompt, Content: "private $0", Frontmatter: slash.Frontmatter{Aliases: []string{"shortcut"}}},
+		{Name: "conditional", Type: slash.CommandPrompt, Content: "private $0", Frontmatter: slash.Frontmatter{Paths: []string{"*.go"}}},
+		{Name: "visible", Type: slash.CommandPrompt, Content: "public $0", Frontmatter: slash.Frontmatter{UserInvocable: true}},
+	})
+	m := NewModel(t.Context(), newFakeRunner(), Config{}).WithRegistry(registry, slash.NewExecutor())
+	if activated := registry.CheckConditional(registry.WorkDir() + "/main.go"); len(activated) != 1 {
+		t.Fatalf("conditional activation = %v", activated)
+	}
+	for _, text := range []string{"/helper", "/helper abc", "/shortcut abc", "/conditional abc"} {
+		next, cmd := m.handleSlashCommand(text)
+		if cmd != nil || next.(Model).status != "Unknown command" {
+			t.Errorf("dispatched model-only skill through %q", text)
+		}
+	}
+	if cmd, ok := registry.Lookup("helper"); !ok || !cmd.IsModelInvocable() {
+		t.Fatal("model lost access to helper")
+	}
+	if _, args, ok := m.lookupPromptCommand("/visible abc"); !ok || args != "abc" {
+		t.Fatal("user lost access to invocable skill")
+	}
+}

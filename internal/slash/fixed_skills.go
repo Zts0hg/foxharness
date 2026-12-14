@@ -28,6 +28,15 @@ func (r *Registry) WithFixedSkills(commands []*Command) *Registry {
 	return r
 }
 
+/* LookupUserPrompt enforces package visibility for typed names and aliases while preserving standalone dispatch. */
+func (r *Registry) LookupUserPrompt(name string) (*Command, bool) {
+	cmd, ok := r.Lookup(name)
+	if !ok || cmd.Type != CommandPrompt || (cmd.fixedSkill && !cmd.IsUserInvocable()) {
+		return nil, false
+	}
+	return cmd, true
+}
+
 /* effectiveCommandsLocked preserves legacy precedence; a same-scope standalone resource wins a tie. */
 func (r *Registry) effectiveCommandsLocked() map[string]*Command {
 	if r.fixedSkills == nil {

@@ -96,11 +96,8 @@ func (m Model) lookupPromptCommand(text string) (*slash.Command, string, bool) {
 	}
 	name := strings.TrimPrefix(fields[0], "/")
 	args := strings.TrimSpace(strings.TrimPrefix(text, fields[0]))
-	cmd, ok := m.slashRegistry.Lookup(name)
+	cmd, ok := m.slashRegistry.LookupUserPrompt(name)
 	if !ok {
-		return nil, "", false
-	}
-	if cmd.Type != slash.CommandPrompt {
 		return nil, "", false
 	}
 	return cmd, args, true
