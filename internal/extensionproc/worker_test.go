@@ -181,7 +181,13 @@ func TestWorkerRejectsProtocolAndStartupFailures(t *testing.T) {
 				config.Command[len(config.Command)-1] = "serve"
 				config.Initialization.Expected.Tools[0].SchemaDigest = "different"
 			}
-			ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+			// Only the silent fixture tests an early deadline. Protocol fixtures
+			// need time to launch and return the specific response under test.
+			timeout := StartupTimeout
+			if mode == "silent" {
+				timeout = 200 * time.Millisecond
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), timeout)
 			defer cancel()
 			start := time.Now()
 			worker, err := Start(ctx, config, extension.HostCallbacks{})
