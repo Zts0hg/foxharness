@@ -78,7 +78,9 @@ func runCommand(ctx context.Context, dir, name string, args ...string) ([]byte, 
 	cmd.Env = gitAcquisitionEnvironment(cmd.Environ())
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
-	cmd.WaitDelay = 100 * time.Millisecond
+	// Allow pipe readers to finish under load after Git exits. A descendant
+	// holding the pipe open still fails the operation and triggers tree cleanup.
+	cmd.WaitDelay = time.Second
 	tree, err := processtree.Start(cmd)
 	if err != nil {
 		return nil, &ProcessError{Cause: err}
