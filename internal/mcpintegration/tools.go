@@ -38,6 +38,15 @@ func nameFor(kind, server, remote string) string {
 
 /* Mount validates all identities before registering one immutable tool generation. */
 func Mount(registry tools.Registry, services foxruntime.SessionServices) error {
+	if provider, ok := services.(interface {
+		MCPServices() (foxruntime.SessionServices, error)
+	}); ok {
+		var err error
+		services, err = provider.MCPServices()
+		if err != nil {
+			return err
+		}
+	}
 	var host *Host
 	switch s := services.(type) {
 	case nil:

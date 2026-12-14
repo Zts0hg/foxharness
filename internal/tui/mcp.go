@@ -43,7 +43,7 @@ func (m Model) handleMCP(text string) (tea.Model, tea.Cmd) {
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.mcpCancel = cancel
 	m.appendCommandEntry("MCP", "Running "+command.Action+"; /mcp cancel stops this operation.")
-	return m, func() tea.Msg {
+	return m, m.sessionCommand(func() tea.Msg {
 		defer cancel()
 		result, err := m.mcpManager.ExecuteMCP(ctx, command, func(ctx context.Context, url string) error {
 			select {
@@ -54,5 +54,5 @@ func (m Model) handleMCP(text string) (tea.Model, tea.Cmd) {
 			}
 		})
 		return mcpResultMsg{result, err}
-	}
+	})
 }

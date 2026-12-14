@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-type approvalDoneMsg struct{}
+type approvalDoneMsg struct{ lifetime interactionLifetime }
 
 type approvalForm struct {
 	req      permissionRequest
@@ -53,7 +53,8 @@ func (f *approvalForm) update(msg tea.KeyMsg) tea.Cmd {
 
 func (f *approvalForm) submit() tea.Cmd {
 	f.done = true
-	return func() tea.Msg { return approvalDoneMsg{} }
+	lifetime := f.req.lifetime
+	return func() tea.Msg { return approvalDoneMsg{lifetime: lifetime} }
 }
 
 func (f *approvalForm) decision() app.PermissionDecision {

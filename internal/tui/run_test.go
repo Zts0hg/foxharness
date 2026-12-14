@@ -7,8 +7,10 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/Zts0hg/foxharness/internal/app"
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 func TestRunOwnsInteractionInitializationProgramAndCleanup(t *testing.T) {
@@ -53,6 +55,113 @@ func TestRunOwnsInteractionInitializationProgramAndCleanup(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(logDir, "tui.log")); err != nil {
 		t.Fatalf("TUI log file: %v", err)
+	}
+}
+
+/* TestRunStopsWorkBeforeSessionClose models a package tool waiting for cancellation in a live run. */
+func TestRunStopsWorkBeforeSessionClose(t *testing.T) {
+	for _, tc := range []struct{ input, exit string }{
+		{"/scenario fixture:workflow {}", "/quit"},
+		{"/scenario fixture:skill []", "/exit"},
+		{"ordinary prompt", "/quit"},
+	} {
+		t.Run(tc.input, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			r := &shutdownRunner{scenarioTestRunner: newScenarioTestRunner(), started: make(chan struct{}), finished: make(chan error, 1)}
+			r.invoke = func(ctx context.Context, command app.ScenarioCommand, sink app.ScenarioSink) (app.ScenarioOutcome, error) {
+				r.wait(ctx, func(terminal context.Context) {
+					sink.NotifyScenario(terminal, app.ScenarioNotification{Fact: app.Notification{Kind: app.NotificationRunCompleted}})
+				})
+				return app.ScenarioOutcome{EntryID: command.EntryID, Status: "cancelled"}, ctx.Err()
+			}
+			done := make(chan struct{})
+			err := Run(ctx, Config{
+				Initialize: func(context.Context, Interactions) (Startup, error) {
+					return Startup{Application: r, Close: func(cleanup context.Context) error {
+						if cleanup.Err() != nil {
+							t.Error("session cleanup received a cancelled context")
+						}
+						select {
+						case err := <-r.finished:
+							if err != nil {
+								t.Errorf("terminal event waited for a stopped UI: %v", err)
+							}
+						default:
+							t.Error("session closed before the operation finished")
+						}
+						return nil
+					}}, nil
+				},
+				runProgram: func(m Model) error {
+					m.events = make(chan tea.Msg)
+					m, _ = update(t, m, keyRunes(tc.input))
+					m, run := update(t, m, keyEnter())
+					go func() { defer close(done); run() }()
+					select {
+					case <-r.started:
+					case <-ctx.Done():
+						t.Fatal("operation did not start")
+					}
+					m, _ = update(t, m, keyRunes(tc.exit))
+					_, quit := update(t, m, keyEnter())
+					assertQuitCommand(t, quit)
+					return nil
+				},
+			})
+			if err != nil || ctx.Err() != nil {
+				t.Fatalf("shutdown failed: %v, deadline: %v", err, ctx.Err())
+			}
+			select {
+			case <-done:
+			case <-ctx.Done():
+				t.Fatal("command still running after shutdown")
+			}
+		})
+	}
+}
+
+/* shutdownRunner exposes the interval during which a run still owns session resources. */
+type shutdownRunner struct {
+	*scenarioTestRunner
+	started  chan struct{}
+	finished chan error
+}
+
+func (r *shutdownRunner) wait(ctx context.Context, notify func(context.Context)) {
+	close(r.started)
+	<-ctx.Done()
+	/* The runtime reports terminal facts with a separate cleanup deadline. */
+	terminal, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+	defer cancel()
+	notify(terminal)
+	r.finished <- terminal.Err()
+}
+
+func (r *shutdownRunner) Run(ctx context.Context, _ app.RunCommand, sink app.NotificationSink) (*app.RunOutcome, error) {
+	r.wait(ctx, func(terminal context.Context) {
+		sink.Notify(terminal, app.Notification{Kind: app.NotificationRunError})
+	})
+	return nil, ctx.Err()
+}
+
+/* TestRunRejectsLateScenarioCommand covers a command scheduled before the program stops but started later. */
+func TestRunRejectsLateScenarioCommand(t *testing.T) {
+	r := newScenarioTestRunner()
+	var delayed tea.Cmd
+	err := Run(t.Context(), Config{
+		Initialize: func(context.Context, Interactions) (Startup, error) { return Startup{Application: r}, nil },
+		runProgram: func(m Model) error {
+			_, delayed = m.handleSlashCommand("/scenario fixture:workflow {}")
+			return nil
+		},
+	})
+	if err != nil || delayed == nil {
+		t.Fatalf("prepare scenario: %v", err)
+	}
+	delayed()
+	if len(r.commands) != 0 {
+		t.Fatal("a late command entered the closed application")
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -31,16 +32,13 @@ const (
 	mdExt          = ".md"
 )
 
-// DiscoverCommands walks the user-level and project-level .foxharness/
-// directories and returns the prompt commands loaded from each.
-//
-// Project discovery searches from workDir upward to the git root (the
-// nearest ancestor containing .git). Only the closest .foxharness/ directory
-// is considered. If workDir or userHome are empty, the corresponding source
-// is skipped.
-//
-// File system errors during traversal are logged and the offending file is
-// skipped — discovery never returns a fatal error to its caller.
+/*
+DiscoverCommands loads user and project commands, skipping sources with an
+empty root. Project discovery searches from workDir up to the nearest Git
+root. Package-created directories without standalone resources do not
+shadow existing command roots. Discovery logs file system errors and
+skips unreadable files.
+*/
 func DiscoverCommands(workDir, userHome string) (userCmds []*Command, projectCmds []*Command, err error) {
 	userCmds = append(userCmds, loadCommandsFromRoot(userHome, claudeDir, SourceClaudeUser)...)
 	userCmds = append(userCmds, loadCommandsFromRoot(userHome, foxharnessDir, SourceFoxUser)...)
@@ -65,6 +63,23 @@ func findProjectFoxharness(workDir string) string {
 	return findProjectConfigRoot(workDir, foxharnessDir)
 }
 
+/*
+packageOnlyRoot recognizes a package store without local commands or skills.
+Unknown states keep the nearest discovery boundary.
+*/
+func packageOnlyRoot(dir string) bool {
+	marker, err := os.Lstat(filepath.Join(dir, ".package-created"))
+	if err != nil || !marker.Mode().IsRegular() {
+		return false
+	}
+	for _, subdir := range []string{commandsSubdir, skillsSubdir} {
+		if _, err := os.Lstat(filepath.Join(dir, subdir)); !errors.Is(err, os.ErrNotExist) {
+			return false
+		}
+	}
+	return true
+}
+
 func findProjectConfigRoot(workDir, configDir string) string {
 	if workDir == "" {
 		return ""
@@ -75,7 +90,8 @@ func findProjectConfigRoot(workDir, configDir string) string {
 	}
 	for dir := abs; ; {
 		candidate := filepath.Join(dir, configDir)
-		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
+		if info, err := os.Stat(candidate); err == nil && info.IsDir() &&
+			(configDir != foxharnessDir || !packageOnlyRoot(candidate)) {
 			return dir
 		}
 		// Stop at the git root if encountered without a .foxharness directory.
@@ -107,55 +123,15 @@ func loadCommandsFromRoot(root, configDir string, source CommandSource) []*Comma
 }
 
 func loadFromCommandsDir(dir string, source CommandSource) []*Command {
-	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-		return nil
-	}
-	var out []*Command
-	walkErr := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			log.Printf("[slash] walk error at %s: %v", path, err)
-			return nil
-		}
-		if d.IsDir() {
-			return nil
-		}
-		if !strings.HasSuffix(d.Name(), mdExt) {
-			return nil
-		}
-
-		rel, relErr := filepath.Rel(dir, path)
-		if relErr != nil {
-			return nil
-		}
-
-		// SKILL.md inside commands/ also collapses to the directory name.
-		var name string
-		if d.Name() == skillFileName {
-			name = pathToName(filepath.Dir(rel))
-		} else {
-			name = pathToName(strings.TrimSuffix(rel, mdExt))
-		}
-		if name == "" {
-			return nil
-		}
-
-		cmd, ok := loadCommandFile(path, name, source)
-		if !ok {
-			return nil
-		}
-		if d.Name() == skillFileName {
-			cmd.SkillDir = filepath.Dir(path)
-		}
-		out = append(out, cmd)
-		return nil
-	})
-	if walkErr != nil && !errors.Is(walkErr, fs.ErrNotExist) {
-		log.Printf("[slash] walking %s failed: %v", dir, walkErr)
-	}
-	return out
+	return loadFromResourceDir(dir, source, true)
 }
 
 func loadFromSkillsDir(dir string, source CommandSource) []*Command {
+	return loadFromResourceDir(dir, source, false)
+}
+
+/* loadFromResourceDir skips hidden storage and treats a skill directory as one resource, not a namespace. */
+func loadFromResourceDir(dir string, source CommandSource, allowMarkdown bool) []*Command {
 	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 		return nil
 	}
@@ -165,15 +141,40 @@ func loadFromSkillsDir(dir string, source CommandSource) []*Command {
 			log.Printf("[slash] walk error at %s: %v", path, err)
 			return nil
 		}
-		if d.IsDir() {
+		if path != dir && strings.HasPrefix(d.Name(), ".") {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
 			return nil
 		}
-		if d.Name() != skillFileName {
-			if strings.HasSuffix(d.Name(), mdExt) {
-				rel, _ := filepath.Rel(dir, path)
-				if !strings.Contains(rel, string(filepath.Separator)) {
-					log.Printf("[slash] ignoring loose .md file in skills/ (directory format required): %s", path)
+		if d.IsDir() {
+			if path == dir {
+				return nil
+			}
+			/* A case-insensitive lookup also finds an ordinary skill.md command. */
+			entries, err := os.ReadDir(path)
+			if err != nil || !slices.ContainsFunc(entries, func(child fs.DirEntry) bool { return child.Name() == skillFileName }) {
+				return nil
+			}
+			skillFile := filepath.Join(path, skillFileName)
+			if info, err := os.Stat(skillFile); err != nil || info.IsDir() {
+				return nil
+			}
+			rel, err := filepath.Rel(dir, path)
+			if err == nil {
+				if cmd, ok := loadCommandFile(skillFile, pathToName(rel), source); ok {
+					cmd.SkillDir = path
+					out = append(out, cmd)
 				}
+			}
+			return fs.SkipDir
+		}
+		if !strings.HasSuffix(d.Name(), mdExt) || d.Name() == skillFileName {
+			return nil
+		}
+		if !allowMarkdown {
+			if filepath.Dir(path) == dir {
+				log.Printf("[slash] ignoring loose .md file in skills/ (directory format required): %s", path)
 			}
 			return nil
 		}
@@ -182,8 +183,8 @@ func loadFromSkillsDir(dir string, source CommandSource) []*Command {
 		if relErr != nil {
 			return nil
 		}
-		name := pathToName(filepath.Dir(rel))
-		if name == "" || name == "." {
+		name := pathToName(strings.TrimSuffix(rel, mdExt))
+		if name == "" {
 			return nil
 		}
 
@@ -191,7 +192,6 @@ func loadFromSkillsDir(dir string, source CommandSource) []*Command {
 		if !ok {
 			return nil
 		}
-		cmd.SkillDir = filepath.Dir(path)
 		out = append(out, cmd)
 		return nil
 	})

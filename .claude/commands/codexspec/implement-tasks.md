@@ -43,7 +43,7 @@ inspection keeps its original source target and does not create a worktree merel
 - With ordinary isolation disabled, `OUTPUT_ROOT` is `SOURCE_ROOT` and existing in-place behavior
   applies. `codexspec init`, both first-time setup and installation updates, is explicitly exempt:
   it operates on its selected checkout regardless of this switch.
-- For a new ordinary feature (`specify`, `quick`, or another feature-creation entry), invoke the
+- For a new ordinary feature (`specify` or another feature-creation entry), invoke the
   installed platform create-new-feature script or `codexspec _worktree-helper create --name
   <short-name>` before the first artifact write. Parse returned JSON rather than evaluating shell
   output. `workspace`, `feature_dir`, and `requirements_file` are absolute paths; `branch` is the
@@ -614,6 +614,15 @@ Apply its root-cause discipline to the failing test (trip a), the defect under r
 **Resume**: once `debug` has reached the root cause and applied a verified fix, **return here and continue** the task or repair exactly where you left off — re-establish the green baseline and proceed. There is no runtime stack; resuming is your responsibility, not the engine's.
 
 ## Automatic Distillation
+
+Pass CODEXSPEC_DISTILL_ORIGIN: automatic and
+CODEXSPEC_DISTILL_WORKSPACE: <the selected absolute workspace>
+when invoking distill under the success condition below.
+Distill arranges a separate local commit for this invocation's actual profile
+delta, without including business code or caller-owned changes. Under auto-dev,
+retain the owner's token and prepared-feature finalization protocol. Recovery
+concerns only distill-content commit failures and never blocks this command's
+result or subsequent automatic advancement. No push is added.
 
 Read `workflow.auto_distill` from `.codexspec/config.yml` (**default `true`** — enabled unless explicitly set to the literal `false`; absent or any non-`false` value means enabled).
 

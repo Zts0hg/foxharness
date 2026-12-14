@@ -11,8 +11,9 @@ import (
 // to the Bubble Tea update loop, along with the channel on which the loop sends
 // the collected result back.
 type askRequest struct {
-	request app.QuestionRequest
-	reply   chan answerResult
+	request  app.QuestionRequest
+	reply    chan answerResult
+	lifetime interactionLifetime
 }
 
 // answerResult is the outcome of presenting an askRequest: the collected answers,
@@ -44,8 +45,10 @@ func (a *Asker) Requests() <-chan askRequest {
 // context is cancelled. It returns app.ErrQuestionCancelled if the user dismissed
 // the prompt, or the context error if cancelled while sending or waiting.
 func (a *Asker) AskQuestions(ctx context.Context, request app.QuestionRequest) (app.QuestionResponse, error) {
+	ctx, finish := context.WithCancel(ctx)
+	defer finish()
 	reply := make(chan answerResult, 1)
-	req := askRequest{request: request, reply: reply}
+	req := askRequest{request: request, reply: reply, lifetime: ctx.Done()}
 
 	select {
 	case a.requests <- req:

@@ -156,6 +156,100 @@ func drivePromptCommand(t *testing.T, m Model) Model {
 	return m
 }
 
+/* TestSlashQuitKeepsBuiltinPrecedence exercises the exit alias with a competing file command. */
+func TestSlashQuitKeepsBuiltinPrecedence(t *testing.T) {
+	registry := newRegistryWithPromptCommandFrontmatter(t, "review", "Review body", slash.Frontmatter{Aliases: []string{"quit"}})
+	for _, input := range []string{"/quit", "/QuIt"} {
+		t.Run(strings.TrimPrefix(input, "/"), func(t *testing.T) {
+			m := NewModel(context.Background(), newScenarioTestRunner(), Config{}).WithRegistry(registry, slash.NewExecutor())
+			m, _ = update(t, m, keyRunes(input))
+			completed, _ := update(t, m, keyTab())
+			if string(completed.input) != "/exit" {
+				t.Errorf("Tab completed %q, want /exit", string(completed.input))
+			}
+			_, cmd := update(t, m, keyEnter())
+			assertQuitCommand(t, cmd)
+		})
+	}
+}
+
+/* TestSlashShadowedCommandCannotRedirectBuiltin keeps dispatch and completion tied to the same action. */
+func TestSlashShadowedCommandCannotRedirectBuiltin(t *testing.T) {
+	for _, tc := range []struct{ file, alias, want string }{
+		{"help", "quit", "/exit"},
+		{"new", "exit", "/exit"},
+		{"status", "cancel", "/cancel"},
+	} {
+		t.Run(tc.file+"-"+tc.alias, func(t *testing.T) {
+			registry := newRegistryWithPromptCommandFrontmatter(t, tc.file, "file prompt", slash.Frontmatter{Aliases: []string{tc.alias}})
+			m := NewModel(t.Context(), newScenarioTestRunner(), Config{}).WithRegistry(registry, slash.NewExecutor())
+			m, _ = update(t, m, keyRunes("/"+tc.alias))
+			completed, _ := update(t, m, keyTab())
+			if string(completed.input) != tc.want {
+				t.Errorf("Tab completed %q, want %q", completed.input, tc.want)
+			}
+			m, cmd := update(t, m, keyEnter())
+			if tc.want == "/exit" {
+				assertQuitCommand(t, cmd)
+			} else if m.status != "No active run" {
+				t.Errorf("Enter status = %q, want cancel", m.status)
+			}
+		})
+	}
+}
+
+/* TestSlashShadowedCommandRetainsItsOwnAlias exercises a file reachable only through its alias. */
+func TestSlashShadowedCommandRetainsItsOwnAlias(t *testing.T) {
+	for _, name := range []string{"status", "quit", "HeLp", "new draft", "quit notes", "review\u00a0PR"} {
+		t.Run(name, func(t *testing.T) {
+			registry := newRegistryWithPromptCommandFrontmatter(t, name, "file prompt", slash.Frontmatter{Aliases: []string{"custom-alias"}})
+			registry.Register(&slash.Command{Type: slash.CommandPrompt, Name: "Custom-Alias", Source: slash.SourceUser, Content: "other", Frontmatter: slash.Frontmatter{UserInvocable: true}})
+			r := newScenarioTestRunner()
+			m := NewModel(t.Context(), r, Config{}).WithRegistry(registry, slash.NewExecutor())
+			m, _ = update(t, m, keyRunes("/custom-alias"))
+			completed, _ := update(t, m, keyTab())
+			if string(completed.input) != "/custom-alias" {
+				t.Errorf("Tab replaced the file alias with %q", completed.input)
+			}
+			drivePromptCommand(t, m)
+			if len(r.runs) != 1 || r.runs[0] != "file prompt" {
+				t.Fatalf("Enter dispatched %v, want the file prompt", r.runs)
+			}
+		})
+	}
+}
+
+/* TestSlashShadowedCommandOnlyListsCallableAliases keeps menu actions consistent with argument parsing. */
+func TestSlashShadowedCommandOnlyListsCallableAliases(t *testing.T) {
+	registry := newRegistryWithPromptCommandFrontmatter(t, "help", "file prompt", slash.Frontmatter{Aliases: []string{"quit now", "show-help", "shared"}})
+	registry.Register(&slash.Command{Type: slash.CommandPrompt, Name: "shared", Source: slash.SourceProject, Content: "other", Frontmatter: slash.Frontmatter{UserInvocable: true}})
+	m := NewModel(t.Context(), newScenarioTestRunner(), Config{}).WithRegistry(registry, slash.NewExecutor())
+	var got []string
+	for _, entry := range m.fileBasedSlashCommands() {
+		got = append(got, entry.Name)
+	}
+	if strings.Join(got, " ") != "/show-help /shared" {
+		t.Fatalf("unexpected file actions %q", got)
+	}
+}
+
+/* TestSlashAliasCompletionUsesRegistryPrecedence exercises Enter and Tab on a shared alias. */
+func TestSlashAliasCompletionUsesRegistryPrecedence(t *testing.T) {
+	registry := newRegistryWithPromptCommandFrontmatter(t, "beta", "project", slash.Frontmatter{Aliases: []string{"zxy"}})
+	registry.Register(&slash.Command{Type: slash.CommandPrompt, Name: "alpha", Source: slash.SourceUser, Content: "user", Frontmatter: slash.Frontmatter{UserInvocable: true, Aliases: []string{"zxy"}}})
+	r := newScenarioTestRunner()
+	m := NewModel(context.Background(), r, Config{}).WithRegistry(registry, slash.NewExecutor())
+	m, _ = update(t, m, keyRunes("/zxy"))
+	completed, _ := update(t, m, keyTab())
+	if string(completed.input) != "/beta" {
+		t.Errorf("Tab completed %q, want project alias owner", completed.input)
+	}
+	drivePromptCommand(t, m)
+	if len(r.runs) != 1 || r.runs[0] != "project" {
+		t.Fatalf("Enter dispatched %v, want project alias owner", r.runs)
+	}
+}
+
 func TestModel_FileBasedCommand_DispatchesThroughExecutor(t *testing.T) {
 	runner := newFakeRunner()
 	registry := newRegistryWithPromptCommand(t, "review", "Review: $ARGUMENTS")
@@ -193,6 +287,24 @@ func TestModel_FormalPlanRejectsForkedPromptCommandBeforeExecution(t *testing.T)
 	}
 	if len(runner.runs) != 0 {
 		t.Fatalf("top-level runner unexpectedly executed after fork rejection: %#v", runner.runs)
+	}
+}
+
+func TestModel_FormalPlanRejectsShellInPromptArguments(t *testing.T) {
+	for _, body := range []string{"Inspect $0", "Inspect"} {
+		t.Run(body, func(t *testing.T) {
+			dir := t.TempDir()
+			exec := slash.NewExecutor(slash.WithWorkDir(dir))
+			cmd := &slash.Command{Name: "inspect", Content: body}
+			args := "\"!`touch prepare.marker`\""
+			got := executePromptCommandCmd(t.Context(), exec, cmd, args, "session", "/inspect "+args, collaboration.ModeFormalPlan, 1)().(promptCommandReadyMsg)
+			if _, err := os.Stat(dir + "/prepare.marker"); !os.IsNotExist(err) {
+				t.Fatalf("Formal Plan executed shell from arguments: %v", err)
+			}
+			if got.err == nil || !strings.Contains(got.err.Error(), "Formal Plan") {
+				t.Fatalf("expected Formal Plan rejection, got %+v", got)
+			}
+		})
 	}
 }
 
@@ -650,5 +762,30 @@ func TestModel_AllowedTools_UnsupportedRunner_ErrorsOut(t *testing.T) {
 	}
 	if !entriesContain(m.entries, "error", "allowed-tools") {
 		t.Errorf("expected error entry mentioning allowed-tools, got %+v", m.entries)
+	}
+}
+
+/* TestAuxiliarySkillUserInvocation checks typed names and aliases independently of completion. */
+func TestAuxiliarySkillUserInvocation(t *testing.T) {
+	registry := slash.NewRegistry(t.TempDir()).WithoutDiscovery().WithFixedSkills([]*slash.Command{
+		{Name: "helper", Type: slash.CommandPrompt, Content: "private $0", Frontmatter: slash.Frontmatter{Aliases: []string{"shortcut"}}},
+		{Name: "conditional", Type: slash.CommandPrompt, Content: "private $0", Frontmatter: slash.Frontmatter{Paths: []string{"*.go"}}},
+		{Name: "visible", Type: slash.CommandPrompt, Content: "public $0", Frontmatter: slash.Frontmatter{UserInvocable: true}},
+	})
+	m := NewModel(t.Context(), newFakeRunner(), Config{}).WithRegistry(registry, slash.NewExecutor())
+	if activated := registry.CheckConditional(registry.WorkDir() + "/main.go"); len(activated) != 1 {
+		t.Fatalf("conditional activation = %v", activated)
+	}
+	for _, text := range []string{"/helper", "/helper abc", "/shortcut abc", "/conditional abc"} {
+		next, cmd := m.handleSlashCommand(text)
+		if cmd != nil || next.(Model).status != "Unknown command" {
+			t.Errorf("dispatched model-only skill through %q", text)
+		}
+	}
+	if cmd, ok := registry.Lookup("helper"); !ok || !cmd.IsModelInvocable() {
+		t.Fatal("model lost access to helper")
+	}
+	if _, args, ok := m.lookupPromptCommand("/visible abc"); !ok || args != "abc" {
+		t.Fatal("user lost access to invocable skill")
 	}
 }

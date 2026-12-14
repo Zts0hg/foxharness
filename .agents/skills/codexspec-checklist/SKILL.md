@@ -51,7 +51,7 @@ inspection keeps its original source target and does not create a worktree merel
 - With ordinary isolation disabled, `OUTPUT_ROOT` is `SOURCE_ROOT` and existing in-place behavior
   applies. `codexspec init`, both first-time setup and installation updates, is explicitly exempt:
   it operates on its selected checkout regardless of this switch.
-- For a new ordinary feature (`specify`, `quick`, or another feature-creation entry), invoke the
+- For a new ordinary feature (`specify` or another feature-creation entry), invoke the
   installed platform create-new-feature script or `codexspec _worktree-helper create --name
   <short-name>` before the first artifact write. Parse returned JSON rather than evaluating shell
   output. `workspace`, `feature_dir`, and `requirements_file` are absolute paths; `branch` is the
@@ -152,10 +152,16 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ### 1. Setup
 
-Run `.codexspec/scripts/check-prerequisites.sh --json` from repo root and parse JSON for:
+Run `.codexspec/scripts/check-prerequisites.sh --json --paths-only` from repo root and parse JSON for:
 
 - `FEATURE_DIR` - Feature directory path
-- `AVAILABLE_DOCS` - Available documents list
+- `AVAILABLE_DOCS` - Available documents list, when returned
+
+Verify that the selected `FEATURE_DIR` and its `spec.md` exist. Determine optional
+context from actual files in that same feature directory; when paths-only output
+omits `AVAILABLE_DOCS`, derive the list there. `plan.md` and `tasks.md` remain
+optional. Never select another feature or borrow its documents to satisfy setup.
+Other callers that require plan/tasks retain their existing prerequisite checks.
 
 ### 2. Clarify Intent
 

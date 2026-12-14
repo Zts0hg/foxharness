@@ -90,7 +90,7 @@ inspection keeps its original source target and does not create a worktree merel
 - With ordinary isolation disabled, `OUTPUT_ROOT` is `SOURCE_ROOT` and existing in-place behavior
   applies. `codexspec init`, both first-time setup and installation updates, is explicitly exempt:
   it operates on its selected checkout regardless of this switch.
-- For a new ordinary feature (`specify`, `quick`, or another feature-creation entry), invoke the
+- For a new ordinary feature (`specify` or another feature-creation entry), invoke the
   installed platform create-new-feature script or `codexspec _worktree-helper create --name
   <short-name>` before the first artifact write. Parse returned JSON rather than evaluating shell
   output. `workspace`, `feature_dir`, and `requirements_file` are absolute paths; `branch` is the
@@ -216,7 +216,7 @@ the CLI used by blueprint, auto-dev, or worktree routing.
    equals HEAD: skip semantic generation in steps 2–3 and retain that message unchanged. Preview
    returns that default text; execution sends `message: null` with the exact snapshot.
    Non-merge empty staging remains an error.
-2. Run `git diff --staged --name-status` and `git diff --staged` against that same
+2. Run `git diff --staged --ignore-submodules=none --name-status` and `git diff --staged --ignore-submodules=none` against that same
    index. The staged diff is the only authoritative input for semantic claims.
    Do not infer intent from earlier conversation or describe unstaged changes.
    For a merge, these are changes integrated relative to the current HEAD. Do not
@@ -263,10 +263,20 @@ creation. Report success only after its `committed` response.
 
 ## Automatic Distillation
 
+Pass CODEXSPEC_DISTILL_ORIGIN: automatic and
+CODEXSPEC_DISTILL_WORKSPACE: <the original selected absolute workspace>
+when invoking distill under the success condition below. The distill caller
+arranges a separate local knowledge commit for its actual profile delta;
+its failure never changes the original commit result.
+
 Read `workflow.auto_distill` from `.codexspec/config.yml` (**default `true`** — enabled unless explicitly set to the literal `false`; absent or any non-`false` value means enabled).
 
 When `workflow.auto_distill` is enabled (not the literal `false`) AND a commit was created successfully, invoke `/codexspec:distill` exactly once on this session's interaction, then end.
 
 - distill is non-blocking and non-interactive: it never prompts and never alters the commit or its message; it early-exits when there is nothing reusable to capture.
-- distill only writes records to `.codexspec/profile/`; it never touches tracked project files or the git state.
+- distill only writes records to `.codexspec/profile/` and may submit its own delta
+  through its separate local knowledge-commit protocol. This post-commit exception
+  does not authorize this command to choose/restage files or change its original
+  index input, completed commit, message or caller-owned changes. The internal
+  knowledge finalizer and preview must not recursively trigger distill. No push.
 - Do not invoke distill when `auto_distill` is disabled or when no commit was created (for example, an ABORT above).

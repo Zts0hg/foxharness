@@ -2,6 +2,8 @@
 
 This document is the authoritative human-readable package dependency contract for Fox. Automated enforcement lives in `internal/architecturetest/imports_test.go`; `baseline_allowlist.json` preserves the immutable pre-refactor ceiling and `allowlist.json` records the now-empty migration ledger. A dependency-changing commit must update the document and enforcement together.
 
+`agent` is the public contract leaf and imports only Go standard-library packages. `internal/architecturetest/public_agent_boundary_test.go` checks actual import provenance as well as the project-edge rule, including aliased imports. Its public values and interfaces do not alias internal contracts.
+
 `internal/mcpconfig` owns scoped MCP configuration and uses only the standard library. `internal/media` owns confined image storage and depends only on schema. Model invocation consumes an injected image resolver; providers remain independent of filesystem storage.
 
 `internal/mcpauth` depends on `internal/mcpconfig` and the pinned official MCP Go SDK (`v1.8.0`) OAuth client. It owns loopback login, user-local credential locking, bounded refresh, and credential-scoped HTTP clients; it has no runtime or presentation dependency.
@@ -10,6 +12,8 @@ This document is the authoritative human-readable package dependency contract fo
 
 ```mermaid
 flowchart TD
+    AGENT[agent public contracts]
+    PACKAGECONFIG[internal/packageconfig] --> AGENT
     FOX[cmd/fox] --> TUI[internal/tui]
     FOX --> CLI[internal/cli]
     FEICMD[cmd/feishu] --> FEI[internal/feishu]
@@ -96,6 +100,12 @@ The diagram is a directed acyclic graph, not a rule that every execution path mu
 
 | Package or package class | Sole responsibility |
 |---|---|
+| `internal/packageconfig` | Strict scenario manifests, fixed host-interface release ranges, bounded offline schema compilation and argument validation, and opened-root resource validation. Scoped selection records use atomic replacement, ordered OS locks and process-released generation leases; rooted cleanup removes only unselected, unleased managed content. Its only project dependency is the public `agent` contract for API version, entry options and source/scope identities; it performs no source acquisition or executable lookup. Caller-owned schema and argument JSON remains unchanged. |
+| `agent` | Standard-library-only public host, session, run, scenario, tool, permission, and observer contracts and owned values. It does not construct runtime mechanisms or import implementation packages. |
+| `extension` | Public worker registration and serving contracts, deterministic schema identities, bounded JSON-RPC framing/correlation and invocation/execution cancellation. Workflow handlers receive a lifetime-bound core-stage adapter; tool handlers receive run correlation only. Its only project dependency is `agent`; process startup and core assembly remain private host responsibilities. |
+| `internal/extensionproc` | Starts one generation-bound worker via `internal/processtree`, negotiates exact registrations through the typed `extension` client, bounds startup/stderr/protocol frames, fails pending work on exit and owns bounded TERM/KILL/reaping. Candidate mode cannot execute core or worker capabilities. Active invocation tokens admit one stage at a time, bind cancellation and expire before outer completion; the injected host callback supplies the originating core session. No failure triggers a hidden restart. |
+| `internal/packageinstall` | Acquires rooted local snapshots and fixed Git commits into owned staging, excludes VCS metadata and the selected host's live storage, validates declarations/resources and invokes an injected bounded worker probe. Deterministic content digests include paths, bytes, file modes and confined links. Git commands use process-tree supervision with independently bounded output and explicit cleanup errors. Install/update publish verified generations before atomic selection; removal commits selection deletion before lease-aware cleanup. Original sources remain caller-owned. |
+| `internal/packageloader` | Leases effective startup selections, revalidates shared manifest/resource/digest contracts, snapshots skills and explicit entries, rejects whole conflicting packages and initializes exact worker registrations. Its real candidate probe grants no core execution. Catalogs retain selected generations across management changes; rejected selections remain visible. Workers close before their leases are released; unresolved process cleanup retains resources. |
 | `internal/schema` | Narrow model protocol values: messages, usage, tool definitions, calls, and results. It is not a general DTO or utility package. |
 | `internal/engine` | Infrastructure-independent run/turn transitions and consumer-owned model, tool, conversation, policy, and observer ports. |
 | `internal/toolexec` | Immutable resolved capability snapshots, parallel/exclusive batch scheduling, cancellation completion, and ordered structured tool results. It does not own catalogs, permissions, session persistence, or presentation. |
@@ -125,9 +135,75 @@ The diagram is a directed acyclic graph, not a rule that every execution path mu
 | Provider, tool, compaction, checkpoint, memory, automemory, metrics, and tracing packages | Focused mechanisms injected through consumer-owned contracts. Infrastructure is a classification; there is no aggregate `internal/infrastructure` package. |
 | `cmd/*` | Process input/configuration, concrete construction, dependency wiring, entry selection, and startup only. |
 
+## Reviewed Core and Package Boundaries
+
+The following dependency ceilings cover the approved core/package implementation. Public contracts, default host construction, package validation/storage/installation, bidirectional worker transport and leased startup loading are implemented. Session services combine package capabilities and real borrowed MCP handles. Existing Fox and embedded applications invoke the shared scenario dispatcher through their respective presentation and public API adapters.
+
+Application-owned scenario and package management contracts use only standard-library context, JSON values and duration types. The ordinary run command also supports optional stage turn/duration bounds. Their executable contract-file allowlist permits these exact imports; no public assembly or concrete mechanism import is added to app. Runtime-backed stage execution returns full outcomes while ordinary execution retains its existing presentation filter.
+
+```mermaid
+flowchart TD
+    FOXAPI[fox] --> AGENT[agent]
+    FOXAPI --> HOST[internal/agenthost]
+    HELPER[extension] --> AGENT
+    HOST --> DISPATCH[internal/scenarioexec]
+    HOST --> LOADER[internal/packageloader]
+    HOST --> RUNTIME[internal/runtime]
+    DISPATCH --> CONFIG[internal/packageconfig]
+    DISPATCH --> TRANSPORT[internal/extensionproc]
+    DISPATCH --> SLASH[internal/slash]
+    LOADER --> CONFIG
+    LOADER --> TRANSPORT
+    LOADER --> SLASH
+    LOADER --> HELPER
+    LOADER --> RUNTIME
+    LOADER --> TOOLS[internal/tools]
+    LOADER --> TOOLPROTOCOL[internal/toolprotocol]
+    LOADER --> TOOLPOLICY[internal/toolpolicy]
+    LOADER --> SCHEMA[internal/schema]
+    DISPATCH --> SCHEMA
+    CHILD[internal/childruntime] --> LOADER
+    CMD[cmd/fox] --> LOADER
+    INSTALL[internal/packageinstall] --> CONFIG
+    INSTALL --> TREE[internal/processtree]
+    TRANSPORT --> HELPER
+    TRANSPORT --> TREE
+    CONFIG --> AGENT
+    COMMAND[internal/packagecmd] --> APP[internal/app]
+```
+
+| Package | Permitted project dependencies |
+| --- | --- |
+| `agent` | None; standard library only |
+| `extension` | `agent`; otherwise standard library only |
+| `fox` | `agent`, `internal/agenthost`; otherwise standard library only |
+| `internal/packageconfig` | `agent` |
+| `internal/packageinstall` | `agent`, `internal/packageconfig`, `internal/processtree` |
+| `internal/extensionproc` | `agent`, `extension`, `internal/processtree` |
+| `internal/packageloader` | `agent`, `extension` (typed registration/host callback values), `internal/packageconfig`, `internal/extensionproc`, `internal/slash`, `internal/runtime` (session-services and capability ports only), `internal/tools`, `internal/toolprotocol`, `internal/toolpolicy`, `internal/schema` (permission-bounded mounting and result adaptation) |
+| `internal/scenarioexec` | `agent`, `extension`, `internal/packageconfig`, `internal/extensionproc`, `internal/slash`, `internal/schema` for the same JSON argument key checks used by package tools |
+| `internal/packagecmd` | `internal/app` |
+| `internal/agenthost` | `agent`; `internal/packageconfig`, `internal/packageloader`, `internal/scenarioexec`; existing `internal/runtime`, `internal/engine`, `internal/session`, `internal/provider`, `internal/modelinvoke`, `internal/tools`, `internal/registryexec`, `internal/toolruntime`, `internal/permission`, `internal/compaction`, `internal/runtimecompaction`, `internal/runtimejournal`, `internal/childruntime`, `internal/mcpintegration`, `internal/schema`, `internal/slash`; explicit provider validation through `internal/llmconfig` and `internal/effort`, session context through `internal/memory` and `internal/media`, constrained results through `internal/toolresult`, and existing execution adapters `internal/turnpolicy`, `internal/slash/skilltool`, `internal/subagent` |
+
+The embedded composition selects an explicitly configured provider and compactor together for each run. Run-local context owns their journals; session services retain approval state, the skill registry, MCP ownership and package references across ordinary run completion. The same constrained executor freezes all mounted capabilities after permission decoration. Public callbacks supply approval responses rather than replacing permission classification. The additional exact `internal/agenthost → internal/todopolicy` edge supplies the existing capability-scoped TODO reminder; `internal/agenthost → internal/toolpolicy` supplies the existing context for prepared skill assessment. No provider environment/settings lookup or CLI single-run journal is used by this assembly.
+
+The public session adapter owns one nonblocking outer admission for Run or InvokeScenario. Shared scenario stages bypass only that outer gate and still enter runtime admission. Concrete model, effort, tool and budget defaults are resolved before worker invocation, so omitted options cannot permit later stages to enlarge the actual run ceiling. Skill preparation consumes the existing permission assessment over its already prepared plan. Typed child observation maps complete fork outcomes before legacy report adaptation; no second parent run is started.
+
+The pinned schema library and platform lock dependency remain permitted private mechanisms. Any additional concrete edge needed by an approved later task changes the exact executable rule and this table together. No wildcard implementation dependency is permitted for the default host.
+
+`internal/packageinstall` owns source snapshots and transactional selection; its candidate probe is injected without a transport dependency. `internal/extensionproc` owns process/protocol lifetime. `internal/packageloader` owns fixed startup selections, resource leases and active package capabilities. `internal/scenarioexec` receives a bound stage runner and policy ports instead of constructing a runtime. `internal/packagecmd` parses management requests against application-owned ports. `cmd/fox` wires these components into existing entry points.
+
+`fox package install/list/update/remove` routes before model or credential resolution. Static list validation shares the loader's resource checks and opens no workers. Its selected-generation rows are distinct from each running host's active catalog. Package auxiliary skills use a fixed registry layer outside standalone discovery/refresh; existing standalone precedence wins equal-scope ties. TUI selections carry typed entry metadata through JSON argument entry, and one scenario completion message owns cancellation release and queue advancement.
+
+Package/host tools mount before permission decoration and frozen registry selection. The loader's tool adapter validates schemas, preserves partial text/structured failure evidence, defaults package tools to untrusted and non-parallel, and accepts only explicit host classification for host callbacks. Child composition binds new callbacks to the actual child session/run without changing legacy tool contexts. Active calls prevent service-reference release, and active session references prevent worker/generation cleanup. Existing CLI/TUI/Autodev composition uses a shared external-tool mounting seam; ordinary MCP-only services remain supported.
+
+Runtime, engine and app retain their prior inward dependency ceilings. Presentation does not import public default construction or concrete package management, loading, dispatch or transport. Callback control does not imply a reverse import. `agent` and `extension` cannot import internal types; exported `fox` declarations also cannot expose internal types, although constructor bodies may use `agenthost`. Architecture tests follow local aliases and reachable method signatures to enforce that distinction. The historical violation ledger stays empty. Architecture checks cover all three public packages.
+
 ## Final Implemented State
 
-The M27 architecture has one Go module and no RPC boundary or generic event bus. `internal/engine` is the pure turn state machine; `internal/runtime` owns live session/run lifecycle, frozen profiles, complete-context decisions, recoverable-state coordination, child execution, and benchmark-facing harness control; `internal/app` exposes UI-neutral commands, DTOs, notifications, and interaction ports. Concrete provider, tool, persistence, memory, compaction, permission, artifact, and telemetry mechanisms remain focused packages wired only by composition roots.
+The public `agent` package provides contracts and owned DTOs independently of the implementation graph below. `fox` constructs the default host through `internal/agenthost`; `extension` provides the worker helper and protocol contracts. Embedded applications and installed scenarios reuse the existing runtime lifecycle.
+
+The architecture keeps one Go module and direct in-process interfaces within the core. Independently installed workers communicate with the host through the JSON-RPC boundary owned by `extension` and `internal/extensionproc`; there is no generic event bus. `internal/engine` is the pure turn state machine; `internal/runtime` owns live session/run lifecycle, frozen profiles, complete-context decisions, recoverable-state coordination, child execution, and benchmark-facing harness control; `internal/app` exposes UI-neutral commands, DTOs, notifications, and interaction ports. Concrete provider, tool, persistence, memory, compaction, permission, artifact, and telemetry mechanisms remain focused packages wired only by composition roots.
 
 `internal/prompt` imports only the standard library and deterministically renders caller-ordered fragments. Runtime `PromptCollector` performs project-instruction and skill discovery, reads injected memory sources, applies frozen collaboration and effective-tool values, and returns fragments to `ContextController` for final rendering. `internal/context` no longer exists.
 
@@ -290,6 +366,8 @@ An interface belongs to the package that consumes it. Concrete provider, tool, c
 - format presentation output that belongs to an adapter.
 
 This exception permits dependency injection; it does not permit workflow orchestration in `cmd/*`.
+
+The reviewed `internal/agenthost` is a separate host lifecycle implementation, not an expansion of the `cmd/*` exception. It owns public session handles, cancellation/admission state, workers and resource references while delegating runs, durable session state and recovery to the existing runtime. It must not copy the agent loop or become an alternative state-commit authority.
 
 ## Interaction Flow
 

@@ -1,15 +1,24 @@
 package app
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 /* RunCommand is the UI-neutral input for one user-entry agent invocation. */
 type RunCommand struct {
-	Prompt            string
-	DisplayPrompt     string
+	Prompt        string
+	DisplayPrompt string
+	/* UntrustedPrompt prevents generated scenario content from granting user authorization. */
+	UntrustedPrompt   bool
 	AllowedTools      []string
 	CollaborationMode string
 	Model             string
 	Effort            string
+	/* MaxTurns optionally narrows a scenario stage's supported turn bound. */
+	MaxTurns *int
+	/* Timeout optionally narrows a scenario stage's supported duration. */
+	Timeout *time.Duration
 }
 
 /* Usage is application-owned normalized model token accounting. */

@@ -34,7 +34,7 @@ func TestProfilesResolveToConfirmedFlatSnapshots(t *testing.T) {
 		})
 	}
 
-	if names := ProfileNames(); !reflect.DeepEqual(names, []ProfileName{TUIInteractive, CLIExec, FeishuRemote, AgentOpsTask, BenchmarkEval, ChildRun, AutodevPipeline}) {
+	if names := ProfileNames(); !reflect.DeepEqual(names, []ProfileName{TUIInteractive, CLIExec, FeishuRemote, AgentOpsTask, BenchmarkEval, ChildRun, AutodevPipeline, Embedded}) {
 		t.Fatalf("profile names = %v", names)
 	}
 	if _, err := ResolveProfile(ProfileName("unknown")); err == nil {
@@ -54,7 +54,7 @@ func TestProfilesResolveToConfirmedFlatSnapshots(t *testing.T) {
 func TestProfileSnapshotIsFlatAndContainsNoPerRunValues(t *testing.T) {
 	typeOf := reflect.TypeOf(ProfileSnapshot{})
 	forbidden := map[string]bool{
-		"Prompt": true, "DisplayPrompt": true, "SessionID": true, "CollaborationMode": true,
+		"Prompt": true, "DisplayPrompt": true, "UntrustedPrompt": true, "SessionID": true, "CollaborationMode": true,
 		"ProviderProtocol": true, "Model": true, "Effort": true, "WorkDir": true,
 		"LogDir": true, "Task": true, "BenchmarkCase": true, "ParentSessionID": true,
 		"Observer": true, "AllowedTools": true,

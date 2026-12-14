@@ -11,6 +11,7 @@ import (
 type permissionRequest struct {
 	approval app.PermissionRequest
 	reply    chan app.PermissionResponse
+	lifetime interactionLifetime
 }
 
 type permissionUserMsg struct {
@@ -49,7 +50,9 @@ func (b *PermissionBridge) SetEvents(events chan<- tea.Msg) {
 
 // RequestPermission implements app.PermissionPort.
 func (b *PermissionBridge) RequestPermission(ctx context.Context, request app.PermissionRequest) (app.PermissionResponse, error) {
-	req := permissionRequest{approval: request, reply: make(chan app.PermissionResponse, 1)}
+	ctx, finish := context.WithCancel(ctx)
+	defer finish()
+	req := permissionRequest{approval: request, reply: make(chan app.PermissionResponse, 1), lifetime: ctx.Done()}
 	select {
 	case b.requests <- req:
 	case <-ctx.Done():

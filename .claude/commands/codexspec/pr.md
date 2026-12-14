@@ -1,6 +1,6 @@
 ---
 description: 根据分支差异生成 GitHub PR 或 GitLab MR 的标题、说明与验证指引。
-allowed-tools: Bash(git branch:*), Bash(git diff:*), Bash(git log:*), Bash(git remote:*), Bash(git rev-parse:*), Bash(ls:*), Bash(cat:*)
+allowed-tools: Bash(git branch:*), Bash(git diff:*), Bash(git log:*), Bash(git remote:*), Bash(git rev-parse:*), Bash(ls:*), Bash(cat:*), Bash(codexspec _commit-staged-helper:*), Bash(python3:*), Bash(python:*), Bash(py:*)
 ---
 
 ## Constitution Compliance (MANDATORY)
@@ -61,7 +61,7 @@ inspection keeps its original source target and does not create a worktree merel
 - With ordinary isolation disabled, `OUTPUT_ROOT` is `SOURCE_ROOT` and existing in-place behavior
   applies. `codexspec init`, both first-time setup and installation updates, is explicitly exempt:
   it operates on its selected checkout regardless of this switch.
-- For a new ordinary feature (`specify`, `quick`, or another feature-creation entry), invoke the
+- For a new ordinary feature (`specify` or another feature-creation entry), invoke the
   installed platform create-new-feature script or `codexspec _worktree-helper create --name
   <short-name>` before the first artifact write. Parse returned JSON rather than evaluating shell
   output. `workspace`, `feature_dir`, and `requirements_file` are absolute paths; `branch` is the
@@ -192,8 +192,8 @@ Execute the following commands to gather git context:
 2. **Current Branch (full ref)**: `git rev-parse --abbrev-ref HEAD`
 3. **Remote URL**: `git remote get-url origin` (or error if no remote)
 4. **Commits Ahead**: `git log --oneline --no-merges <target-branch>..HEAD`
-5. **File Changes**: `git diff --name-status <target-branch>...HEAD`
-6. **Full Diff**: `git diff <target-branch>...HEAD`
+5. **File Changes**: `git diff --ignore-submodules=none --name-status <target-branch>...HEAD`
+6. **Full Diff**: `git diff --ignore-submodules=none <target-branch>...HEAD`
 7. **Commit Messages**: `git log --pretty=format:"%s" --no-merges <target-branch>..HEAD`
 
 ## Platform Detection
@@ -722,6 +722,15 @@ When saving to a file, output the raw markdown content directly (without code bl
 - Focus on clarity and usefulness for code reviewers
 
 ## Automatic Distillation
+
+Pass CODEXSPEC_DISTILL_ORIGIN: automatic and
+CODEXSPEC_DISTILL_WORKSPACE: <the selected absolute workspace>
+when invoking distill under the success condition below.
+Distill arranges a separate local knowledge commit only for its actual profile
+delta, preserving caller-owned staging. Recoverable distill-content commit
+failures are retried under distill's bounded, non-blocking recovery rules.
+No push, PR/MR creation or remote publication is added; this command still only
+generates its description and never changes its result for a knowledge-commit failure.
 
 Read `workflow.auto_distill` from `.codexspec/config.yml` (**default `true`** — enabled unless explicitly set to the literal `false`; absent or any non-`false` value means enabled).
 

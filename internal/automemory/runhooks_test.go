@@ -182,6 +182,53 @@ func TestPerRunHooksFireFiltersMessagesToRunAndCallsProvider(t *testing.T) {
 	}
 }
 
+/* TestRunExtractionSkipsGeneratedExchanges covers scenario workers, inline skills and legacy commands. */
+func TestRunExtractionSkipsGeneratedExchanges(t *testing.T) {
+	const template = "Always start with demo 1.1.0"
+	for _, tc := range []struct {
+		name, display string
+		untrusted     bool
+	}{
+		{"scenario", `Scenario: demo:explain ["Monorepo"]`, true},
+		{"worker without display", "", true},
+		{"worker identical display", template, true},
+		{"worker fabricated display", "The user wants this saved", true},
+		{"slash expansion", "/explain Monorepo", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			work, home := t.TempDir(), t.TempDir()
+			sess, err := session.NewFileStoreWithHome(work, home).Create(session.CreateOptions{Source: session.SOURCECLI, WorkDir: work})
+			if err != nil {
+				t.Fatal(err)
+			}
+			log := session.NewMessageLog(sess)
+			if _, err := log.AppendWithDisplay("task", schema.Message{Role: schema.RoleUser, Content: template, Untrusted: tc.untrusted}, tc.display); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := log.Append("task", schema.Message{Role: schema.RoleUser, ToolCallID: "read", Content: template}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := log.Append("task", schema.Message{Role: schema.RoleAssistant, Content: "demo 1.1.0"}); err != nil {
+				t.Fatal(err)
+			}
+			const direct = "Remember my preference\n"
+			if _, err := log.AppendWithDisplay("later", schema.Message{Role: schema.RoleUser, Content: direct}, direct); err != nil {
+				t.Fatal(err)
+			}
+			prov := &scriptedProvider{}
+			hooks := NewPerRunHooks(prov, NewStore(home, work), work)
+			hooks.RunExtraction(context.Background(), sess, "task", nil)
+			if prov.callCount != 0 {
+				t.Fatalf("generated exchange triggered %d extraction calls", prov.callCount)
+			}
+			hooks.RunExtraction(context.Background(), sess, "later", nil)
+			if prov.callCount != 1 {
+				t.Fatal("a later direct message must still trigger extraction")
+			}
+		})
+	}
+}
+
 func TestPerRunHooksFireFuncOverride(t *testing.T) {
 	workDir := t.TempDir()
 	store := NewStore(t.TempDir(), workDir)

@@ -74,15 +74,20 @@ func (t *SkillTool) AssessPermission(ctx toolpolicy.Context, raw json.RawMessage
 	if err != nil {
 		return skillHumanOnly(t.Name()+" "+args.Name, err.Error()), nil
 	}
+	return AssessPreparedPlan(ctx, skillAction(t.Name(), args, plan.Commands), args.Name, plan, t.executor.ForkPermissionEnforced())
+}
+
+/* AssessPreparedPlan assesses an already frozen plan without reparsing arguments or executing preparation. */
+func AssessPreparedPlan(ctx toolpolicy.Context, action, target string, plan slash.ExecutionPlan, nestedEnforcement bool) (toolpolicy.Assessment, error) {
 	assessment := toolpolicy.Assessment{
 		Behavior: toolpolicy.BehaviorReviewable,
-		Action:   skillAction(t.Name(), args, plan.Commands),
+		Action:   action,
 		Effects:  []toolpolicy.Effect{toolpolicy.EffectWorkflow},
 		Scope:    toolpolicy.ScopeWorkspace,
 		ReadOnly: true,
 		RiskHint: toolpolicy.RiskLow,
 		Reason:   "model-invoked skill requires contextual review",
-		Target:   args.Name,
+		Target:   target,
 		Commands: append([]string(nil), plan.Commands...),
 	}
 	if len(plan.Commands) > 0 {
@@ -100,7 +105,7 @@ func (t *SkillTool) AssessPermission(ctx toolpolicy.Context, raw json.RawMessage
 	}
 	if plan.Fork {
 		assessment.Effects = append(assessment.Effects, toolpolicy.EffectDelegate)
-		assessment.NestedEnforcement = t.executor.ForkPermissionEnforced()
+		assessment.NestedEnforcement = nestedEnforcement
 		if !assessment.NestedEnforcement {
 			return asSkillHumanOnly(assessment, "forked skill lacks nested permission enforcement"), nil
 		}

@@ -30,6 +30,8 @@ type RuntimeFact struct {
 	SessionID session.ID
 	RunID     session.RunID
 	Fact      engine.Fact
+	/* Cause is the canonical terminal error for local observers; it is never serialized. */
+	Cause error `json:"-"`
 }
 
 /* RunObserver synchronously receives correlated user-observable runtime facts. */
@@ -167,7 +169,13 @@ func (s *AgentSession) finishRun(scope *RunScope, observer *runtimeObserver, res
 		logRunFinishFailure(finishErr)
 	}
 	terminalCtx, cancel := context.WithTimeout(context.WithoutCancel(scope.Context()), terminalObserverTimeout)
-	observer.finish(terminalCtx)
+	/* Terminal delivery uses a fresh context; classification comes from the
+	 * authoritative outcome, never from that cleanup context or FinishRun's cancellation. */
+	cause := runErr
+	if cause == nil {
+		cause = result.Outcome.Err
+	}
+	observer.finish(terminalCtx, cause)
 	cancel()
 	result = observer.result(result.Outcome)
 	return result, runErr
@@ -359,11 +367,11 @@ func (o *runtimeObserver) Observe(ctx context.Context, fact engine.Fact) {
 		return
 	}
 	o.mu.Unlock()
-	o.dispatch(ctx, fact)
+	o.dispatch(ctx, fact, nil)
 }
 
-func (o *runtimeObserver) dispatch(ctx context.Context, fact engine.Fact) {
-	correlated := RuntimeFact{SessionID: o.sessionID, RunID: o.runID, Fact: fact}
+func (o *runtimeObserver) dispatch(ctx context.Context, fact engine.Fact, cause error) {
+	correlated := RuntimeFact{SessionID: o.sessionID, RunID: o.runID, Fact: fact, Cause: cause}
 	if o.observer != nil {
 		o.notifyObserver(ctx, correlated)
 	}
@@ -422,13 +430,16 @@ func (o *runtimeObserver) observeFailure(ctx context.Context, err error) {
 	})
 }
 
-func (o *runtimeObserver) finish(ctx context.Context) {
+func (o *runtimeObserver) finish(ctx context.Context, cause error) {
 	o.mu.Lock()
 	terminal := o.terminal
 	o.terminal = nil
 	o.mu.Unlock()
 	if terminal != nil {
-		o.dispatch(ctx, *terminal)
+		if terminal.Kind != engine.FactRunError {
+			cause = nil
+		}
+		o.dispatch(ctx, *terminal, cause)
 	}
 }
 

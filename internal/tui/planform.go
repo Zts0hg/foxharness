@@ -7,7 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-type planReviewDoneMsg struct{}
+type planReviewDoneMsg struct{ lifetime interactionLifetime }
 
 type planReviewForm struct {
 	req planReviewRequest
@@ -79,13 +79,13 @@ func (f *planReviewForm) submit() tea.Cmd {
 			Feedback: string(f.feedback),
 		}
 	}
-	return planReviewDoneCmd()
+	return planReviewDoneCmd(f.req.lifetime)
 }
 
 func (f *planReviewForm) cancel() tea.Cmd {
 	f.done = true
 	f.cancelled = true
-	return planReviewDoneCmd()
+	return planReviewDoneCmd(f.req.lifetime)
 }
 
 func (f *planReviewForm) scrollBy(delta int) {
@@ -155,6 +155,6 @@ func (f *planReviewForm) renderAction(index int, label string) string {
 	return marker + label
 }
 
-func planReviewDoneCmd() tea.Cmd {
-	return func() tea.Msg { return planReviewDoneMsg{} }
+func planReviewDoneCmd(lifetime interactionLifetime) tea.Cmd {
+	return func() tea.Msg { return planReviewDoneMsg{lifetime: lifetime} }
 }

@@ -3,10 +3,13 @@ package childruntime
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
+	"github.com/Zts0hg/foxharness/internal/automemory"
 	"github.com/Zts0hg/foxharness/internal/permission"
 	"github.com/Zts0hg/foxharness/internal/provider"
+	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
 	"github.com/Zts0hg/foxharness/internal/schema"
 	"github.com/Zts0hg/foxharness/internal/session"
 	"github.com/Zts0hg/foxharness/internal/subagent"
@@ -196,5 +199,64 @@ func TestRunnerNormalizesRejectedRequestBeforeAgentResolution(t *testing.T) {
 	}
 	if _, openErr := session.NewFileStore(workDir).Open(session.ID(result.SessionID)); !errors.Is(openErr, session.ErrNotFound) {
 		t.Fatalf("rejected child session lookup error = %v, want ErrNotFound", openErr)
+	}
+}
+
+/* TestRunnerInheritsParentMemoryPolicy checks that read_file alone cannot
+ * expose persistent memory to children of session-only hosts. */
+func TestRunnerInheritsParentMemoryPolicy(t *testing.T) {
+	home, work := t.TempDir(), t.TempDir()
+	store := automemory.NewStore(home, work)
+	for _, entry := range []automemory.Memory{
+		{Type: automemory.TypeUser, Name: "user-note", Description: "user-index-marker", Body: "User memory."},
+		{Type: automemory.TypeProject, Name: "project-note", Description: "project-index-marker", Body: "Project memory.\n\n**Why:** Test isolation.\n**How to apply:** Check the prompt."},
+	} {
+		if err := store.Save(entry); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, test := range []struct {
+		profile        ParentProfile
+		wantPersistent bool
+	}{
+		{ParentProfile(foxruntime.Embedded), false},
+		{CLIExec, true},
+		{TUIInteractive, true},
+		{FeishuRemote, true},
+		{AgentOpsTask, true},
+		{AutodevPipeline, true},
+	} {
+		t.Run(string(test.profile), func(t *testing.T) {
+			model := &captureProvider{}
+			runner := New(Config{
+				Provider: model, HomeDir: home, WorkDir: work, ParentProfile: test.profile,
+				ParentTools: []string{"read_file"},
+				Permission: permission.NewCoordinator(permission.Config{
+					State: permission.NewState(permission.ModeFullAccess, true),
+				}),
+			})
+			result, err := runner.Run(t.Context(), subagent.Request{
+				ParentSessionID: "parent-session", ParentRunID: "parent-run", DelegationID: "tool-call",
+				Task: "inspect", ReadOnly: true, Depth: 1,
+			})
+			if err != nil || result == nil || result.Status != subagent.OutcomeSucceeded {
+				t.Fatalf("child outcome = %#v, error = %v", result, err)
+			}
+			if len(model.tools) != 1 || model.tools[0].Name != "read_file" {
+				t.Fatalf("child tools = %#v, want read_file", model.tools)
+			}
+			var prompt strings.Builder
+			for _, message := range model.messages {
+				prompt.WriteString(message.Content)
+			}
+			if !strings.Contains(prompt.String(), "Session Working Memory") {
+				t.Fatal("child lost session working memory")
+			}
+			for _, marker := range []string{"user-index-marker", "project-index-marker", "Persistent memory is read-only"} {
+				if got := strings.Contains(prompt.String(), marker); got != test.wantPersistent {
+					t.Errorf("child prompt contains %q = %t, want %t", marker, got, test.wantPersistent)
+				}
+			}
+		})
 	}
 }

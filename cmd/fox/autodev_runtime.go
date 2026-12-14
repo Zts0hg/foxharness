@@ -164,7 +164,7 @@ func (f *autodevRuntimeCoreFactory) New(ctx context.Context, workDir, model stri
 			registry.Register(subagent.NewTool(childFor(assembly), string(stored.ID)))
 			registry.Register(skilltool.NewSkillTool(skillRegistry, slashExecutor, func() string { return string(stored.ID) }))
 			registry.Register(tools.NewAskUserQuestionTool(questionBridge))
-			if err := mcpintegration.Mount(registry, assembly.Services); err != nil {
+			if err := mountExternalTools(registry, assembly.Services); err != nil {
 				return nil, err
 			}
 			registry = permission.DecorateRegistry(registry, permissions)

@@ -10,6 +10,13 @@ import (
 type invocationContextKey struct{}
 type capabilityContextKey struct{}
 
+/* WithoutToolState starts an independent operation without the previous tool's identity or ceiling. */
+func WithoutToolState(ctx context.Context) context.Context {
+	// A nil []string still denotes an explicit snapshot. Mask both typed values with a different type.
+	ctx = context.WithValue(ctx, capabilityContextKey{}, struct{}{})
+	return context.WithValue(ctx, invocationContextKey{}, struct{}{})
+}
+
 /* Invocation identifies the parent run and exact model tool call. */
 type Invocation struct {
 	SessionID  string

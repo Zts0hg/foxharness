@@ -1,0 +1,11 @@
+### P-2026-1129-1628vy-3: Preserve display prompts across session resume
+- claim: An interactive command that expands user input for the model needs a separate display prompt to preserve the user's view across restarts.
+- type: pitfall
+- scope/when: changing interactive commands, prompt expansion, session history or rewind
+- root-cause: Live TUI entries disappear on exit. Session history and rewind use `HumanContent()`, which falls back to the model message when `DisplayContent` is empty. Expansion can discard the entry identity, unused arguments and original quoting.
+- workaround: At the interactive adapter, pass the expanded task in `RunCommand.Prompt` and the intended user-facing text in `DisplayPrompt`. Keep generated content marked as untrusted independently of its display text. Close and reopen the session and check both the restored user turn and the provider input.
+- lesson: Verify presentation after restoring persisted state. Keep the original fallback for older records that lack enough information to reconstruct the user's input.
+- evidence.facts: "先修复一下会话恢复时的显示问题". The scenario restart test reproduced a blank display field and exposed the expanded task. A terminal run with a local provider showed the same invocation before and after `-c`, with zero additional provider requests on resume.
+- evidence.state: Verified on 2026-12-13 during feature 2026-1129-1628vy. The same display field is used by ordinary inline slash commands and the session message log.
+- provenance: automatic distill during session recovery debugging, 2026-12-13, source feature 2026-1129-1628vy, derivation: inferred, confidence: high
+- status: candidate

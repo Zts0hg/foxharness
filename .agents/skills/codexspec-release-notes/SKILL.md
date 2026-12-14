@@ -56,7 +56,7 @@ inspection keeps its original source target and does not create a worktree merel
 - With ordinary isolation disabled, `OUTPUT_ROOT` is `SOURCE_ROOT` and existing in-place behavior
   applies. `codexspec init`, both first-time setup and installation updates, is explicitly exempt:
   it operates on its selected checkout regardless of this switch.
-- For a new ordinary feature (`specify`, `quick`, or another feature-creation entry), invoke the
+- For a new ordinary feature (`specify` or another feature-creation entry), invoke the
   installed platform create-new-feature script or `codexspec _worktree-helper create --name
   <short-name>` before the first artifact write. Parse returned JSON rather than evaluating shell
   output. `workspace`, `feature_dir`, and `requirements_file` are absolute paths; `branch` is the
@@ -203,7 +203,7 @@ Always apply `--no-merges` so merge commits are excluded. Route the Edge Cases b
 Over the resolved range, collect:
 
 1. **Commits**: `git log --no-merges --pretty=format:"%H %s" <from>..<to>`
-2. **Full diff**: `git diff <from>..<to>` (to understand what each commit actually changed)
+2. **Full diff**: `git diff --ignore-submodules=none <from>..<to>` (to understand what each commit actually changed)
 3. When `--spec` resolves: read that feature's `spec.md` / `tasks.md` for intent ("why").
 
 ## Change Categorization

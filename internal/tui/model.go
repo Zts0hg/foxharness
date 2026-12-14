@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -114,11 +115,10 @@ type AutodevLauncher func(context.Context, string, autodev.Reporter) error
 
 /* Run owns interactive port creation, application initialization, and terminal program lifetime. */
 func Run(ctx context.Context, cfg Config) (runErr error) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
 	if cfg.Initialize == nil {
 		return errors.New("TUI application initializer is required")
 	}
+	ctx, cancel := context.WithCancel(ctx)
 	permissionBridge := NewPermissionBridge()
 	asker := NewAsker()
 	planReviewer := NewPlanReviewer()
@@ -127,13 +127,20 @@ func Run(ctx context.Context, cfg Config) (runErr error) {
 		InteractionNotices: permissionBridge,
 	})
 	if err != nil {
+		cancel()
 		return err
 	}
-	if startup.Close != nil {
-		defer func() {
+	var sessionCommands sync.RWMutex
+	defer func() {
+		/* Bubble Tea stops draining events on exit. Cancel the application
+		   work first, then wait for it to release the session and workers. */
+		cancel()
+		sessionCommands.Lock()
+		sessionCommands.Unlock()
+		if startup.Close != nil {
 			runErr = errors.Join(runErr, startup.Close(context.Background()))
-		}()
-	}
+		}
+	}()
 	if isNilRunner(startup.Application) {
 		return errors.New("TUI application initializer returned nil")
 	}
@@ -145,6 +152,7 @@ func Run(ctx context.Context, cfg Config) (runErr error) {
 	cfg.Executor = startup.Executor
 	cfg.MCP = startup.MCP
 	m := NewModel(ctx, startup.Application, cfg)
+	m.sessionCommands = &sessionCommands
 	if cfg.Registry != nil {
 		m = m.WithRegistry(cfg.Registry, cfg.Executor)
 	}
@@ -155,6 +163,25 @@ func Run(ctx context.Context, cfg Config) (runErr error) {
 	}
 	_, runErr = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithReportFocus(), tea.WithContext(ctx)).Run()
 	return runErr
+}
+
+/*
+sessionCommand tracks commands only once they actually start. Bubble Tea can
+discard a scheduled command or start it after the event loop has returned.
+*/
+func (m Model) sessionCommand(cmd tea.Cmd) tea.Cmd {
+	gate, ctx := m.sessionCommands, m.ctx
+	if gate == nil {
+		return cmd
+	}
+	return func() tea.Msg {
+		gate.RLock()
+		defer gate.RUnlock()
+		if ctx.Err() != nil {
+			return nil
+		}
+		return cmd()
+	}
 }
 
 func isNilRunner(value Runner) bool {
@@ -201,13 +228,19 @@ type entry struct {
 	body  string
 	err   bool
 	time  time.Time
+	/* Scenario stream ownership survives insertion of tool-result entries. */
+	scenarioRunID   string
+	scenarioPartial bool
 }
 
 type slashCommand struct {
 	Name         string
 	Description  string
+	Aliases      []string
 	Arguments    string
 	ArgumentHint string
+	/* Scenario carries an explicit menu action independently of Name. */
+	Scenario *app.ScenarioEntry
 }
 
 func (c slashCommand) hasArgumentHint() bool {
@@ -241,7 +274,7 @@ var slashCommands = []slashCommand{
 	{Name: "/sidebar", Description: "show or hide right sidebar"},
 	{Name: "/help", Description: "show available commands"},
 	{Name: "/mcp", Description: "manage MCP connections and login"},
-	{Name: "/exit", Description: "quit"},
+	{Name: "/exit", Description: "quit", Aliases: []string{"quit"}},
 }
 
 var workingFrames = []string{"✦", "✧"}
@@ -284,29 +317,37 @@ type queuedPrompt struct {
 }
 
 type Model struct {
-	mcpManager    app.MCPManager
-	mcpCancel     context.CancelFunc
-	ctx           context.Context
-	runner        Runner
-	events        chan tea.Msg
-	now           func() time.Time
-	copySelection func(string) error
+	mcpManager      app.MCPManager
+	mcpCancel       context.CancelFunc
+	ctx             context.Context
+	runner          Runner
+	sessionCommands *sync.RWMutex
+	events          chan tea.Msg
+	now             func() time.Time
+	copySelection   func(string) error
 
 	width  int
 	height int
 
-	input              []rune
-	inputCursor        int
-	inputPastePreview  *inputPastePreview
-	pastePreviewSeq    int
-	inputHistory       []string
-	historyIndex       int
-	historyDraft       []rune
-	historyDraftCursor int
-	slashSelection     int
-	fileSelection      int
-	fileMentions       []fileMention
-	queuedPrompts      []queuedPrompt
+	input               []rune
+	inputCursor         int
+	inputPastePreview   *inputPastePreview
+	pastePreviewSeq     int
+	inputHistory        []string
+	historyIndex        int
+	historyDraft        []rune
+	historyDraftCursor  int
+	slashSelection      int
+	fileSelection       int
+	fileMentions        []fileMention
+	queuedPrompts       []queuedPrompt
+	pendingScenario     *app.ScenarioEntry
+	activeScenario      string
+	lastScenarioOutcome *app.ScenarioOutcome
+	/* scenarioLastMessages tracks the latest complete text observed in each run;
+	a run can emit several assistant messages before its terminal result. */
+	scenarioLastMessages map[string]string
+	scenarioStreamingRun string
 
 	entries      []entry
 	status       string
@@ -393,6 +434,16 @@ func NewModel(ctx context.Context, runner Runner, cfg Config) Model {
 		modelName = runtimeState.Model
 	}
 	entries, inputHistory, status := initialSessionState(runner)
+	if host, ok := runner.(app.ScenarioApplication); ok {
+		for _, pkg := range host.ScenarioCatalog().Packages {
+			if pkg.Status == "rejected" || pkg.Status == "unavailable" {
+				entries = append(entries, entry{
+					role: "error", title: "Package " + pkg.Status,
+					body: fmt.Sprintf("%s: %s", pkg.Name, pkg.Reason), err: true, time: time.Now(),
+				})
+			}
+		}
+	}
 	themeName := defaultThemeName
 	statuslineItems := append([]string(nil), defaultStatuslineItems...)
 	effortValue := effort.Auto
@@ -482,10 +533,10 @@ func (m Model) Init() tea.Cmd {
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case mcpURLMsg:
-		m.appendCommandEntry("MCP login", "Open this URL to authorize: "+string(msg))
+	if m.applyQueuedEvent(msg) {
 		return m, waitForRunEvent(m.ctx, m.events)
+	}
+	switch msg := msg.(type) {
 	case mcpResultMsg:
 		m.mcpCancel = nil
 		if msg.err != nil {
@@ -513,13 +564,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.terminalFocused = false
 		return m, nil
 
-	case runEventMsg:
-		if !m.acceptsOperation(msg.operationID) {
-			return m, waitForRunEvent(m.ctx, m.events)
-		}
-		m.applyRunEvent(msg)
-		return m, waitForRunEvent(m.ctx, m.events)
-
 	case cancelRestoreFinishedMsg:
 		if m.running {
 			// A newer run started while the restore was in flight; the
@@ -533,7 +577,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		next, queued := m.startQueuedPromptIfReady()
 		return next, queued
 
+	case scenarioFinishedMsg:
+		return m.finishScenario(msg)
+
 	case runFinishedMsg:
+		if m.activeScenario != "" {
+			return m, nil
+		}
 		if !m.acceptsOperation(msg.operationID) {
 			return m, nil
 		}
@@ -558,7 +608,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					// queued prompt starts when the restore message lands,
 					// and the restore aborts if a newer operation began.
 					m.pendingCancelRestore = false
-					return m, tea.Batch(cancelRestoreCmd(m.ctx, m.runner, m.operationGen, m.operationGen.Load()), rearmInteractions)
+					return m, tea.Batch(m.sessionCommand(cancelRestoreCmd(m.ctx, m.runner, m.operationGen, m.operationGen.Load())), rearmInteractions)
 				}
 				next, queued := m.startQueuedPromptIfReady()
 				return next, tea.Batch(queued, rearmInteractions)
@@ -587,36 +637,41 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case askUserMsg:
 		m.askForm = newAskForm(msg.req)
-		return m, nil
+		return m.watchInteraction(msg.req.lifetime, askDoneMsg{lifetime: msg.req.lifetime})
 
 	case askDoneMsg:
+		if m.askForm == nil || m.askForm.req.lifetime != msg.lifetime {
+			return m, nil
+		}
+		if msg.lifetime.ended() {
+			return m.endInteraction(msg.lifetime)
+		}
 		return m.handleAskDone()
 
 	case planReviewMsg:
 		m.planForm = newPlanReviewForm(msg.req)
-		return m, nil
+		return m.watchInteraction(msg.req.lifetime, planReviewDoneMsg{lifetime: msg.req.lifetime})
 
 	case planReviewDoneMsg:
+		if m.planForm == nil || m.planForm.req.lifetime != msg.lifetime {
+			return m, nil
+		}
+		if msg.lifetime.ended() {
+			return m.endInteraction(msg.lifetime)
+		}
 		return m.handlePlanReviewDone()
 
 	case permissionUserMsg:
 		m.approvalForm = newApprovalForm(msg.req)
-		return m, nil
-
-	case permissionReviewMsg:
-		m.status = msg.status
-		return m, waitForRunEvent(m.ctx, m.events)
-
-	case permissionAutoApprovedMsg:
-		m.appendEntry("review", "", msg.action, false)
-		m.status = "Auto-approved"
-		return m, waitForRunEvent(m.ctx, m.events)
-
-	case permissionStateChangedMsg:
-		m.permissionSnapshot = permissionSnapshot(m.runner)
-		return m, waitForRunEvent(m.ctx, m.events)
+		return m.watchInteraction(msg.req.lifetime, approvalDoneMsg{lifetime: msg.req.lifetime})
 
 	case approvalDoneMsg:
+		if m.approvalForm == nil || m.approvalForm.req.lifetime != msg.lifetime {
+			return m, nil
+		}
+		if msg.lifetime.ended() {
+			return m.endInteraction(msg.lifetime)
+		}
 		return m.handleApprovalDone()
 
 	case permissionDoneMsg:
@@ -1608,6 +1663,16 @@ func (m Model) startPendingEsc() (tea.Model, tea.Cmd) {
 }
 
 func (m Model) applyEscKey() (tea.Model, tea.Cmd) {
+	if _, picking := m.scenarioPickerQuery(); picking || m.pendingScenario != nil {
+		m.pendingScenario = nil
+		m.input = nil
+		m.inputCursor = 0
+		m.clearInputPastePreview()
+		m.resetHistoryNavigation()
+		m.resetCompletions()
+		m.status = "Scenario selection cancelled"
+		return m, nil
+	}
 	if m.running && m.cancelRun != nil {
 		m.cancelRun()
 		m.status = "Cancel requested"
@@ -2057,6 +2122,14 @@ func (m *Model) completeSlashCommand() {
 	if !ok {
 		return
 	}
+	if command.Scenario != nil {
+		m.selectScenarioArguments(*command.Scenario)
+		return
+	}
+	if command.Name == "/scenario" && m.scenarioLauncherAvailable() {
+		m.openScenarioPicker()
+		return
+	}
 	m.clearInputPastePreview()
 	completed := command.Name
 	if command.hasArgumentHint() {
@@ -2096,6 +2169,9 @@ func (m *Model) completeFileMention() {
 }
 
 func (m Model) submitInput() (tea.Model, tea.Cmd) {
+	if m.pendingScenario != nil {
+		return m.submitScenario(m.pendingScenario.ID, string(m.input))
+	}
 	text := strings.TrimSpace(string(m.input))
 	if text == "" {
 		return m, nil
@@ -2105,7 +2181,14 @@ func (m Model) submitInput() (tea.Model, tea.Cmd) {
 	}
 	if strings.HasPrefix(text, "/") {
 		if command, ok := m.selectedSlashCommand(); ok {
+			if command.Scenario != nil {
+				m.selectScenarioArguments(*command.Scenario)
+				return m, nil
+			}
 			text = command.Name
+		}
+		if strings.EqualFold(text, "/scenario") && m.scenarioLauncherAvailable() {
+			return m.handleSlashCommand(text)
 		}
 		m.addInputHistory(text)
 		m.input = nil
@@ -2194,7 +2277,7 @@ func (m Model) startPromptInCollaborationMode(text string, mode collaboration.Mo
 
 	runCtx, cancel := context.WithCancel(m.ctx)
 	m.cancelRun = cancel
-	return m, runPromptCmd(runCtx, m.runner, text, mode, operationID, m.events)
+	return m, m.sessionCommand(runPromptCmd(runCtx, m.runner, text, mode, operationID, m.events, m.ctx.Done()))
 }
 
 func (m *Model) beginOperation() uint64 {
@@ -2215,8 +2298,13 @@ func (m Model) hasBlockingInteraction() bool {
 }
 
 func (m *Model) cancelRunInteractions() tea.Cmd {
+	return m.cancelInteractions(nil)
+}
+
+/* cancelInteractions re-arms the matching listener, or all consumed listeners when the run ends. */
+func (m *Model) cancelInteractions(target interactionLifetime) tea.Cmd {
 	var rearm []tea.Cmd
-	if m.askForm != nil {
+	if m.askForm != nil && (target == nil || m.askForm.req.lifetime == target) {
 		select {
 		case m.askForm.req.reply <- answerResult{cancelled: true}:
 		default:
@@ -2226,7 +2314,7 @@ func (m *Model) cancelRunInteractions() tea.Cmd {
 			rearm = append(rearm, listenForAsk(m.ctx, m.asker))
 		}
 	}
-	if m.planForm != nil {
+	if m.planForm != nil && (target == nil || m.planForm.req.lifetime == target) {
 		select {
 		case m.planForm.req.reply <- planReviewResult{cancelled: true}:
 		default:
@@ -2236,7 +2324,7 @@ func (m *Model) cancelRunInteractions() tea.Cmd {
 			rearm = append(rearm, listenForPlanReview(m.ctx, m.planReviewer))
 		}
 	}
-	if m.approvalForm != nil {
+	if m.approvalForm != nil && (target == nil || m.approvalForm.req.lifetime == target) {
 		select {
 		case m.approvalForm.req.reply <- app.PermissionResponse{
 			CorrelationID: m.approvalForm.req.approval.Correlation.ID, Decision: app.PermissionDeny,
@@ -2646,7 +2734,16 @@ func (m Model) selectedFileMention() (fileMention, bool) {
 
 func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 	fields := strings.Fields(text)
+	if len(fields) == 0 {
+		return m, nil
+	}
 	cmd := strings.ToLower(fields[0])
+	if m.activeScenario != "" && !scenarioConcurrentCommand(cmd) {
+		return m.scenarioInputFailure(fmt.Errorf("scenario %s: command %s is unavailable while the scenario is active", m.activeScenario, cmd))
+	}
+	if cmd == "/scenario" && m.scenarioLauncherAvailable() {
+		return m.launchScenario(text)
+	}
 	switch cmd {
 	case "/mcp":
 		return m.handleMCP(text)
@@ -2743,7 +2840,7 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 		m.runStartedAt = m.nowTime()
 		m.spinnerFrame = 0
 		m.status = "Compacting context"
-		return m, compactNowCmd(m.ctx, m.runner, customInstructions)
+		return m, m.sessionCommand(compactNowCmd(m.ctx, m.runner, customInstructions))
 	case "/clear", "/new":
 		if m.running {
 			m.status = "Cannot create a new session while a run is active"
@@ -2753,7 +2850,7 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 		m.runStartedAt = m.nowTime()
 		m.spinnerFrame = 0
 		m.status = "Creating new session"
-		return m, newSessionCmd(m.ctx, m.runner)
+		return m, m.sessionCommand(newSessionCmd(m.ctx, m.runner))
 	case "/autodev":
 		backlogPath := ""
 		if len(fields) > 1 {
@@ -3133,7 +3230,7 @@ func (m Model) executePromptCommand(cmd *slash.Command, args string, displayProm
 	runCtx, cancel := context.WithCancel(m.ctx)
 	m.cancelRun = cancel
 	sessionID := m.runner.State().Session.ID
-	return m, executePromptCommandCmd(runCtx, exec, cmd, args, sessionID, displayPrompt, m.collaborationMode, operationID)
+	return m, m.sessionCommand(executePromptCommandCmd(runCtx, exec, cmd, args, sessionID, displayPrompt, m.collaborationMode, operationID))
 }
 
 // promptCommandReadyMsg is emitted by the executor goroutine once
@@ -3153,27 +3250,19 @@ type promptCommandReadyMsg struct {
 func executePromptCommandCmd(ctx context.Context, exec *slash.Executor, cmd *slash.Command, args, sessionID, displayPrompt string, mode collaboration.Mode, operationID uint64) tea.Cmd {
 	return func() tea.Msg {
 		mode = collaboration.Normalize(mode)
-		if mode == collaboration.ModeFormalPlan {
+		plan, err := exec.Plan(cmd, args, sessionID)
+		if err == nil && mode == collaboration.ModeFormalPlan {
 			switch {
 			case strings.EqualFold(strings.TrimSpace(cmd.Frontmatter.Context), "fork"):
-				return promptCommandReadyMsg{
-					operationID:       operationID,
-					cmdName:           cmd.Name,
-					displayPrompt:     displayPrompt,
-					collaborationMode: mode,
-					err:               fmt.Errorf("fork-mode prompt commands are unavailable in Formal Plan mode; use /plan off before running this command"),
-				}
-			case cmd.RunsShellAroundAgent():
-				return promptCommandReadyMsg{
-					operationID:       operationID,
-					cmdName:           cmd.Name,
-					displayPrompt:     displayPrompt,
-					collaborationMode: mode,
-					err:               fmt.Errorf("prompt commands with embedded shell or shell hooks are unavailable in Formal Plan mode; use /plan off before running this command"),
-				}
+				err = fmt.Errorf("fork-mode prompt commands are unavailable in Formal Plan mode; use /plan off before running this command")
+			case len(plan.Commands) > 0:
+				err = fmt.Errorf("prompt commands with embedded shell or shell hooks are unavailable in Formal Plan mode; use /plan off before running this command")
 			}
 		}
-		res, err := exec.Execute(ctx, cmd, args, sessionID)
+		var res slash.ExecutionResult
+		if err == nil {
+			res, err = exec.ExecutePrepared(ctx, plan)
+		}
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			err = ctxErr
 		}
@@ -3280,10 +3369,10 @@ func (m Model) runInlinePromptCommand(result slash.ExecutionResult, displayPromp
 			m.status = "Effort run unsupported"
 			return m, nil
 		}
-		return m, runApplicationCmd(runCtx, m.runner, app.RunCommand{
+		return m, m.sessionCommand(runApplicationCmd(runCtx, m.runner, app.RunCommand{
 			Prompt: text, DisplayPrompt: displayPrompt, AllowedTools: allowedCopy,
 			Effort: runEffort, CollaborationMode: string(mode),
-		}, result.AfterHook, operationID, m.events)
+		}, result.AfterHook, operationID, m.events, m.ctx.Done()))
 	}
 	m.status = "Running"
 	if runEffort != "" && !m.runner.State().RunCapabilities.EffortOverrides {
@@ -3294,15 +3383,15 @@ func (m Model) runInlinePromptCommand(result slash.ExecutionResult, displayPromp
 		m.status = "Effort run unsupported"
 		return m, nil
 	}
-	return m, runApplicationCmd(runCtx, m.runner, app.RunCommand{
+	return m, m.sessionCommand(runApplicationCmd(runCtx, m.runner, app.RunCommand{
 		Prompt: text, DisplayPrompt: displayPrompt, Effort: runEffort,
 		CollaborationMode: string(mode),
-	}, result.AfterHook, operationID, m.events)
+	}, result.AfterHook, operationID, m.events, m.ctx.Done()))
 }
 
-func runApplicationCmd(ctx context.Context, runner Runner, command app.RunCommand, afterHook func(context.Context), operationID uint64, events chan<- tea.Msg) tea.Cmd {
+func runApplicationCmd(ctx context.Context, runner Runner, command app.RunCommand, afterHook func(context.Context), operationID uint64, events chan<- tea.Msg, uiDone <-chan struct{}) tea.Cmd {
 	return func() tea.Msg {
-		sink := &channelNotificationSink{events: events, operationID: operationID}
+		sink := &channelNotificationSink{events: events, operationID: operationID, uiDone: uiDone}
 		result, err := runner.Run(ctx, command, sink)
 		if afterHook != nil {
 			afterHook(ctx)
@@ -3434,21 +3523,42 @@ func isQueuedModelCommand(text string) bool {
 }
 
 func (m Model) matchingSlashCommands() []slashCommand {
+	if m.pendingScenario != nil {
+		return nil
+	}
+	if prefix, picking := m.scenarioPickerQuery(); picking {
+		return m.scenarioEntryActions(prefix)
+	}
 	text := string(m.input)
 	if !strings.HasPrefix(text, "/") || strings.ContainsAny(text, " \t\n") {
 		return nil
 	}
 	all := append([]slashCommand(nil), slashCommands...)
 	all = append(all, m.fileBasedSlashCommands()...)
+	all = append(all, m.scenarioMenuActions()...)
+	all = uniqueSlashCommands(all)
 
 	if text == "/" {
-		return uniqueSlashCommands(all)
+		return all
 	}
 	query := strings.TrimPrefix(text, "/")
+	// Enter and Tab must agree with dispatch when commands share an alias.
+	owner, _, found := m.lookupPromptCommand(text)
 	var ranked []scoredSlash
 	for i, command := range all {
 		name := strings.TrimPrefix(command.Name, "/")
-		s := slash.Score(query, name, command.Description, nil)
+		if command.Scenario != nil {
+			name = command.Scenario.ID
+		}
+		s := slash.Score(query, name, command.Description, command.Aliases)
+		/* Dispatch owners outrank case-insensitive matches. Built-ins
+		   appear first and win ties against file commands. */
+		builtin := i < len(slashCommands)
+		builtinMatch := builtin && (s == slash.ScoreAlias || s == slash.ScoreExact)
+		fileMatch := !builtin && found && command.Scenario == nil && (name == owner.Name || name == query)
+		if builtinMatch || fileMatch {
+			s = slash.ScoreExact + 1
+		}
 		if s > 0 {
 			ranked = append(ranked, scoredSlash{command, s, i})
 		}
@@ -3463,7 +3573,7 @@ func (m Model) matchingSlashCommands() []slashCommand {
 	for i, r := range ranked {
 		matches[i] = r.cmd
 	}
-	return uniqueSlashCommands(matches)
+	return matches
 }
 
 type scoredSlash struct {
@@ -3857,13 +3967,33 @@ func (m Model) lastEntryContainsError(err error) bool {
 	return last.err && strings.Contains(last.body, err.Error())
 }
 
+/* applyQueuedEvent handles the shared event stream in order. Only Update rearms the listener. */
+func (m *Model) applyQueuedEvent(msg tea.Msg) bool {
+	switch msg := msg.(type) {
+	case runEventMsg:
+		if m.acceptsOperation(msg.operationID) {
+			m.applyRunEvent(msg)
+		}
+	case mcpURLMsg:
+		m.appendCommandEntry("MCP login", "Open this URL to authorize: "+string(msg))
+	case permissionReviewMsg:
+		m.status = msg.status
+	case permissionAutoApprovedMsg:
+		m.appendEntry("review", "", msg.action, false)
+		m.status = "Auto-approved"
+	case permissionStateChangedMsg:
+		m.permissionSnapshot = permissionSnapshot(m.runner)
+	default:
+		return false
+	}
+	return true
+}
+
 func (m *Model) drainRunEvents() {
 	for {
 		select {
 		case msg := <-m.events:
-			if event, ok := msg.(runEventMsg); ok && m.acceptsOperation(event.operationID) {
-				m.applyRunEvent(event)
-			}
+			m.applyQueuedEvent(msg)
 		default:
 			return
 		}
@@ -3875,6 +4005,14 @@ func (m *Model) applyRunEvent(msg runEventMsg) {
 		return
 	}
 	m.status = msg.status
+	if m.activeScenario != "" {
+		if msg.stageEnd {
+			m.sealScenarioStream(msg.runID)
+		}
+		if msg.runID != "" && msg.runID != m.scenarioStreamingRun && (msg.delta || msg.streamFinal || msg.role == "assistant") {
+			m.sealScenarioStream(m.scenarioStreamingRun)
+		}
+	}
 	if msg.err && isRunCancellationText(msg.body) {
 		m.status = "Conversation interrupted"
 		if !entriesContainText(m.entries, "system", interruptedTurnMessage) {
@@ -3883,14 +4021,31 @@ func (m *Model) applyRunEvent(msg runEventMsg) {
 		return
 	}
 	if msg.delta {
-		m.appendAssistantDelta(msg.body)
+		if m.activeScenario != "" {
+			m.scenarioStreamingRun = msg.runID
+			m.appendScenarioDelta(msg.runID, msg.body)
+		} else {
+			m.appendAssistantDelta(msg.body)
+		}
 		return
 	}
 	if msg.streamFinal {
+		if m.activeScenario != "" {
+			m.scenarioLastMessages[msg.runID] = strings.TrimSpace(msg.body)
+			m.scenarioStreamingRun = ""
+			m.replaceScenarioStream(msg.runID, msg.title, msg.body, msg.err)
+			return
+		}
 		m.replaceStreamingAssistant(msg.title, msg.body)
 		return
 	}
 	if msg.role != "" || msg.body != "" {
+		if m.activeScenario != "" && msg.role == "assistant" {
+			m.scenarioLastMessages[msg.runID] = strings.TrimSpace(msg.body)
+			m.scenarioStreamingRun = ""
+			m.replaceScenarioStream(msg.runID, msg.title, msg.body, msg.err)
+			return
+		}
 		m.appendEntry(msg.role, msg.title, msg.body, msg.err)
 	}
 }
@@ -4034,6 +4189,7 @@ func mouseTailCmd(id uint64) tea.Cmd {
 }
 
 type runEventMsg struct {
+	runID       string
 	operationID uint64
 	role        string
 	title       string
@@ -4042,6 +4198,7 @@ type runEventMsg struct {
 	err         bool
 	delta       bool
 	streamFinal bool
+	stageEnd    bool
 }
 
 type runFinishedMsg struct {
@@ -4066,10 +4223,10 @@ type shellCommandFinishedMsg struct {
 	result      shellcmd.Result
 }
 
-func runPromptCmd(ctx context.Context, runner Runner, prompt string, mode collaboration.Mode, operationID uint64, events chan<- tea.Msg) tea.Cmd {
+func runPromptCmd(ctx context.Context, runner Runner, prompt string, mode collaboration.Mode, operationID uint64, events chan<- tea.Msg, uiDone <-chan struct{}) tea.Cmd {
 	return runApplicationCmd(ctx, runner, app.RunCommand{
 		Prompt: prompt, CollaborationMode: string(mode),
-	}, nil, operationID, events)
+	}, nil, operationID, events, uiDone)
 }
 
 func runShellCommandCmd(ctx context.Context, workDir string, command string, operationID uint64) tea.Cmd {

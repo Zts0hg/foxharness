@@ -112,11 +112,24 @@ func truncateUTF8Tail(text string, limit int) string {
 
 func classifyMessages(messages []schema.Message, trustDirectUsers bool, untrustedOverride string) (trusted, untrusted []string) {
 	pendingCalls := make(map[string]string)
+	unidentifiedResults := 0
 	for _, message := range messages {
+		/* The engine records one RoleUser result per call, even when a provider
+		 * omitted the call ID. Consume empty results before skipping their text. */
+		if message.Role == schema.RoleAssistant {
+			unidentifiedResults = 0
+		}
 		for _, call := range message.ToolCalls {
 			if call.ID != "" {
 				pendingCalls[call.ID] = call.Name
+			} else {
+				unidentifiedResults++
 			}
+		}
+		toolResult := message.ToolCallID != ""
+		if message.Role == schema.RoleUser && !toolResult && unidentifiedResults > 0 {
+			unidentifiedResults--
+			toolResult = true
 		}
 		callName, matchedCall := "", false
 		if message.ToolCallID != "" {
@@ -129,17 +142,19 @@ func classifyMessages(messages []schema.Message, trustDirectUsers bool, untruste
 			continue
 		}
 		switch {
+		case message.Untrusted:
+			untrusted = append(untrusted, "[untrusted generated input]\n"+message.Content+"\n")
 		case message.Role == schema.RoleUser && message.ToolCallID != "" && matchedCall && isAskUserQuestion(callName):
 			trusted = append(trusted, "[trusted user answer]\n"+message.Content+"\n")
-		case message.Role == schema.RoleUser && message.ToolCallID == "" && isGeneratedContext(message.Content):
+		case message.Role == schema.RoleUser && !toolResult && isGeneratedContext(message.Content):
 			untrusted = append(untrusted, "[untrusted generated context]\n"+message.Content+"\n")
-		case trustDirectUsers && message.Role == schema.RoleUser && message.ToolCallID == "":
+		case trustDirectUsers && message.Role == schema.RoleUser && !toolResult:
 			trusted = append(trusted, "[trusted user]\n"+message.Content+"\n")
 		default:
 			label := untrustedOverride
 			if label == "" {
 				switch {
-				case message.ToolCallID != "":
+				case toolResult:
 					label = "[untrusted tool result]"
 				case message.Role == schema.RoleAssistant:
 					label = "[untrusted assistant]"

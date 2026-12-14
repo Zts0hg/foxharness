@@ -4,10 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"os/exec"
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/Zts0hg/foxharness/internal/processtree"
 )
 
 // DefaultShellTimeout is the default upper bound on shell embedding
@@ -73,19 +77,15 @@ func ExecuteEmbeddedShell(parent context.Context, content, workDir string, timeo
 func runShellOnce(parent context.Context, command, workDir string, timeout time.Duration) (string, error) {
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sh", "-c", command)
-	configureEmbeddedShellCommand(cmd)
-	if workDir != "" {
-		cmd.Dir = workDir
-	}
 	output := &boundedShellOutput{}
-	cmd.Stdout = output
-	err := cmd.Run()
+	err, cleanupErr := runEmbeddedShell(ctx, command, workDir, output)
 	switch {
 	case errors.Is(parent.Err(), context.Canceled):
-		return "", fmt.Errorf("canceled")
+		return "", errors.Join(errors.New("canceled"), cleanupErr)
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return "", fmt.Errorf("timeout after %s", timeout)
+		return "", errors.Join(fmt.Errorf("timeout after %s", timeout), cleanupErr)
+	case cleanupErr != nil:
+		return "", errors.Join(err, cleanupErr)
 	}
 	if output.overflow {
 		return "", fmt.Errorf("stdout exceeded %d bytes", maxEmbeddedShellOutputBytes)
@@ -98,6 +98,60 @@ func runShellOnce(parent context.Context, command, workDir string, timeout time.
 		return "", err
 	}
 	return string(output.data), nil
+}
+
+/*
+runEmbeddedShell keeps cancellation active until both the shell and its
+stdout complete. A background job can inherit the pipe after sh exits,
+when exec.CommandContext has already stopped watching the context.
+*/
+func runEmbeddedShell(ctx context.Context, command, workDir string, output io.Writer) (runErr, cleanupErr error) {
+	if err := ctx.Err(); err != nil {
+		return err, nil
+	}
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		return err, nil
+	}
+	defer reader.Close()
+	cmd := exec.CommandContext(ctx, "sh", "-c", command)
+	/* Keep the startup context check, then supervise the whole tree. */
+	cmd.Cancel = nil
+	cmd.Dir = workDir
+	cmd.Stdout = writer
+	tree, err := processtree.Start(cmd)
+	_ = writer.Close()
+	if err != nil {
+		return err, nil
+	}
+
+	const cleanupTimeout = time.Second
+	done := make(chan error, 2)
+	go func() { done <- cmd.Wait() }()
+	go func() {
+		_, err := io.Copy(output, reader)
+		done <- err
+	}()
+	cancelled := ctx.Done()
+	var cleanupDeadline <-chan time.Time
+	for pending := 2; pending > 0; {
+		select {
+		case err := <-done:
+			runErr = errors.Join(runErr, err)
+			pending--
+		case <-cancelled:
+			cancelled = nil
+			_ = reader.Close()
+			cleanupErr = tree.Close(cleanupTimeout)
+			cleanupDeadline = time.After(cleanupTimeout)
+		case <-cleanupDeadline:
+			return ctx.Err(), errors.Join(cleanupErr, errors.New("shell or stdout did not finish during cleanup"))
+		}
+	}
+	if cleanupDeadline == nil {
+		cleanupErr = tree.Release(cleanupTimeout)
+	}
+	return runErr, cleanupErr
 }
 
 type boundedShellOutput struct {

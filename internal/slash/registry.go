@@ -33,6 +33,7 @@ type Registry struct {
 	builtinOnRefresh []*Command
 	onActivate       func(*Command)
 	skipDiscovery    bool
+	fixedSkills      *Registry
 }
 
 // NewRegistry creates an empty Registry bound to workDir. The user home for
@@ -134,11 +135,12 @@ func (r *Registry) activateLocked(cmd *Command) bool {
 func (r *Registry) Lookup(name string) (*Command, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	if cmd, ok := r.commands[name]; ok {
+	commands := r.effectiveCommandsLocked()
+	if cmd, ok := commands[name]; ok {
 		return cmd, true
 	}
 	var best *Command
-	for _, cmd := range r.commands {
+	for _, cmd := range commands {
 		if !cmd.MatchesAlias(name) {
 			continue
 		}
@@ -156,8 +158,9 @@ func (r *Registry) All() []*Command {
 		return cached
 	}
 	r.mu.RLock()
-	cmds := make([]*Command, 0, len(r.commands))
-	for _, cmd := range r.commands {
+	commands := r.effectiveCommandsLocked()
+	cmds := make([]*Command, 0, len(commands))
+	for _, cmd := range commands {
 		cmds = append(cmds, cmd)
 	}
 	r.mu.RUnlock()
@@ -290,16 +293,15 @@ func (r *Registry) snapshotBuiltinLocked() []*Command {
 	return out
 }
 
-// CheckConditional invokes the conditional skill matcher with filePath and
-// activates any newly-matched skills, returning their names.
-func (r *Registry) CheckConditional(filePath string) []string {
+/* checkConditionalLocal activates this layer without publishing unresolved selection. */
+func (r *Registry) checkConditionalLocal(filePath string) []*Command {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	names := r.conditional.CheckAndActivate(filePath, r.workDir)
 	if len(names) == 0 {
 		return nil
 	}
-	activated := make([]string, 0, len(names))
+	activated := make([]*Command, 0, len(names))
 	for _, name := range names {
 		cmd := r.conditional.Take(name)
 		if cmd == nil {
@@ -308,10 +310,7 @@ func (r *Registry) CheckConditional(filePath string) []string {
 		if !r.activateLocked(cmd) {
 			continue
 		}
-		activated = append(activated, cmd.Name)
-		if r.onActivate != nil {
-			r.onActivate(cmd)
-		}
+		activated = append(activated, cmd)
 	}
 	r.cache.Invalidate()
 	return activated
@@ -322,5 +321,5 @@ func (r *Registry) CheckConditional(filePath string) []string {
 func (r *Registry) HasConditional() bool {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	return r.conditional.Len() > 0
+	return r.conditional.Len() > 0 || r.fixedSkills != nil && r.fixedSkills.HasConditional()
 }

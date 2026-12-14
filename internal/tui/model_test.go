@@ -2336,9 +2336,18 @@ func TestModelSlashSuggestionsAndTabCompletion(t *testing.T) {
 	m, _ = update(t, m, keyRunes("/"))
 	view := m.View()
 	plainView := stripANSI(view)
-	for _, want := range []string{"❯", "/status", "/session", "/clear", "/new", "/model", "/theme", "/statusline", "/cancel", "/sidebar", "/help", "/exit"} {
+	for _, want := range []string{"❯", "/status"} {
 		if !strings.Contains(plainView, want) {
 			t.Fatalf("view missing slash dropdown item %q:\n%s", want, view)
+		}
+	}
+	var commandNames []string
+	for _, command := range m.matchingSlashCommands() {
+		commandNames = append(commandNames, command.Name)
+	}
+	for _, want := range []string{"/status", "/session", "/clear", "/new", "/model", "/theme", "/statusline", "/cancel", "/sidebar", "/help", "/exit"} {
+		if !containsString(commandNames, want) {
+			t.Fatalf("slash catalog missing %q: %v", want, commandNames)
 		}
 	}
 	if strings.Contains(plainView, "Tab complete  /") {
@@ -5607,8 +5616,8 @@ func assertSlashDropdownLineCount(t *testing.T, rendered string) {
 	t.Helper()
 	plain := stripANSI(rendered)
 	lines := nonEmptyLines(plain)
-	if len(lines) != len(slashCommands) {
-		t.Fatalf("slash dropdown wrapped selected row: got %d lines, want %d\n%s", len(lines), len(slashCommands), rendered)
+	if len(lines) != 9 {
+		t.Fatalf("slash dropdown wrapped selected row: got %d lines, want 8 commands and one navigation row\n%s", len(lines), rendered)
 	}
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(line)

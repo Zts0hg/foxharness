@@ -67,6 +67,8 @@ type Coordinator struct {
 	reviewer  Reviewer
 	sink      EventSink
 	evidence  EvidenceProvider
+	/* frozenMode fixes only invocation policy; explicit session grants remain shared and revocable. */
+	frozenMode *Snapshot
 }
 
 // Config creates a coordinator for one interactive runtime.
@@ -106,27 +108,57 @@ func (c *Coordinator) WithSource(source Source) *Coordinator {
 		source = c.source
 	}
 	return &Coordinator{
-		state:     c.state,
-		workspace: c.workspace,
-		cwd:       c.cwd,
-		source:    source,
-		approver:  c.approver,
-		reviewer:  c.reviewer,
-		sink:      c.sink,
-		evidence:  c.evidence,
+		state:      c.state,
+		workspace:  c.workspace,
+		cwd:        c.cwd,
+		source:     source,
+		approver:   c.approver,
+		reviewer:   c.reviewer,
+		sink:       c.sink,
+		evidence:   c.evidence,
+		frozenMode: c.frozenMode,
 	}
+}
+
+/*
+FreezeMode binds one invocation's selected permission mode and optional model
+reviewer while retaining the session's shared, explicitly revocable grants.
+Future mode changes do not broaden or narrow this invocation. A nil reviewer
+keeps the existing reviewer. The returned coordinator can be source-scoped.
+*/
+func (c *Coordinator) FreezeMode(reviewer Reviewer) *Coordinator {
+	view := c.WithSource("")
+	if view == nil {
+		return nil
+	}
+	snapshot := c.state.Snapshot()
+	if c.frozenMode != nil {
+		snapshot = *c.frozenMode
+	}
+	view.frozenMode = &snapshot
+	if reviewer != nil {
+		view.reviewer = reviewer
+	}
+	return view
 }
 
 // Authorize returns nil when a tool call may execute.
 func (c *Coordinator) Authorize(ctx context.Context, call schema.ToolCall, assessments ...toolpolicy.Assessment) error {
-	return c.authorize(ctx, call, c.evidence, assessments...)
+	return c.AuthorizeWithEvidence(ctx, call, c.evidence, assessments...)
 }
 
-func (c *Coordinator) authorize(ctx context.Context, call schema.ToolCall, evidenceProvider EvidenceProvider, assessments ...toolpolicy.Assessment) error {
+/* AuthorizeWithEvidence scopes live reviewer evidence to one call without mutating the shared coordinator. */
+func (c *Coordinator) AuthorizeWithEvidence(ctx context.Context, call schema.ToolCall, evidenceProvider EvidenceProvider, assessments ...toolpolicy.Assessment) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	snap := c.state.Snapshot()
+	if c.frozenMode != nil {
+		snap = *c.frozenMode
+	}
 	decision := Classify(c.workspace, c.cwd, c.source, call, assessments...)
 	request := decision.Request
 	if snap.EffectiveMode == ModeFullAccess || decision.AllowFastPath {
@@ -144,6 +176,9 @@ func (c *Coordinator) authorize(ctx context.Context, call schema.ToolCall, evide
 			evidence = evidenceProvider(request)
 		}
 		result, err := c.reviewer.Review(ctx, request, evidence)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
 		if err == nil && result.Decision == ReviewApprove {
 			if c.sink != nil {
 				c.sink.OnAutoApproved(request, result)
@@ -159,6 +194,9 @@ func (c *Coordinator) authorize(ctx context.Context, call schema.ToolCall, evide
 }
 
 func (c *Coordinator) askUser(ctx context.Context, request Request, review ReviewResult, reviewErr error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if c.approver == nil {
 		return fmt.Errorf("permission approval required for %s but no approver is attached", request.Action)
 	}
@@ -170,6 +208,9 @@ func (c *Coordinator) askUser(ctx context.Context, request Request, review Revie
 		approval.ReviewerFailure = reviewErr.Error()
 	}
 	decision, err := c.approver.Approve(ctx, approval)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
 	if err != nil {
 		return err
 	}
@@ -244,8 +285,11 @@ func (r *Registry) Execute(ctx context.Context, call schema.ToolCall) schema.Too
 		evidence.Correlation.ToolCallID = call.ID
 		return evidence
 	}
-	if err := r.coordinator.authorize(ctx, call, evidenceProvider, assessment); err != nil {
+	if err := r.coordinator.AuthorizeWithEvidence(ctx, call, evidenceProvider, assessment); err != nil {
 		return schema.ToolResult{ToolCallID: call.ID, Output: "Tool execution denied by permission policy: " + err.Error(), IsError: true}
+	}
+	if err := ctx.Err(); err != nil {
+		return schema.ToolResult{ToolCallID: call.ID, Output: err.Error(), IsError: true}
 	}
 	return r.base.Execute(ctx, call)
 }

@@ -11,6 +11,11 @@ import (
 // execution context reaches a tool implementation.
 type InvocationContext = toolprotocol.Invocation
 
+// WithoutInvocationContext masks the previous tool identity and capability snapshot for a new public operation.
+func WithoutInvocationContext(ctx context.Context) context.Context {
+	return toolprotocol.WithoutToolState(ctx)
+}
+
 // WithRunContext returns a child context carrying the current runtime run.
 func WithRunContext(ctx context.Context, sessionID, runID string) context.Context {
 	return toolprotocol.WithRun(ctx, sessionID, runID)

@@ -137,22 +137,30 @@ type ExecutionResult struct {
 // ExecutionPlan is a side-effect-free description shared by permission
 // assessment and execution.
 type ExecutionPlan struct {
-	Template     string
-	Commands     []string
-	Fork         bool
-	AllowedTools []string
-	Effort       string
-	Hooks        *FrontmatterHooks
-	variables    map[string]string
+	Template      string
+	Commands      []string
+	Fork          bool
+	AllowedTools  []string
+	Effort        string
+	Hooks         *FrontmatterHooks
+	variables     map[string]string
+	agentType     string
+	preserveEmpty bool
 }
 
-// Plan applies pure substitutions and records every shell command that the
-// execution pipeline may run.
+/*
+Plan parses raw arguments for all slash commands. Fixed package skills retain
+explicit empty tool restrictions even when invoked through a raw command.
+*/
 func (e *Executor) Plan(cmd *Command, rawArgs, sessionID string) (ExecutionPlan, error) {
+	return e.planArguments(cmd, ParseArguments(rawArgs), sessionID, cmd != nil && cmd.fixedSkill)
+}
+
+/* planArguments shares preparation while retaining the legacy empty-list convention. */
+func (e *Executor) planArguments(cmd *Command, args []string, sessionID string, preserveEmpty bool) (ExecutionPlan, error) {
 	if cmd == nil {
 		return ExecutionPlan{}, errors.New("slash: nil command")
 	}
-	args := ParseArguments(rawArgs)
 	argNames := SplitArgumentNames(cmd.Frontmatter.Arguments)
 	template := SubstituteArguments(cmd.Content, args, argNames)
 	commands := EmbeddedShellCommands(template)
@@ -168,12 +176,14 @@ func (e *Executor) Plan(cmd *Command, rawArgs, sessionID string) (ExecutionPlan,
 		}
 	}
 	return ExecutionPlan{
-		Template:     template,
-		Commands:     commands,
-		Fork:         isForkMode(cmd),
-		AllowedTools: cloneAllowedTools(cmd.Frontmatter.AllowedTools),
-		Effort:       cmd.Frontmatter.Effort,
-		Hooks:        hooks,
+		Template:      template,
+		Commands:      commands,
+		Fork:          isForkMode(cmd),
+		AllowedTools:  copyPlanTools(cmd.Frontmatter.AllowedTools, preserveEmpty),
+		Effort:        cmd.Frontmatter.Effort,
+		Hooks:         hooks,
+		agentType:     cmd.Frontmatter.Agent,
+		preserveEmpty: preserveEmpty,
 		variables: map[string]string{
 			VarSkillDir:        cmd.SkillDir,
 			VarSessionID:       sessionID,
@@ -200,6 +210,12 @@ func (e *Executor) Execute(ctx context.Context, cmd *Command, rawArgs, sessionID
 	if err != nil {
 		return ExecutionResult{}, err
 	}
+	return e.ExecutePrepared(ctx, plan)
+}
+
+/* ExecutePrepared executes the assessed plan without reparsing arguments or command metadata. */
+func (e *Executor) ExecutePrepared(ctx context.Context, plan ExecutionPlan) (ExecutionResult, error) {
+	plan = cloneExecutionPlan(plan)
 
 	shellWorkDir := e.workDir
 	processed, err := ExecuteEmbeddedShell(ctx, plan.Template, shellWorkDir, e.shellTimeout)
@@ -215,7 +231,10 @@ func (e *Executor) Execute(ctx context.Context, cmd *Command, rawArgs, sessionID
 			return ExecutionResult{}, errors.New("fork mode unavailable: no runner configured")
 		}
 		allowedCopy := forkAllowedTools(ctx, plan.AllowedTools)
-		out, forkErr := e.forkRunner.Run(ctx, processed, cmd.Frontmatter.Agent, allowedCopy)
+		if plan.preserveEmpty && !toolprotocol.HasCapabilities(ctx) {
+			allowedCopy = copyPlanTools(plan.AllowedTools, true)
+		}
+		out, forkErr := e.forkRunner.Run(ctx, processed, plan.agentType, allowedCopy)
 		// Fork mode completes synchronously inside Execute, so the
 		// after-hook runs here — regardless of forkErr — to mirror
 		// "after the command's execution completes".
@@ -235,13 +254,17 @@ func (e *Executor) Execute(ctx context.Context, cmd *Command, rawArgs, sessionID
 	timeout := e.hookTimeout
 	var afterHook func(context.Context)
 	if hooks != nil && hooks.After != "" {
+		observer := hookObserver(ctx)
 		afterHook = func(finishCtx context.Context) {
+			if observer != nil {
+				finishCtx = WithHookObserver(finishCtx, observer)
+			}
 			_ = ExecuteAfterHook(finishCtx, hooks, shellWorkDir, timeout)
 		}
 	}
 	return ExecutionResult{
 		Content:      processed,
-		AllowedTools: cloneAllowedTools(plan.AllowedTools),
+		AllowedTools: copyPlanTools(plan.AllowedTools, plan.preserveEmpty),
 		Effort:       plan.Effort,
 		AfterHook:    afterHook,
 	}, nil

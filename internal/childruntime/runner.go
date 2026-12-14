@@ -6,6 +6,7 @@ import (
 	"errors"
 	"github.com/Zts0hg/foxharness/internal/mcpintegration"
 	"github.com/Zts0hg/foxharness/internal/media"
+	"github.com/Zts0hg/foxharness/internal/packageloader"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -62,8 +63,9 @@ const (
 
 /* Runner adapts subagent's consumer-owned protocol to runtime.ChildRunner. */
 type Runner struct {
-	config   Config
-	journals childJournalSet
+	config      Config
+	journals    childJournalSet
+	wrapCleanup func(foxruntime.ChildCleanup) foxruntime.ChildCleanup
 }
 
 /* childJournalSet keeps one journal per child run so concurrent children never
@@ -164,7 +166,11 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 	if err != nil {
 		return rejectedResult(request, invocationID), err
 	}
-	parentTools, err := r.parentTools()
+	parentProfile, err := foxruntime.ResolveProfile(foxruntime.ProfileName(r.config.ParentProfile))
+	if err != nil {
+		return nil, err
+	}
+	parentTools, err := r.parentTools(parentProfile)
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +220,9 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 				return nil, err
 			}
 			return journal.WrapTools(toolruntime.New(
-				registryexec.Capabilities(registry, assembly.AllowedTools, nil), toolresult.OSFileSystem{},
+				registryexec.CapabilitiesWithContext(registry, assembly.AllowedTools, func(ctx context.Context) context.Context {
+					return tools.WithRunContext(ctx, string(assembly.Session.ID), string(assembly.Run.RunID))
+				}, nil), toolresult.OSFileSystem{},
 				filepath.Join(assembly.Session.RootDir, "tool-results"),
 			).WithImageStore(media.NewStore(assembly.Session.RootDir))), nil
 		},
@@ -230,8 +238,12 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 			workingMemory := memory.NewSessionStore(r.config.WorkDir, assembly.Session.RootDir).WorkingMemoryPath()
 			collector := foxruntime.NewPromptCollector(r.config.WorkDir).
 				WithReadOnlyMemory(workingMemory).
-				WithAutoMemory(automemory.NewStore(r.config.HomeDir, r.config.WorkDir), automemory.ReadOnlyMemoryGuidance).
 				WithToolCapabilities(assembly.AllowedTools)
+			/* A child may read persistent memory only when its parent supplies it. */
+			switch parentProfile.Snapshot().MemoryPolicy {
+			case "session_automemory_async", "session_automemory_drained":
+				collector = collector.WithAutoMemory(automemory.NewStore(r.config.HomeDir, r.config.WorkDir), automemory.ReadOnlyMemoryGuidance)
+			}
 			return collector, runtimecompaction.New(compactor), nil
 		},
 	}
@@ -254,12 +266,18 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 		value := r.config.MaxTurns
 		maxTurns = &value
 	}
+	observation := observationFromContext(ctx)
+	var cleanup foxruntime.ChildCleanup = supervisor
+	if r.wrapCleanup != nil {
+		cleanup = r.wrapCleanup(cleanup)
+	}
 	result, runErr := child.Run(ctx, foxruntime.ChildRunRequest{
 		InvocationID: invocationID, DelegationID: delegationID, Agent: string(agent.ID),
 		AgentInstructions: agent.Instructions, AgentAllowedTools: agent.AllowedTools,
 		Task: request.Task, ReadOnly: request.ReadOnly, AllowedTools: request.AllowedTools,
-		Depth: request.Depth, MaxTurns: maxTurns, Cleanup: supervisor,
+		Depth: request.Depth, MaxTurns: maxTurns, Cleanup: cleanup, Observer: observation.Observer,
 	})
+	observation.complete(result, runErr)
 	r.journals.remove(session.RunID(result.RunID))
 	return adaptResult(result), runErr
 }
@@ -282,13 +300,9 @@ func isNilProvider(value provider.LLMProvider) bool {
 	}
 }
 
-func (r *Runner) parentTools() ([]string, error) {
+func (r *Runner) parentTools(profile foxruntime.Profile) ([]string, error) {
 	if r.config.ParentTools != nil {
 		return cloneToolNames(r.config.ParentTools), nil
-	}
-	profile, err := foxruntime.ResolveProfile(foxruntime.ProfileName(r.config.ParentProfile))
-	if err != nil {
-		return nil, err
 	}
 	if r.config.Services != nil {
 		profile = profile.WithExternalCapabilities(r.config.Services.Capabilities())
@@ -320,6 +334,9 @@ func (r *Runner) buildRegistry(store *session.FileStore, assembly foxruntime.Run
 		registry.Register(tools.NewEditFileTool(r.config.WorkDir))
 	}
 	if err := mcpintegration.Mount(registry, assembly.Services); err != nil {
+		return nil, err
+	}
+	if err := packageloader.MountForRun(registry, assembly.Services, string(assembly.Session.ID), string(assembly.Run.RunID)); err != nil {
 		return nil, err
 	}
 	registry = tools.NewFilteredRegistry(registry, assembly.AllowedTools)

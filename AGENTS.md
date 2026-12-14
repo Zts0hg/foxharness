@@ -47,7 +47,7 @@ Before making workflow decisions, read `.codexspec/memory/constitution.md`.
 
 Read the full record — each carries a `status` of `candidate` or `vetted`; weight `candidate` items with appropriate caution. A directory may be empty until `/codexspec:distill` has captured knowledge.
 
-**Capture knowledge as you go.** When this session produces reusable cross-feature knowledge — even in plain chat or a non-SDD fix — run `/codexspec:distill` near that moment rather than only at wrap-up. It is non-blocking and early-exits when there is nothing new.
+**Capture knowledge as you go.** When this session produces reusable cross-feature knowledge — even in plain chat or a non-SDD fix — run `/codexspec:distill` near that moment rather than only at wrap-up. Pass CODEXSPEC_DISTILL_ORIGIN: automatic and CODEXSPEC_DISTILL_WORKSPACE: <selected absolute workspace> as invocation context. Each actual automatic capture delta gets a separate local commit under distill's bounded recovery rules; manual distill leaves submission to the user. It is non-blocking and early-exits when there is nothing new.
 <!-- CODEXSPEC PROFILE END -->
 
 <!-- CODEXSPEC COMMITS START -->
@@ -105,7 +105,7 @@ requirements or broaden the selected target, permissions, or staged-only inputs.
 
 Read to the depth needed for the scenario:
 
-- Requirements discussion (including specify, quick, blueprint): reconstruct the
+- Requirements discussion (including specify and blueprint): reconstruct the
   requirements timeline; read design rationale when needed to explain a trade-off.
   Prepare known background, applicable requirements, and differences to confirm.
 - Design and planning: use confirmed requirements plus relevant historical designs,

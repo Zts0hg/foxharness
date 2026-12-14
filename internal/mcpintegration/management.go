@@ -50,7 +50,16 @@ func (m *Manager) ExecuteMCP(ctx context.Context, c app.MCPCommand, prompt app.M
 		var h *Host
 		if m.current != nil {
 			if s := m.current(); s != nil {
-				h, _ = s.Services().(*Host)
+				services := s.Services()
+				if provider, ok := services.(interface {
+					MCPServices() (foxruntime.SessionServices, error)
+				}); ok {
+					services, err = provider.MCPServices()
+					if err != nil {
+						return result, err
+					}
+				}
+				h, _ = services.(*Host)
 			}
 		}
 		if h == nil {

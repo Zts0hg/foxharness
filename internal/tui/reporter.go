@@ -12,10 +12,14 @@ import (
 )
 
 type channelNotificationSink struct {
-	events      chan<- tea.Msg
+	events chan<- tea.Msg
+	/* Terminal facts may outlive a cancelled run, but never wait for a stopped UI. */
+	uiDone      <-chan struct{}
 	operationID uint64
 	mu          sync.Mutex
 	streaming   bool
+	/* retainRunID enables stage correlation only for the additive scenario presenter. */
+	retainRunID bool
 }
 
 func (s *channelNotificationSink) OnRunStart(ctx context.Context, sessionID string, runID string) {
@@ -59,6 +63,9 @@ func (s *channelNotificationSink) OnRunError(ctx context.Context, sessionID stri
 
 func (s *channelNotificationSink) Notify(ctx context.Context, notification app.Notification) {
 	event := runEventMsg{operationID: s.operationID}
+	if s.retainRunID {
+		event.runID = notification.RunID
+	}
 	switch notification.Kind {
 	case app.NotificationRunStarted:
 		event.status = fmt.Sprintf("Run started: %s", notification.RunID)
@@ -136,6 +143,7 @@ func (s *channelNotificationSink) send(ctx context.Context, msg tea.Msg) {
 	select {
 	case s.events <- msg:
 	case <-ctx.Done():
+	case <-s.uiDone:
 	}
 }
 

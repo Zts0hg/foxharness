@@ -174,18 +174,21 @@ gofmt -l .
 
 ## CodexSpec Workflow
 
-The following slash commands are available in this project:
+Claude Code uses the slash commands below. Codex uses the corresponding
+`$codexspec:<name>` skills.
 
 ### Core Workflow Commands
 
 | Command | Description |
 |---------|-------------|
 | `/codexspec:constitution` | Create or update project governing principles |
-| `/codexspec:specify` | Define what you want to build (requirements and user stories) |
-| `/codexspec:generate-spec` | Generate detailed specification from high-level requirements |
-| `/codexspec:spec-to-plan` | Convert specification to technical implementation plan |
+| `/codexspec:specify` | Discuss and record confirmed requirements in requirements.md |
+| `/codexspec:generate-spec` | Generate spec.md from confirmed requirements |
+| `/codexspec:spec-to-design` | Develop the technical design in design.md |
+| `/codexspec:design-to-plan` | Convert the design into an implementation plan |
 | `/codexspec:plan-to-tasks` | Break down plan into actionable tasks |
 | `/codexspec:review-spec` | Review specification for completeness and quality |
+| `/codexspec:review-design` | Review technical design and requirement conformance |
 | `/codexspec:review-plan` | Review technical plan for feasibility |
 | `/codexspec:review-tasks` | Review task breakdown for completeness |
 | `/codexspec:implement-tasks` | Execute tasks according to the breakdown |
@@ -217,23 +220,21 @@ The following slash commands are available in this project:
 | Command | Description |
 |---------|-------------|
 | `/codexspec:config` | Manage project configuration (`.codexspec/config.yml`) interactively |
-| `/codexspec:quick` | One-stop shortcut: auto-run spec → plan → tasks → implementation for small requirements |
 
 ### Recommended Workflow
 
 1. **Establish Principles**: Run `/codexspec:constitution` to define project guidelines
-2. **Create Specification**: Run `/codexspec:specify` with your feature requirements
-3. **Clarify Spec**: Run `/codexspec:clarify` to resolve ambiguities
-4. **Review Spec**: Run `/codexspec:review-spec` to validate the specification
-5. **Create Plan**: Run `/codexspec:spec-to-plan` with your tech stack choices
-6. **Review Plan**: Run `/codexspec:review-plan` to validate the plan
-7. **Generate Tasks**: Run `/codexspec:plan-to-tasks` to create task breakdown
-8. **Analyze**: Run `/codexspec:analyze` for cross-artifact consistency
-9. **Review Tasks**: Run `/codexspec:review-tasks` to validate tasks
-10. **Implement**: Run `/codexspec:implement-tasks` to execute the implementation
+2. **Confirm Requirements**: Run `/codexspec:specify` to discuss and confirm the feature
+3. **Generate Specification**: Run `/codexspec:generate-spec` from the confirmed requirements
+4. **Design**: Run `/codexspec:spec-to-design` to establish the technical design
+5. **Plan**: Run `/codexspec:design-to-plan` to order implementation and verification
+6. **Generate Tasks**: Run `/codexspec:plan-to-tasks` to create the task breakdown
+7. **Implement**: Run `/codexspec:implement-tasks` to execute and verify the tasks
 
-> **Shortcut**: For small, self-contained requirements, run `/codexspec:quick` to
-> auto-run spec → plan → tasks → implementation in one shot.
+Generation commands own their required review loops. Use the review commands,
+`/codexspec:clarify`, and `/codexspec:analyze` for additional targeted checks when needed.
+With `workflow.auto_next: true`, the owning commands advance after their required
+confirmations and review gates. Otherwise, invoke the next stage explicitly.
 
 ## Important Notes
 
@@ -273,7 +274,7 @@ The following slash commands are available in this project:
 
 Read the full record — each carries a `status` of `candidate` or `vetted`; weight `candidate` items with appropriate caution. A directory may be empty until `/codexspec:distill` has captured knowledge.
 
-**Capture knowledge as you go.** When this session produces reusable cross-feature knowledge — even in plain chat or a non-SDD fix — run `/codexspec:distill` near that moment rather than only at wrap-up. It is non-blocking and early-exits when there is nothing new.
+**Capture knowledge as you go.** When this session produces reusable cross-feature knowledge — even in plain chat or a non-SDD fix — run `/codexspec:distill` near that moment rather than only at wrap-up. Pass CODEXSPEC_DISTILL_ORIGIN: automatic and CODEXSPEC_DISTILL_WORKSPACE: <selected absolute workspace> as invocation context. Each actual automatic capture delta gets a separate local commit under distill's bounded recovery rules; manual distill leaves submission to the user. It is non-blocking and early-exits when there is nothing new.
 <!-- CODEXSPEC PROFILE END -->
 
 <!-- CODEXSPEC COMMITS START -->
@@ -331,7 +332,7 @@ requirements or broaden the selected target, permissions, or staged-only inputs.
 
 Read to the depth needed for the scenario:
 
-- Requirements discussion (including specify, quick, blueprint): reconstruct the
+- Requirements discussion (including specify and blueprint): reconstruct the
   requirements timeline; read design rationale when needed to explain a trade-off.
   Prepare known background, applicable requirements, and differences to confirm.
 - Design and planning: use confirmed requirements plus relevant historical designs,

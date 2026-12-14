@@ -12,6 +12,7 @@ import (
 
 const (
 	maxQueuedNoticeItems         = 3
+	maxSlashSuggestions          = 8
 	minTranscriptHeight          = 6
 	maxCollapsedToolOutputLines  = 5
 	maxToolCallContinuationLines = 2
@@ -1372,12 +1373,33 @@ func (m Model) renderInput(width int) string {
 		}
 	} else {
 		if label := m.inputPastePreviewLabel(); label != "" && len(m.input) > 0 {
-			return inputStyle.Width(width - inputStyle.GetHorizontalFrameSize()).Render(prompt + lipgloss.NewStyle().Foreground(cTextPri).Render(label) + cursor)
+			return m.renderInputBox(width, prompt+lipgloss.NewStyle().Foreground(cTextPri).Render(label)+cursor)
 		}
 		view.clampInputCursor()
-		return inputStyle.Width(width - inputStyle.GetHorizontalFrameSize()).Render(view.renderInputRows(prompt, cursor))
+		return m.renderInputBox(width, view.renderInputRows(prompt, cursor))
 	}
-	return inputStyle.Width(width - inputStyle.GetHorizontalFrameSize()).Render(prompt + value)
+	return m.renderInputBox(width, prompt+value)
+}
+
+/* renderInputBox keeps the selected scenario visible throughout argument editing. */
+func (m Model) renderInputBox(width int, content string) string {
+	if hint := m.renderScenarioHint(width); hint != "" {
+		content = hint + "\n" + content
+	}
+	return inputStyle.Width(width - inputStyle.GetHorizontalFrameSize()).Render(content)
+}
+
+/* renderScenarioHint explains the value being edited without relying on optional statusline fields. */
+func (m Model) renderScenarioHint(width int) string {
+	if m.pendingScenario == nil {
+		return ""
+	}
+	format := `Arguments: JSON object, e.g. {"key":"value"}`
+	if m.pendingScenario.Kind == "skill" {
+		format = `Arguments: JSON string array, e.g. ["RPC"]`
+	}
+	return commandLabelStyle.Render(fitLine("Scenario: "+m.pendingScenario.ID, width)) + "\n" +
+		mutedStyle.Render(fitLine(format, width))
 }
 
 func (m Model) renderInputRows(prompt string, cursor string) string {
@@ -1467,6 +1489,9 @@ func (m Model) inputContentY() int {
 	if notice := m.renderRunningNotice(m.innerWidth()); notice != "" {
 		y += 1 + lipgloss.Height(notice)
 	}
+	if hint := m.renderScenarioHint(m.innerWidth()); hint != "" {
+		y += lipgloss.Height(hint)
+	}
 	return y + inputStyle.GetVerticalFrameSize()/2
 }
 
@@ -1537,6 +1562,9 @@ func (m Model) maxVisibleInputRows() int {
 		lipgloss.Height(m.renderStatusBar(innerWidth)) +
 		lipgloss.Height(m.renderKeybinds(innerWidth)) +
 		m.minTranscriptHeightForWindow()
+	if hint := m.renderScenarioHint(innerWidth); hint != "" {
+		chrome += lipgloss.Height(hint)
+	}
 	if notice := m.renderRunningNotice(innerWidth); notice != "" {
 		chrome += lipgloss.Height(notice) + 1
 	}
@@ -1559,6 +1587,9 @@ func (m Model) minTranscriptHeightForWindow() int {
 		1 /* footer gap */ +
 		lipgloss.Height(m.renderStatusBar(innerWidth)) +
 		lipgloss.Height(m.renderKeybinds(innerWidth))
+	if hint := m.renderScenarioHint(innerWidth); hint != "" {
+		chromeWithOneInputRow += lipgloss.Height(hint)
+	}
 	if notice := m.renderRunningNotice(innerWidth); notice != "" {
 		chromeWithOneInputRow += lipgloss.Height(notice) + 1
 	}
@@ -1646,12 +1677,22 @@ func (m Model) renderSlashSuggestions(width int) string {
 
 	menuWidth := max(width-suggestionStyle.GetHorizontalFrameSize(), 20)
 	rowWidth := max(menuWidth-suggestionStyle.GetHorizontalFrameSize(), 20)
-	lines := make([]string, 0, len(matches))
 	selected := m.slashSelection
 	if selected < 0 || selected >= len(matches) {
 		selected = 0
 	}
-	for i, command := range matches {
+	available := m.slashSuggestionRows()
+	count := min(len(matches), maxSlashSuggestions, available)
+	showPosition := len(matches) > count && available > 1
+	if showPosition {
+		count = min(count, available-1)
+	}
+	start := max(0, min(selected-count/2, len(matches)-count))
+	lines := make([]string, 0, count+1)
+	for i := start; i < start+count; i++ {
+		command := matches[i]
+		command.Name = strings.Join(strings.Fields(command.Name), " ")
+		command.Description = strings.Join(strings.Fields(command.Description), " ")
 		if i == selected {
 			line := slashSuggestionPlainLine(command, "❯ ")
 			line = xansi.Truncate(line, rowWidth, "...")
@@ -1665,7 +1706,23 @@ func (m Model) renderSlashSuggestions(width int) string {
 		line = xansi.Truncate(line, rowWidth, "...")
 		lines = append(lines, line)
 	}
+	if showPosition {
+		position := fmt.Sprintf("  %d-%d of %d | ↑/↓ select | Enter confirm", start+1, start+count, len(matches))
+		lines = append(lines, mutedStyle.Render(fitLine(position, rowWidth)))
+	}
 	return suggestionStyle.Width(menuWidth).Render(strings.Join(lines, "\n"))
+}
+
+/* slashSuggestionRows reserves input, footer and transcript space without recursing through input layout. */
+func (m Model) slashSuggestionRows() int {
+	width := m.innerWidth()
+	chrome := outerStyle.GetVerticalFrameSize() + inputStyle.GetVerticalFrameSize() +
+		1 /* input row */ + 1 /* transcript row */ + 1 /* footer gap */ +
+		lipgloss.Height(m.renderStatusBar(width)) + lipgloss.Height(m.renderKeybinds(width))
+	if notice := m.renderRunningNotice(width); notice != "" {
+		chrome += lipgloss.Height(notice) + 1
+	}
+	return max(1, min(maxSlashSuggestions+1, m.height-chrome))
 }
 
 func slashSuggestionPlainLine(command slashCommand, pointer string) string {
@@ -1772,6 +1829,11 @@ func (m Model) renderKeybinds(width int) string {
 		plan += " " + planModeStyle.Render("[ full access ]")
 	}
 	hint := statusFaintStyle.Render("shift + tab to cycle")
+	if m.pendingScenario != nil {
+		hint = statusFaintStyle.Render("Enter run | Esc cancel")
+	} else if _, picking := m.scenarioPickerQuery(); picking {
+		hint = statusFaintStyle.Render("↑/↓ select | Enter edit | Esc cancel")
+	}
 	pad := width - lipgloss.Width(plan) - lipgloss.Width(hint)
 	if pad < 1 {
 		pad = 1
