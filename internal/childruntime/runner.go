@@ -166,7 +166,11 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 	if err != nil {
 		return rejectedResult(request, invocationID), err
 	}
-	parentTools, err := r.parentTools()
+	parentProfile, err := foxruntime.ResolveProfile(foxruntime.ProfileName(r.config.ParentProfile))
+	if err != nil {
+		return nil, err
+	}
+	parentTools, err := r.parentTools(parentProfile)
 	if err != nil {
 		return nil, err
 	}
@@ -234,8 +238,12 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 			workingMemory := memory.NewSessionStore(r.config.WorkDir, assembly.Session.RootDir).WorkingMemoryPath()
 			collector := foxruntime.NewPromptCollector(r.config.WorkDir).
 				WithReadOnlyMemory(workingMemory).
-				WithAutoMemory(automemory.NewStore(r.config.HomeDir, r.config.WorkDir), automemory.ReadOnlyMemoryGuidance).
 				WithToolCapabilities(assembly.AllowedTools)
+			/* A child may read persistent memory only when its parent supplies it. */
+			switch parentProfile.Snapshot().MemoryPolicy {
+			case "session_automemory_async", "session_automemory_drained":
+				collector = collector.WithAutoMemory(automemory.NewStore(r.config.HomeDir, r.config.WorkDir), automemory.ReadOnlyMemoryGuidance)
+			}
 			return collector, runtimecompaction.New(compactor), nil
 		},
 	}
@@ -292,13 +300,9 @@ func isNilProvider(value provider.LLMProvider) bool {
 	}
 }
 
-func (r *Runner) parentTools() ([]string, error) {
+func (r *Runner) parentTools(profile foxruntime.Profile) ([]string, error) {
 	if r.config.ParentTools != nil {
 		return cloneToolNames(r.config.ParentTools), nil
-	}
-	profile, err := foxruntime.ResolveProfile(foxruntime.ProfileName(r.config.ParentProfile))
-	if err != nil {
-		return nil, err
 	}
 	if r.config.Services != nil {
 		profile = profile.WithExternalCapabilities(r.config.Services.Capabilities())
