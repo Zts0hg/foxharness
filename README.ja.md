@@ -442,10 +442,12 @@ go run ./cmd/fox
 go run ./cmd/fox exec "現在のプロジェクトをチェックして"
 ```
 
-ローカルでビルド：
+`fox/` ディレクトリには公開 Go パッケージが入っています。リポジトリのルートで次のコマンドを実行すると、CLI を `bin/` にビルドして対話セッションを開始できます。
 
 ```bash
-go build -trimpath -ldflags="-s -w" -o fox ./cmd/fox
+mkdir -p ./bin
+go build -trimpath -ldflags="-s -w" -o ./bin/fox ./cmd/fox
+./bin/fox
 ```
 
 開発版（`foxdev`）をインストール：

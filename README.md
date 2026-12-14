@@ -551,10 +551,12 @@ go run ./cmd/fox
 go run ./cmd/fox exec "Inspect the current project"
 ```
 
-Build locally:
+The `fox/` directory contains the public Go package. From the repository root, build the CLI in `bin/` and start an interactive session.
 
 ```bash
-go build -trimpath -ldflags="-s -w" -o fox ./cmd/fox
+mkdir -p ./bin
+go build -trimpath -ldflags="-s -w" -o ./bin/fox ./cmd/fox
+./bin/fox
 ```
 
 Install a dev build (`foxdev`):

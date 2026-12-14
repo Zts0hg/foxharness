@@ -437,10 +437,12 @@ go run ./cmd/fox
 go run ./cmd/fox exec "检查一下当前项目"
 ```
 
-本地编译：
+`fox/` 目录存放公开的 Go 包。在仓库根目录运行以下命令，将命令行程序编译到 `bin/` 目录并启动交互会话。
 
 ```bash
-go build -trimpath -ldflags="-s -w" -o fox ./cmd/fox
+mkdir -p ./bin
+go build -trimpath -ldflags="-s -w" -o ./bin/fox ./cmd/fox
+./bin/fox
 ```
 
 安装开发版（`foxdev`）：

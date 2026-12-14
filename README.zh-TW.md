@@ -437,10 +437,12 @@ go run ./cmd/fox
 go run ./cmd/fox exec "檢查一下目前專案"
 ```
 
-在本機編譯：
+`fox/` 目錄存放公開的 Go 套件。在儲存庫根目錄執行下列指令，將命令列程式編譯到 `bin/` 目錄並啟動互動式工作階段。
 
 ```bash
-go build -trimpath -ldflags="-s -w" -o fox ./cmd/fox
+mkdir -p ./bin
+go build -trimpath -ldflags="-s -w" -o ./bin/fox ./cmd/fox
+./bin/fox
 ```
 
 安裝開發版（`foxdev`）：
