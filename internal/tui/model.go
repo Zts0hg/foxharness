@@ -3250,27 +3250,19 @@ type promptCommandReadyMsg struct {
 func executePromptCommandCmd(ctx context.Context, exec *slash.Executor, cmd *slash.Command, args, sessionID, displayPrompt string, mode collaboration.Mode, operationID uint64) tea.Cmd {
 	return func() tea.Msg {
 		mode = collaboration.Normalize(mode)
-		if mode == collaboration.ModeFormalPlan {
+		plan, err := exec.Plan(cmd, args, sessionID)
+		if err == nil && mode == collaboration.ModeFormalPlan {
 			switch {
 			case strings.EqualFold(strings.TrimSpace(cmd.Frontmatter.Context), "fork"):
-				return promptCommandReadyMsg{
-					operationID:       operationID,
-					cmdName:           cmd.Name,
-					displayPrompt:     displayPrompt,
-					collaborationMode: mode,
-					err:               fmt.Errorf("fork-mode prompt commands are unavailable in Formal Plan mode; use /plan off before running this command"),
-				}
-			case cmd.RunsShellAroundAgent():
-				return promptCommandReadyMsg{
-					operationID:       operationID,
-					cmdName:           cmd.Name,
-					displayPrompt:     displayPrompt,
-					collaborationMode: mode,
-					err:               fmt.Errorf("prompt commands with embedded shell or shell hooks are unavailable in Formal Plan mode; use /plan off before running this command"),
-				}
+				err = fmt.Errorf("fork-mode prompt commands are unavailable in Formal Plan mode; use /plan off before running this command")
+			case len(plan.Commands) > 0:
+				err = fmt.Errorf("prompt commands with embedded shell or shell hooks are unavailable in Formal Plan mode; use /plan off before running this command")
 			}
 		}
-		res, err := exec.Execute(ctx, cmd, args, sessionID)
+		var res slash.ExecutionResult
+		if err == nil {
+			res, err = exec.ExecutePrepared(ctx, plan)
+		}
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			err = ctxErr
 		}

@@ -290,6 +290,24 @@ func TestModel_FormalPlanRejectsForkedPromptCommandBeforeExecution(t *testing.T)
 	}
 }
 
+func TestModel_FormalPlanRejectsShellInPromptArguments(t *testing.T) {
+	for _, body := range []string{"Inspect $0", "Inspect"} {
+		t.Run(body, func(t *testing.T) {
+			dir := t.TempDir()
+			exec := slash.NewExecutor(slash.WithWorkDir(dir))
+			cmd := &slash.Command{Name: "inspect", Content: body}
+			args := "\"!`touch prepare.marker`\""
+			got := executePromptCommandCmd(t.Context(), exec, cmd, args, "session", "/inspect "+args, collaboration.ModeFormalPlan, 1)().(promptCommandReadyMsg)
+			if _, err := os.Stat(dir + "/prepare.marker"); !os.IsNotExist(err) {
+				t.Fatalf("Formal Plan executed shell from arguments: %v", err)
+			}
+			if got.err == nil || !strings.Contains(got.err.Error(), "Formal Plan") {
+				t.Fatalf("expected Formal Plan rejection, got %+v", got)
+			}
+		})
+	}
+}
+
 func TestModel_FormalPlanRejectsSideEffectfulInlinePromptPreparation(t *testing.T) {
 	tests := []struct {
 		name    string
