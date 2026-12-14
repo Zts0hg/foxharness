@@ -35,7 +35,7 @@ func (a Acquirer) acquireGit(ctx context.Context, source agent.PackageSource, st
 	if err := packageconfig.ValidateGitAddress(source.URL); err != nil {
 		return nil, source, err
 	}
-	if !strings.Contains(source.URL, ":") {
+	if packageconfig.IsLocalGitPath(source.URL) {
 		absolute, err := filepath.Abs(source.URL)
 		if err != nil {
 			return nil, source, err

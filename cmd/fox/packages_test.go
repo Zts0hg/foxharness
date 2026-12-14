@@ -163,8 +163,21 @@ func TestPackageListChecksConflictsAfterUnshadowing(t *testing.T) {
 
 /* TestPackageGitUsesWorkDir checks that a local Git source follows the explicit project directory. */
 func TestPackageGitUsesWorkDir(t *testing.T) {
+	names := []string{"demo"}
+	if os.PathSeparator == '/' {
+		names = append(names, "demo:one")
+	}
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			checkPackageGitWorkDir(t, name)
+		})
+	}
+}
+
+/* checkPackageGitWorkDir installs from a local repository outside the calling directory. */
+func checkPackageGitWorkDir(t *testing.T, name string) {
 	home, work := t.TempDir(), t.TempDir()
-	source := filepath.Join(work, "demo")
+	source := filepath.Join(work, name)
 	if err := os.Rename(packageCommandSource(t), source); err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +189,7 @@ func TestPackageGitUsesWorkDir(t *testing.T) {
 	packageDeliveryGit(t, source, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "--quiet", "-m", "fixture")
 	commit := packageDeliveryGit(t, source, "rev-parse", "HEAD")
 	var out bytes.Buffer
-	if err := runPackage(t.Context(), home, ".", []string{"--workdir", work, "install", "--scope", "project", "--git", "./demo", "--revision", "HEAD"}, &out); err != nil {
+	if err := runPackage(t.Context(), home, ".", []string{"--workdir", work, "install", "--scope", "project", "--git", "./" + name, "--revision", "HEAD"}, &out); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), source) || !strings.Contains(out.String(), commit) {

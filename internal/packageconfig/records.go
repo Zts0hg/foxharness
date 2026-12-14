@@ -83,6 +83,12 @@ func decodeRecord(name string, raw json.RawMessage) (Record, error) {
 	return record, nil
 }
 
+/* IsLocalGitPath follows Git's rule for disambiguating local paths and SCP addresses. */
+func IsLocalGitPath(address string) bool {
+	prefix, _, colon := strings.Cut(address, ":")
+	return !colon || strings.Contains(prefix, "/") || filepath.IsAbs(address)
+}
+
 /* ValidateGitAddress rejects embedded secrets and executable remote helpers. */
 func ValidateGitAddress(address string) error {
 	if strings.ContainsAny(address, "\x00\r\n") || strings.Contains(address, "::") {

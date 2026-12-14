@@ -11,6 +11,24 @@ import (
 	"github.com/Zts0hg/foxharness/agent"
 )
 
+/* TestGitAddressPathClassification distinguishes a colon in a local name from SCP and URL syntax. */
+func TestGitAddressPathClassification(t *testing.T) {
+	for address, want := range map[string]bool{
+		"./demo:one":               true,
+		"sub/path:with-colon":      true,
+		"repo":                     true,
+		"git@example.org:org/demo": false,
+		"host:repo":                false,
+		"ssh://host/repo":          false,
+		"https://host/repo":        false,
+		"file:///tmp/repo":         false,
+	} {
+		if got := IsLocalGitPath(address); got != want {
+			t.Errorf("IsLocalGitPath(%q) = %v, want %v", address, got, want)
+		}
+	}
+}
+
 /* TestScopeAliasIsolation keeps a project rooted at home separate even through an alias. */
 func TestScopeAliasIsolation(t *testing.T) {
 	home := t.TempDir()
