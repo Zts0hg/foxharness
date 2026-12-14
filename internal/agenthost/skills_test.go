@@ -55,9 +55,11 @@ func TestEmbeddedConditionalSkillsActivateAfterSuccessfulFileTools(t *testing.T)
 	for _, tc := range []struct {
 		name, tool, path        string
 		missing, hidden, denied bool
+		noSkillTool             bool
 		active                  bool
 	}{
 		{name: "read", tool: "read_file", path: "main.go", active: true},
+		{name: "read without skill", tool: "read_file", path: "main.go", active: true, noSkillTool: true},
 		{name: "write", tool: "write_file", path: "main.go", active: true},
 		{name: "edit", tool: "edit_file", path: "main.go", active: true},
 		{name: "missing", tool: "read_file", path: "main.go", missing: true},
@@ -102,7 +104,7 @@ func TestEmbeddedConditionalSkillsActivateAfterSuccessfulFileTools(t *testing.T)
 				if _, ok := seen.results["conditional-file"]; !ok {
 					name, id = tc.tool, "conditional-file"
 					args = map[string]any{"path": tc.path, "content": "package changed", "old_string": "original", "new_string": "changed"}
-				} else if _, ok := seen.results["conditional-skill"]; !ok {
+				} else if _, ok := seen.results["conditional-skill"]; !ok && !tc.noSkillTool {
 					name, id, args = "skill", "conditional-skill", map[string]any{"name": "guide"}
 				}
 				if name != "" {
@@ -121,6 +123,9 @@ func TestEmbeddedConditionalSkillsActivateAfterSuccessfulFileTools(t *testing.T)
 			defer server.Close()
 			config := embeddedConfig(t, server.URL)
 			config.AllowedTools = []string{tc.tool, "skill"}
+			if tc.noSkillTool {
+				config.AllowedTools = []string{tc.tool}
+			}
 			filePath := filepath.Join(config.WorkDir, tc.path)
 			if tc.denied {
 				filePath = filepath.Join(t.TempDir(), "main.go")
@@ -179,7 +184,7 @@ func TestEmbeddedConditionalSkillsActivateAfterSuccessfulFileTools(t *testing.T)
 					}
 				}
 			}
-			if afterFile.results["conditional-file"] == "" || afterSkill.results["conditional-skill"] == "" {
+			if afterFile.results["conditional-file"] == "" || (!tc.noSkillTool && afterSkill.results["conditional-skill"] == "") {
 				t.Fatal("actual tool results were not observed")
 			}
 			_, active := registry.Lookup("guide")
@@ -187,7 +192,7 @@ func TestEmbeddedConditionalSkillsActivateAfterSuccessfulFileTools(t *testing.T)
 				t.Errorf("active=%v want=%v file result=%s", active, tc.active, afterFile.results["conditional-file"])
 			}
 			wantReminders := 0
-			if tc.active && !tc.hidden {
+			if tc.active && !tc.hidden && !tc.noSkillTool {
 				wantReminders = 1
 			}
 			const reminder = "A new skill became available for the rest of this session:"
@@ -197,7 +202,11 @@ func TestEmbeddedConditionalSkillsActivateAfterSuccessfulFileTools(t *testing.T)
 				}
 			}
 			skillResult := afterSkill.results["conditional-skill"]
-			if tc.active && !tc.hidden {
+			if tc.noSkillTool {
+				if skillResult != "" {
+					t.Errorf("unexpected skill invocation: %s", skillResult)
+				}
+			} else if tc.active && !tc.hidden {
 				if !strings.Contains(skillResult, "conditional-package-instructions") {
 					t.Errorf("skill result=%s", skillResult)
 				}

@@ -124,7 +124,13 @@ func (c *composition) dependencies() foxruntime.HarnessDependencies {
 				return nil, fmt.Errorf("embedded session resources are unavailable")
 			}
 			return turnpolicy.New(turnpolicy.Config{Bind: func(context.Context, engine.RunInput) (turnpolicy.Bindings, error) {
-				return turnpolicy.Bindings{NextTurn: func(context.Context, int) ([]string, error) { return services.activations.drain(), nil }, TODOGate: func(context.Context) (string, error) {
+				return turnpolicy.Bindings{NextTurn: func(context.Context, int) ([]string, error) {
+					notices := services.activations.drain()
+					if !slices.Contains(a.AllowedTools, "skill") {
+						return nil, nil
+					}
+					return notices, nil
+				}, TODOGate: func(context.Context) (string, error) {
 					return todopolicy.CompletionReminder(a.Session.RootDir, slices.Contains(a.AllowedTools, "update_todo")), nil
 				}}, nil
 			}}), nil
