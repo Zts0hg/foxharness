@@ -26,6 +26,7 @@ type CandidateProbe interface {
 /* Acquirer prepares one candidate in an empty, caller-owned staging authority. */
 type Acquirer struct {
 	excludedDirectories []os.FileInfo
+	checkIdentity       func(string) error
 	/* Probe is required whenever the package declares a worker. */
 	Probe CandidateProbe
 	/* Git optionally substitutes the supervised Git command boundary. */
@@ -104,6 +105,11 @@ func (a Acquirer) Acquire(ctx context.Context, source agent.PackageSource, stage
 	manifest, err := ReadManifest(root, a.HostVersion)
 	if err != nil {
 		return nil, err
+	}
+	if a.checkIdentity != nil {
+		if err := a.checkIdentity(manifest.Name); err != nil {
+			return nil, err
+		}
 	}
 	if err := packageconfig.ValidateCandidateResources(root, manifest); err != nil {
 		return nil, err

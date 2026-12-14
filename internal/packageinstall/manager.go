@@ -100,6 +100,26 @@ func (m *Manager) change(ctx context.Context, scope agent.Scope, name, revision 
 			}
 		}()
 		acquirer.excludedDirectories = append(append([]os.FileInfo(nil), acquirer.excludedDirectories...), stage.StorageIdentity)
+		/* Reject ineligible identities under the scope lock before running any candidate code. */
+		acquirer.checkIdentity = func(candidate string) error {
+			if name != "" {
+				if candidate != name {
+					return fmt.Errorf("candidate identity %q differs from installed package %q", candidate, name)
+				}
+				return nil
+			}
+			_, exists, err := tx.Record(candidate)
+			if errors.Is(err, packageconfig.ErrUnverifiedProject) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if exists {
+				return fmt.Errorf("package %q is already installed in this scope; use update", candidate)
+			}
+			return nil
+		}
 		candidate, err := acquirer.Acquire(ctx, source, stage.Root)
 		if err != nil {
 			return err
@@ -107,18 +127,6 @@ func (m *Manager) change(ctx context.Context, scope agent.Scope, name, revision 
 		result.Record = candidate.Record
 		if err := candidate.Close(); err != nil {
 			return err
-		}
-		if name != "" && candidate.Record.Name != name {
-			return fmt.Errorf("candidate identity %q differs from installed package %q", candidate.Record.Name, name)
-		}
-		if name == "" {
-			_, exists, err := tx.Record(candidate.Record.Name)
-			if err != nil && !errors.Is(err, packageconfig.ErrUnverifiedProject) {
-				return err
-			}
-			if exists && err == nil {
-				return fmt.Errorf("package %q is already installed in this scope; use update", candidate.Record.Name)
-			}
 		}
 		publish := m.publish
 		if publish == nil {

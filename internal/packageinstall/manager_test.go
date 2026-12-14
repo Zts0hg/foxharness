@@ -231,3 +231,36 @@ func TestManagerRequiresExplicitScope(t *testing.T) {
 		t.Fatal("missing removal accepted")
 	}
 }
+
+/* TestManagerRejectsIdentityBeforeProbe excludes candidates that cannot be selected. */
+func TestManagerRejectsIdentityBeforeProbe(t *testing.T) {
+	m, _, source := managerFixture(t)
+	local := agent.PackageSource{Kind: agent.SourceLocal, Path: source}
+	first, err := m.Install(t.Context(), agent.ScopeProject, local)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declareWorker(t, source)
+	var probed []string
+	m.Acquirer.Probe = probeFunc(func(_ context.Context, _ *os.Root, manifest packageconfig.Manifest) error {
+		probed = append(probed, manifest.Name)
+		return nil
+	})
+	if change, err := m.Install(t.Context(), agent.ScopeProject, local); err == nil || change.Selected {
+		t.Fatal("duplicate installation accepted")
+	}
+	path := filepath.Join(source, ManifestFile)
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, bytes.Replace(raw, []byte(`"name":"sample"`), []byte(`"name":"other"`), 1), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if change, err := m.Update(t.Context(), agent.ScopeProject, "sample", ""); err == nil || change.Selected {
+		t.Fatal("identity change accepted")
+	}
+	if len(probed) != 0 || selectedFixture(t, m) != first.Record {
+		t.Fatalf("ineligible candidates reached the probe %v or changed selection", probed)
+	}
+}
