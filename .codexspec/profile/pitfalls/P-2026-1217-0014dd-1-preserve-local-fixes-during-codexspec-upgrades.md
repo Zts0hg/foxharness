@@ -1,0 +1,11 @@
+### P-2026-1217-0014dd-1: Preserve local fixes during CodexSpec upgrades
+- claim: A forced CodexSpec update can overwrite repository fixes even when the upstream scripts have not changed.
+- type: pitfall
+- scope/when: updating the project's CodexSpec installation with `codexspec init . --ai both --force`
+- root-cause: The installer regenerates managed scripts from the package. The hashes in `.codexspec/installation.json` describe the upstream files, so the manifest alone cannot show which local patches were lost.
+- workaround: Check for local edits and run `python3 -B scripts/test_codexspec_compat.py` before and after updating. Compare the old and new manifest hashes and inspect the script diffs. Where upstream is unchanged, preserve the existing fixes in `.codexspec/scripts/review-context.sh` and both copies of `commit-staged-helper.py` under `.codexspec/scripts/` and `.claude/commands/codexspec/`. If upstream changed, check which fixes are still needed before merging. Rerun the tests and verify the helper copies match.
+- lesson: Compare regenerated files with both the upstream release and the checked-in project versions before staging an upgrade.
+- evidence.facts: "保留 49222d7 的修复，复测并提交 0.7.34 的其余更新"
+- evidence.state: During the 0.7.33 to 0.7.34 update, the three upstream hashes stayed unchanged. Both tests passed before regeneration, failed afterward for dash-prefixed file names and simulated lack of hard links, and passed again with the scripts from `49222d7`.
+- provenance: automatic distill during CodexSpec maintenance on main, 2026-12-17 00:14 +08:00, derivation: inferred, confidence: high
+- status: candidate
