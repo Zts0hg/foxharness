@@ -8,6 +8,7 @@ copies execute this same implementation.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -797,6 +798,7 @@ def _distill_locked_index(repository: Path, git: GitRunner, paths: set[str]) -> 
                 return False
 
         descriptor = None
+        acquired = False
         try:
             try:
                 if os.name == "nt":
@@ -806,10 +808,31 @@ def _distill_locked_index(repository: Path, git: GitRunner, paths: set[str]) -> 
                 else:
                     # Link publishes complete bytes exclusively and pins the
                     # inode until cleanup, including after the writer closes.
-                    os.link(reservation, lock, follow_symlinks=False)
+                    try:
+                        os.link(reservation, lock, follow_symlinks=False)
+                    except OSError as error:
+                        if error.errno not in (errno.ENOTSUP, errno.ENOSYS, errno.EOPNOTSUPP, errno.EPERM):
+                            raise
+                        # Some writable volumes support exclusive creation but
+                        # no hard links. Keep this inode open until initialized.
+                        descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                        try:
+                            identity = os.fstat(descriptor)
+                            links = 1
+                            if os.write(descriptor, marker) != len(marker):
+                                raise OSError(errno.EIO, "short index reservation write")
+                            os.fsync(descriptor)
+                        except BaseException:
+                            # Keep the descriptor pinned. On initialization
+                            # failure the marker may be absent or incomplete.
+                            if lock.exists() and os.path.samestat(os.stat(descriptor), lock.lstat()):
+                                lock.unlink()
+                            raise
             except FileExistsError as exc:
                 raise AutomationError("distill_index_busy", "another Git writer owns index.lock") from exc
-            descriptor = os.open(lock, os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            acquired = True
+            if descriptor is None:
+                descriptor = os.open(lock, os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
             observed = os.fstat(descriptor)
             if (observed.st_dev, observed.st_ino) != (identity.st_dev, identity.st_ino) or not owns_lock():
                 raise AutomationError("lost_distill_index_lock")
@@ -842,7 +865,11 @@ def _distill_locked_index(repository: Path, git: GitRunner, paths: set[str]) -> 
                 if descriptor is not None:
                     os.close(descriptor)
             finally:
-                if owns_lock():
+                if acquired:
+                    # Recheck once on a transient I/O error. Never unlink an
+                    # unverified reservation or silently claim cleanup.
+                    if not owns_lock() and not owns_lock():
+                        raise AutomationError("lost_distill_index_lock")
                     lock.unlink()
 
 
