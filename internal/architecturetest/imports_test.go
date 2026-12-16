@@ -617,6 +617,10 @@ func violationReason(edge importEdge) string {
 		if !oneOf(edge.To, "internal/app", "internal/runtime", "internal/mcpconfig", "internal/mcpauth", "internal/mcpclient", "internal/schema", "internal/toolpolicy", "internal/toolprotocol", "internal/tools") {
 			return "MCP composition dependency exceeds its documented ports"
 		}
+	case edge.From == "internal/privatefile":
+		return "Private file guards must not load application dependencies"
+	case edge.From == "internal/chatgpt":
+		return "ChatGPT authorization is independent of project mechanisms"
 	case edge.From == "internal/mcpauth":
 		if edge.To != "internal/mcpconfig" {
 			return "MCP authentication may depend only on MCP configuration"
@@ -640,7 +644,7 @@ func violationReason(edge importEdge) string {
 			return "turn policy may depend only on engine contracts and focused policy mechanisms"
 		}
 	case edge.From == "internal/runtime":
-		if !oneOf(edge.To, "internal/engine", "internal/session", "internal/prompt") {
+		if !oneOf(edge.To, "internal/engine", "internal/session", "internal/prompt", "internal/privatefile") {
 			return "runtime dependency is outside its confirmed inward contracts"
 		}
 	case edge.From == "internal/app":

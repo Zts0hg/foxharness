@@ -2,6 +2,7 @@ package autodev
 
 import (
 	"fmt"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"io"
 	"os"
 	"regexp"
@@ -24,6 +25,9 @@ var fieldLine = regexp.MustCompile(`^\*\*([A-Za-z]+)\*\*\s*:\s*(.*)$`)
 // plain lines appended to the description. A missing Status defaults to
 // pending and a missing Priority defaults to the lowest bucket.
 func Parse(path string) ([]Item, error) {
+	if privatefile.Protected(path) {
+		return nil, privatefile.ErrPrivate
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, fmt.Errorf("open backlog: %w", err)
@@ -43,6 +47,9 @@ func Parse(path string) ([]Item, error) {
 	}
 	if !utf8.Valid(data) {
 		return nil, fmt.Errorf("backlog is not valid UTF-8")
+	}
+	if privatefile.ContainsStore(string(data)) {
+		return nil, privatefile.ErrPrivate
 	}
 	content := strings.ReplaceAll(string(data), "\r\n", "\n")
 	content = strings.ReplaceAll(content, "\r", "\n")

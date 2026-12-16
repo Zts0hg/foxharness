@@ -50,6 +50,7 @@ type Runner interface {
 
 // Config controls the initial TUI presentation.
 type Config struct {
+	Plan          PlanControls
 	MCP           app.MCPManager
 	Model         string
 	InitialPrompt string
@@ -131,12 +132,22 @@ func Run(ctx context.Context, cfg Config) (runErr error) {
 		return err
 	}
 	var sessionCommands sync.RWMutex
+	var accountOutcome atomic.Pointer[planResult]
 	defer func() {
 		/* Bubble Tea stops draining events on exit. Cancel the application
 		   work first, then wait for it to release the session and workers. */
 		cancel()
 		sessionCommands.Lock()
 		sessionCommands.Unlock()
+		// The terminal framework can exit before delivering a command's message.
+		// Once the session is drained there can be no further writes to the receipt.
+		if pending := accountOutcome.Load(); pending != nil {
+			if pending.err != nil {
+				runErr = errors.Join(runErr, pending.err)
+			} else if pending.message != "" {
+				fmt.Fprintln(os.Stderr, pending.message)
+			}
+		}
 		if startup.Close != nil {
 			runErr = errors.Join(runErr, startup.Close(context.Background()))
 		}
@@ -153,6 +164,7 @@ func Run(ctx context.Context, cfg Config) (runErr error) {
 	cfg.MCP = startup.MCP
 	m := NewModel(ctx, startup.Application, cfg)
 	m.sessionCommands = &sessionCommands
+	m.accountOutcome = &accountOutcome
 	if cfg.Registry != nil {
 		m = m.WithRegistry(cfg.Registry, cfg.Executor)
 	}
@@ -263,6 +275,8 @@ var slashCommands = []slashCommand{
 	{Name: "/checkpoint", Description: "alias for /rewind"},
 	{Name: "/new", Description: "start a fresh session"},
 	{Name: "/plan", Description: "enter or leave Formal Plan mode", ArgumentHint: "[off]"},
+	{Name: "/login", Description: "sign in with ChatGPT · /login cancel to stop"},
+	{Name: "/logout", Description: "sign out of the active ChatGPT plan"},
 	{Name: "/model", Description: "show or switch the active model"},
 	{Name: "/theme", Description: "show or switch the TUI theme", ArgumentHint: "[name]"},
 	{Name: "/statusline", Description: "configure statusline items", ArgumentHint: "[set <items>|default]"},
@@ -317,6 +331,13 @@ type queuedPrompt struct {
 }
 
 type Model struct {
+	plan            PlanControls
+	planCancel      context.CancelFunc
+	planLoggingOut  bool
+	planSigningIn   bool
+	accountOutcome  *atomic.Pointer[planResult]
+	planSeq         uint64
+	planPicker      *planPicker
 	mcpManager      app.MCPManager
 	mcpCancel       context.CancelFunc
 	ctx             context.Context
@@ -475,6 +496,7 @@ func NewModel(ctx context.Context, runner Runner, cfg Config) Model {
 	}
 	return Model{
 		mcpManager:         cfg.MCP,
+		plan:               cfg.Plan,
 		ctx:                ctx,
 		runner:             runner,
 		operationGen:       &atomic.Uint64{},
@@ -537,6 +559,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, waitForRunEvent(m.ctx, m.events)
 	}
 	switch msg := msg.(type) {
+	case planResult:
+		return m.finishPlan(msg)
 	case mcpResultMsg:
 		m.mcpCancel = nil
 		if msg.err != nil {
@@ -1423,6 +1447,9 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.effortForm != nil {
 		return m, m.effortForm.update(msg)
 	}
+	if m.planPicker != nil {
+		return m.pickerKey(msg)
+	}
 	if m.planForm != nil {
 		return m, m.planForm.update(msg)
 	}
@@ -1481,6 +1508,10 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	switch key {
 	case "ctrl+c":
+		if m.planLoggingOut {
+			m.status = "Waiting for ChatGPT sign-out. Quit again after the result."
+			return m, nil
+		}
 		if m.running && m.cancelRun != nil {
 			m.cancelRun()
 			m.status = "Cancel requested"
@@ -2196,7 +2227,7 @@ func (m Model) submitInput() (tea.Model, tea.Cmd) {
 		m.clearInputPastePreview()
 		m.resetHistoryNavigation()
 		m.resetCompletions()
-		if m.running && isQueuedModelCommand(text) {
+		if (m.running || m.planCancel != nil) && isQueuedModelCommand(text) {
 			m.addInputHistory(text)
 			m.queuePrompt(text)
 			m.status = fmt.Sprintf("Queued %d message%s", len(m.queuedPrompts), pluralS(len(m.queuedPrompts)))
@@ -2204,7 +2235,7 @@ func (m Model) submitInput() (tea.Model, tea.Cmd) {
 		}
 		return m.handleSlashCommand(text)
 	}
-	if m.running {
+	if m.running || m.planCancel != nil {
 		m.addInputHistory(text)
 		m.input = nil
 		m.inputCursor = 0
@@ -2237,7 +2268,7 @@ func (m Model) submitBangCommand(text string) (tea.Model, tea.Cmd) {
 		m.status = "Shell command help"
 		return m, nil
 	}
-	if m.running {
+	if m.running || m.planCancel != nil || m.planPicker != nil {
 		m.status = "Shell command unavailable while a run is active"
 		return m, nil
 	}
@@ -2294,7 +2325,7 @@ func (m Model) acceptsOperation(operationID uint64) bool {
 }
 
 func (m Model) hasBlockingInteraction() bool {
-	return m.askForm != nil || m.planForm != nil || m.approvalForm != nil || m.permissionForm != nil || m.effortForm != nil || m.rewindSelector != nil
+	return m.askForm != nil || m.planForm != nil || m.approvalForm != nil || m.permissionForm != nil || m.effortForm != nil || m.planPicker != nil || m.rewindSelector != nil
 }
 
 func (m *Model) cancelRunInteractions() tea.Cmd {
@@ -2340,7 +2371,7 @@ func (m *Model) cancelInteractions(target interactionLifetime) tea.Cmd {
 }
 
 func (m Model) startQueuedPromptIfReady() (Model, tea.Cmd) {
-	if m.running || m.hasBlockingInteraction() || len(m.queuedPrompts) == 0 {
+	if m.running || m.planCancel != nil || m.hasBlockingInteraction() || len(m.queuedPrompts) == 0 {
 		return m, nil
 	}
 	next, cmd := m.startNextQueuedPrompt()
@@ -2348,6 +2379,9 @@ func (m Model) startQueuedPromptIfReady() (Model, tea.Cmd) {
 }
 
 func (m Model) startNextQueuedPrompt() (tea.Model, tea.Cmd) {
+	if m.running || m.planCancel != nil || m.hasBlockingInteraction() {
+		return m, nil
+	}
 	for len(m.queuedPrompts) > 0 {
 		queued := m.queuedPrompts[0]
 		m.queuedPrompts = append([]queuedPrompt(nil), m.queuedPrompts[1:]...)
@@ -2738,6 +2772,14 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	cmd := strings.ToLower(fields[0])
+	if m.planCancel != nil {
+		switch cmd {
+		case "/exit", "/quit", "/status", "/session", "/help", "/login":
+		default:
+			m.status = "Wait for the ChatGPT operation before running another command"
+			return m, nil
+		}
+	}
 	if m.activeScenario != "" && !scenarioConcurrentCommand(cmd) {
 		return m.scenarioInputFailure(fmt.Errorf("scenario %s: command %s is unavailable while the scenario is active", m.activeScenario, cmd))
 	}
@@ -2758,7 +2800,12 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "/rewind", "/checkpoint":
 		return m.openRewindSelector()
+	case "/login", "/logout":
+		return m.planCommand(fields)
 	case "/model":
+		if m.plan.Models != nil && len(fields) <= 2 {
+			return m.planCommand(fields)
+		}
 		if len(fields) == 1 {
 			m.appendCommandEntry("Model", fmt.Sprintf("Current model: %s\nUsage: /model <model_name>", m.runner.State().Model))
 			m.status = "Model"
@@ -2769,16 +2816,7 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 			m.status = "Invalid model command"
 			return m, nil
 		}
-		modelName := strings.TrimSpace(fields[1])
-		state, err := m.runner.UpdateModel(m.ctx, app.ModelCommand{Model: modelName})
-		if err != nil {
-			m.appendEntry("error", "model switch failed", err.Error(), true)
-			m.status = "Model switch failed"
-			return m, nil
-		}
-		m.applyRuntimeState(state)
-		m.appendCommandEntry("Model", fmt.Sprintf("Switched model to %s", m.modelName))
-		m.status = fmt.Sprintf("Model switched to %s", m.modelName)
+		m.switchModel(strings.TrimSpace(fields[1]))
 		return m, nil
 	case "/plan":
 		if len(fields) == 1 {
@@ -2867,6 +2905,10 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 		m.appendCommandEntry("Cancel", "Current run cancellation requested.")
 		return m, nil
 	case "/exit", "/quit":
+		if m.planLoggingOut {
+			m.status = "Waiting for ChatGPT sign-out. Quit again after the result."
+			return m, nil
+		}
 		return m, tea.Quit
 	default:
 		if pc, args, ok := m.lookupPromptCommand(text); ok {
@@ -3696,6 +3738,9 @@ func (m Model) formatStatusOverview() string {
 			},
 		},
 	}
+	if m.plan.Account != "" {
+		groups = append(groups, statusGroup{name: "ChatGPT plan", rows: []statusRow{{label: "Account", value: m.plan.Account}, {label: "Usage", value: m.plan.Usage}}})
+	}
 	return renderStatusGroups(groups)
 }
 
@@ -3973,6 +4018,10 @@ func (m *Model) applyQueuedEvent(msg tea.Msg) bool {
 	case runEventMsg:
 		if m.acceptsOperation(msg.operationID) {
 			m.applyRunEvent(msg)
+		}
+	case planLink:
+		if m.planCancel != nil && msg.seq == m.planSeq {
+			m.appendCommandEntry("ChatGPT login", "Open this link on this computer: "+msg.link)
 		}
 	case mcpURLMsg:
 		m.appendCommandEntry("MCP login", "Open this URL to authorize: "+string(msg))

@@ -66,7 +66,7 @@ func (m Model) scenarioPickerQuery() (string, bool) {
 
 /* scenarioSelectionBlocked explains why a menu action cannot interrupt the current operation. */
 func (m *Model) scenarioSelectionBlocked() bool {
-	if !m.running {
+	if !m.running && m.planCancel == nil && m.planPicker == nil {
 		return false
 	}
 	m.appendEntry("error", "scenario", "Another operation is active. Try again when it finishes.", true)
@@ -204,6 +204,10 @@ func ScenarioDisplayPrompt(command app.ScenarioCommand, stage int) string {
 
 /* submitScenario validates the explicit action before taking one outer UI operation. */
 func (m Model) submitScenario(id, raw string) (tea.Model, tea.Cmd) {
+	if m.planCancel != nil || m.planPicker != nil {
+		m.status = "Wait for the ChatGPT operation before starting a scenario"
+		return m, nil
+	}
 	if m.running {
 		return m.scenarioInputFailure(fmt.Errorf("scenario %s: another operation is active", id))
 	}

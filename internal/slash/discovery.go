@@ -2,6 +2,7 @@ package slash
 
 import (
 	"errors"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"io/fs"
 	"log"
 	"os"
@@ -221,7 +222,7 @@ func loadCommandFile(path, name string, source CommandSource) (*Command, bool) {
 		return nil, false
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := privatefile.ReadFile(path)
 	if err != nil {
 		log.Printf("[slash] read %s failed: %v", path, err)
 		return nil, false

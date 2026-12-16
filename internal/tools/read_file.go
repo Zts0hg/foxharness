@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"github.com/Zts0hg/foxharness/internal/schema"
 )
 
@@ -19,7 +20,8 @@ const MaxReadFileBytes = 1 << 20
 // Files are read relative to the configured working directory.
 type ReadFileTool struct {
 	// workDir is the base directory for resolving relative file paths.
-	workDir string
+	workDir  string
+	userHome string
 }
 
 // NewReadFileTool creates a new ReadFileTool that reads files relative to the specified directory.
@@ -28,6 +30,9 @@ type ReadFileTool struct {
 func NewReadFileTool(workDir string) *ReadFileTool {
 	return &ReadFileTool{workDir: workDir}
 }
+
+/* WithUserHome binds a copy to an explicit host credential directory. */
+func (t ReadFileTool) WithUserHome(home string) *ReadFileTool { t.userHome = home; return &t }
 
 // Name returns the tool identifier "read_file".
 func (t *ReadFileTool) Name() string {
@@ -69,6 +74,9 @@ func (t *ReadFileTool) Execute(ctx context.Context, args json.RawMessage) (strin
 	}
 
 	fullPath := filepath.Join(t.workDir, input.Path)
+	if privatefile.ProtectedAt(fullPath, t.userHome) {
+		return "", privatefile.ErrPrivate
+	}
 	file, err := os.Open(fullPath)
 	if err != nil {
 		return "", fmt.Errorf("打开文件失败: %w", err)
@@ -78,6 +86,9 @@ func (t *ReadFileTool) Execute(ctx context.Context, args json.RawMessage) (strin
 	content, err := io.ReadAll(io.LimitReader(file, MaxReadFileBytes+1))
 	if err != nil {
 		return "", fmt.Errorf("读取文件内容失败: %w", err)
+	}
+	if privatefile.ContainsStore(string(content)) {
+		return "", privatefile.ErrPrivate
 	}
 	if len(content) > MaxReadFileBytes {
 		return string(content[:MaxReadFileBytes]) + fmt.Sprintf(

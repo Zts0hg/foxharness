@@ -1,5 +1,11 @@
 # Fox Package Dependency Contract
 
+## ChatGPT plan access
+
+`internal/privatefile` is a leaf package for credential path and output checks. Prompt and skill loaders, approval evidence, settings, memory and session state history, file tools and checkpoints use it to reject private files and suppress direct dumps of the complete account file. Embedded shell expansion, Autodev commands and benchmark validation apply the same output rules before creating prompts, review evidence and reports. Embedded hosts pass the selected user home to file tools in both parent and child runs so that file identity checks cover hard links in a separate workspace. The guard identifies whole files by the explicit Fox JSON format identifier or Windows envelope signature without reading the live store or decrypting copies. User input and extension messages retain their existing handling. The general tool registry and scenario dispatcher do not inspect those messages for account files.
+
+`internal/chatgpt` is a leaf package with no project imports. It owns OpenAI authorization, renewal, private account storage, catalog access and authenticated HTTP requests. `internal/provider` maps model calls to Responses events. It checks strict results against the supplied schema before handing them to a consumer. `internal/permission` escalates structured refusals without interpreting their text. `internal/configcmd` and `cmd/fox` supply local controls. Terminal callbacks carry only presentation data. `internal/agenthost` resolves explicit host selections through `internal/llmconfig`. The engine, session records and extension wire protocol receive no OAuth credentials.
+
 This document is the authoritative human-readable package dependency contract for Fox. Automated enforcement lives in `internal/architecturetest/imports_test.go`; `baseline_allowlist.json` preserves the immutable pre-refactor ceiling and `allowlist.json` records the now-empty migration ledger. A dependency-changing commit must update the document and enforcement together.
 
 `agent` is the public contract leaf and imports only Go standard-library packages. `internal/architecturetest/public_agent_boundary_test.go` checks actual import provenance as well as the project-edge rule, including aliased imports. Its public values and interfaces do not alias internal contracts.
@@ -125,7 +131,7 @@ The diagram is a directed acyclic graph, not a rule that every execution path mu
 | `internal/cli` | Non-interactive prompt/result, stdout/stderr, artifact-label, and exit presentation behavior. |
 | `internal/feishu` | Feishu transport, scheduling, message delivery, and remote approval adaptation. |
 | `internal/agentops` | AgentOps transport/control adaptation and incident task policy over application capabilities. |
-| `internal/agentops/logsearch` | AgentOps-owned `log_search` schema, permission assessment, bounded scanning, and rooted file access. |
+| `internal/agentops/logsearch` | AgentOps-owned `log_search` schema, permission assessment, bounded scanning, and rooted file access. Uses `internal/privatefile` to reject credential aliases and complete account-file output. The ordinary line scanner stops at the match limit without additional inspection. |
 | `internal/prompt` | Deterministic side-effect-free prompt-fragment representation, ordering, and rendering. |
 | `internal/session` | Stored session/run records, durable identifiers, message/transcript artifacts, compact records, and `FileStore` mechanics. It does not own live runtime lifecycle. |
 | `internal/benchmark` | Benchmark case, fixture, validation, aggregation, provenance, and report control over the shared runtime. |
@@ -329,7 +335,7 @@ Codex validates this boundary by translating TUI actions into typed `AppCommand`
 |---|---|
 | `internal/engine` | Go standard library and `internal/schema` only. |
 | `internal/turnpolicy` | `internal/engine`, `internal/schema`, `internal/recovery`, and `internal/reminder` only. |
-| `internal/runtime` | `internal/engine`, persisted values/storage contracts implemented by `internal/session`, and pure `internal/prompt`. Concrete mechanisms arrive through runtime-owned ports. |
+| `internal/runtime` | `internal/engine`, persisted values/storage contracts implemented by `internal/session`, pure `internal/prompt`, and the `internal/privatefile` path and content guard for prompt inputs. Concrete mechanisms arrive through runtime-owned ports. |
 | `internal/app` | `internal/runtime` through application use cases and mapping code. Application DTOs and ports are app-owned. |
 | TUI, CLI, Feishu, AgentOps adapters | `internal/app` plus adapter-local presentation/transport helpers and independently owned control-plane values. They do not operate concrete runtime subsystems. |
 | `internal/benchmark`, `internal/autodev` | `internal/runtime` as privileged control clients plus their own evaluation or deterministic control-plane mechanisms. |

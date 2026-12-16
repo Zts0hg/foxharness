@@ -16,6 +16,7 @@ import (
 	"github.com/Zts0hg/foxharness/internal/app"
 	"github.com/Zts0hg/foxharness/internal/provider"
 	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/foxharness/internal/tools"
 )
 
 func TestDVAOP002RunnerWaitsForAcceptedWork(t *testing.T) {
@@ -525,4 +526,59 @@ func mustAgentOpsJSON(t *testing.T, value any) json.RawMessage {
 		t.Fatal(err)
 	}
 	return data
+}
+
+/* TestPlanPublicLogResult keeps the exact selected public line through the tool registry. */
+func TestPlanPublicLogResult(t *testing.T) {
+	dir := t.TempDir()
+	raw := `{
+  "Access": "read",
+  "Refresh": "daily"
+}`
+	if err := os.WriteFile(filepath.Join(dir, "sample.log"), []byte(raw), 0600); err != nil {
+		t.Fatal(err)
+	}
+	registry := tools.NewRegistry()
+	registry.Register(NewLogSearchTool(dir))
+	got := registry.Execute(t.Context(), schema.ToolCall{ID: "id", Name: "log_search", Arguments: json.RawMessage(`{"service":"sample","query":"Access","limit":1}`)})
+	if got.IsError || got.Output != `  "Access": "read",` {
+		t.Error("ordinary log was hidden")
+	}
+}
+
+/* TestPlanPublicReportSelection preserves a checked public record when only its first line is selected. */
+func TestPlanPublicReportSelection(t *testing.T) {
+	dir := t.TempDir()
+	line := `{"ID":"report-42","Subject":"Inventory report","Refresh":"daily",`
+	if err := os.WriteFile(filepath.Join(dir, "sample.log"), []byte(line+"\n"+`"format":"plain"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	registry := tools.NewRegistry()
+	registry.Register(NewLogSearchTool(dir))
+	got := registry.Execute(t.Context(), schema.ToolCall{ID: "id", Name: "log_search", Arguments: json.RawMessage(`{"service":"sample","query":"daily","limit":1}`)})
+	if got.IsError || got.Output != line {
+		t.Error("filtered matching line from a public report")
+	}
+}
+
+/* TestPlanAccountStatistics returns ordinary metrics unchanged through the registry. */
+func TestPlanAccountStatistics(t *testing.T) {
+	dir := t.TempDir()
+	registry := tools.NewRegistry()
+	registry.Register(NewLogSearchTool(dir))
+	for _, body := range []string{
+		"{\"Host\":\"urn:uuid:00000000-0000-4000-8000-000000000001\",\"Service\":\"usage\",\n\"Accounts\":{\"active\":7}}",
+		`{"Host":"urn:uuid:00000000-0000-4000-8000-000000000001","Accounts":{"active":7}}`,
+		`{"Host":"urn:uuid:00000000-0000-4000-8000-000000000001","Service":"audit",
+"Accounts":{"reader":{"Access":"read","Refresh":"daily"}}}`,
+		`{"Host":"urn:uuid:00000000-0000-4000-8000-000000000001","Accounts":{"user":{"ID":"user","Count":7}}}`,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "sample.log"), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		got := registry.Execute(t.Context(), schema.ToolCall{ID: "id", Name: "log_search", Arguments: json.RawMessage(`{"service":"sample","query":":","limit":2}`)})
+		if got.IsError || got.Output != body {
+			t.Error("filtered public statistics")
+		}
+	}
 }

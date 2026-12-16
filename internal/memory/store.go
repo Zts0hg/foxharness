@@ -2,6 +2,7 @@ package memory
 
 import (
 	"fmt"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"os"
 	"path/filepath"
 	"strings"
@@ -47,6 +48,9 @@ func (s *Store) EnsureWorkingMemory() error {
 	if path == "" {
 		return nil
 	}
+	if privatefile.Protected(path) {
+		return privatefile.ErrPrivate
+	}
 	if _, err := os.Stat(path); err == nil {
 		return nil
 	} else if !os.IsNotExist(err) {
@@ -60,7 +64,7 @@ func (s *Store) EnsureWorkingMemory() error {
 
 // LoadWorkingMemory reads the session-scoped scratchpad.
 func (s *Store) LoadWorkingMemory() (string, error) {
-	data, err := os.ReadFile(s.WorkingMemoryPath())
+	data, err := privatefile.ReadFile(s.WorkingMemoryPath())
 	if err != nil {
 		return "", fmt.Errorf("failed to read working memory: %w", err)
 	}
@@ -75,6 +79,9 @@ func (s *Store) AppendWorkingMemory(note string) error {
 		return nil
 	}
 	entry := fmt.Sprintf("\n## Note %s\n\n%s\n", s.now().Format(time.RFC3339), note)
+	if privatefile.Protected(s.WorkingMemoryPath()) {
+		return privatefile.ErrPrivate
+	}
 	f, err := os.OpenFile(s.WorkingMemoryPath(), os.O_APPEND|os.O_WRONLY, 0644)
 	if err != nil {
 		return fmt.Errorf("failed to open working memory: %w", err)
@@ -87,6 +94,9 @@ func (s *Store) AppendWorkingMemory(note string) error {
 // ReplaceWorkingMemory replaces the session scratchpad after trimming outer
 // whitespace and preserves the historical single trailing newline.
 func (s *Store) ReplaceWorkingMemory(content string) error {
+	if privatefile.Protected(s.WorkingMemoryPath()) {
+		return privatefile.ErrPrivate
+	}
 	return os.WriteFile(s.WorkingMemoryPath(), []byte(strings.TrimSpace(content)+"\n"), 0644)
 }
 
@@ -113,6 +123,9 @@ func (s *Store) EnsureFiles() error {
 	}
 
 	for path, content := range files {
+		if privatefile.Protected(path) {
+			return privatefile.ErrPrivate
+		}
 		if _, err := os.Stat(path); os.IsNotExist(err) {
 			if err := os.WriteFile(path, []byte(content), 0644); err != nil {
 				return fmt.Errorf("failed to initialize memory file %s: %w", path, err)
@@ -151,6 +164,9 @@ Not recorded.
 // Content is written byte-for-byte without newline or whitespace changes.
 func (s *Store) ReplacePlan(content string) error {
 	path := s.PlanPath()
+	if privatefile.Protected(path) {
+		return privatefile.ErrPrivate
+	}
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return fmt.Errorf("failed to create PLAN.md directory: %w", err)

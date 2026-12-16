@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"fmt"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -433,7 +434,7 @@ Core rules:
 
 func (c *PromptCollector) loadAgentsFile() (string, error) {
 	path := filepath.Join(c.workDir, "AGENTS.md")
-	content, err := os.ReadFile(path)
+	content, err := privatefile.ReadFile(path)
 	if os.IsNotExist(err) {
 		return "", nil
 	}
@@ -488,7 +489,7 @@ func mentionedSkillNames(input string) []string {
 func (c *PromptCollector) loadSkill(name string) (loadedSkill, error) {
 	path := filepath.Join(c.workDir, ".foxharness", "skills", name, "SKILL.md")
 
-	content, err := os.ReadFile(path)
+	content, err := privatefile.ReadFile(path)
 	if os.IsNotExist(err) {
 		return loadedSkill{}, fmt.Errorf("用户请求了 Skill $%s，但文件不存在: %s", name, path)
 	}
@@ -566,7 +567,7 @@ func (c *PromptCollector) loadWorkingMemory() (string, error) {
 		return "", nil
 	}
 
-	data, err := os.ReadFile(c.memoryPath)
+	data, err := privatefile.ReadFile(c.memoryPath)
 	if os.IsNotExist(err) {
 		return "", nil
 	}

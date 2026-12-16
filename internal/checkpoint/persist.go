@@ -40,7 +40,7 @@ func (c *FileCheckpointer) RestoreStateFromLog() error {
 	c.state = FileHistoryState{TrackedFiles: make(map[string]bool)}
 	c.recordSeq = 0
 
-	f, err := os.Open(c.logPath)
+	f, err := c.fs.Open(c.logPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil

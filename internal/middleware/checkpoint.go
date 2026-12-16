@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"encoding/json"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"log"
 	"path/filepath"
 	"strings"
@@ -40,6 +41,9 @@ func (m *checkpointMiddleware) BeforeExecute(ctx context.Context, call schema.To
 	filePath := m.filePath(call)
 	if filePath == "" {
 		return Allow(), nil
+	}
+	if privatefile.Protected(filePath) {
+		return Deny(privatefile.ErrPrivate.Error()), nil
 	}
 	messageID := ""
 	if m.getMessageID != nil {

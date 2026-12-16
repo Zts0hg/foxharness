@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"os"
 	"path/filepath"
 	"sync"
@@ -72,6 +73,9 @@ func (h *StateHistory) SnapshotBeforeMessage(messageSeq int64) error {
 	if err := os.MkdirAll(filepath.Dir(h.path), 0755); err != nil {
 		return fmt.Errorf("创建 session state 历史目录失败: %w", err)
 	}
+	if privatefile.Protected(h.path) {
+		return privatefile.ErrPrivate
+	}
 	f, err := os.OpenFile(h.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
 	if err != nil {
 		return fmt.Errorf("打开 session state 历史失败: %w", err)
@@ -98,6 +102,9 @@ func (h *StateHistory) RestoreBeforeMessage(messageSeq int64) error {
 	if err != nil {
 		return err
 	}
+	if privatefile.Protected(h.store.PlanPath()) || privatefile.Protected(h.store.TodoPath()) || privatefile.ContainsStore(record.Plan.Content) || privatefile.ContainsStore(record.Todo.Content) {
+		return privatefile.ErrPrivate
+	}
 	if err := restoreStateFile(h.store.PlanPath(), record.Plan); err != nil {
 		return err
 	}
@@ -119,6 +126,9 @@ func (h *StateHistory) hasSnapshotLocked(messageSeq int64) (bool, error) {
 }
 
 func (h *StateHistory) snapshotLocked(messageSeq int64) (stateSnapshotRecord, error) {
+	if privatefile.Protected(h.path) {
+		return stateSnapshotRecord{}, privatefile.ErrPrivate
+	}
 	f, err := os.Open(h.path)
 	if errors.Is(err, os.ErrNotExist) {
 		return stateSnapshotRecord{}, ErrStateSnapshotNotFound
@@ -151,7 +161,7 @@ func (h *StateHistory) snapshotLocked(messageSeq int64) (stateSnapshotRecord, er
 }
 
 func readStateFile(path string) (stateFile, error) {
-	data, err := os.ReadFile(path)
+	data, err := privatefile.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return stateFile{Exists: false}, nil
 	}
@@ -162,6 +172,9 @@ func readStateFile(path string) (stateFile, error) {
 }
 
 func restoreStateFile(path string, state stateFile) error {
+	if privatefile.Protected(path) || privatefile.ContainsStore(state.Content) {
+		return privatefile.ErrPrivate
+	}
 	if !state.Exists {
 		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("删除 session state 文件失败: %w", err)

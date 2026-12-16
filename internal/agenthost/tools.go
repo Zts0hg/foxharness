@@ -25,10 +25,10 @@ func (c *composition) toolRegistry(ctx context.Context, a foxruntime.RunAssembly
 	}
 	coordinator := permission.NewCoordinator(permission.Config{State: services.permission, Workspace: c.config.WorkDir, CWD: c.config.WorkDir, Approver: approvalResponder{responder: c.config.PermissionResponder}})
 	registry := tools.NewRegistry()
-	registry.Register(tools.NewReadFileTool(c.config.WorkDir))
-	registry.Register(tools.NewWriteFileTool(c.config.WorkDir))
+	registry.Register(tools.NewReadFileTool(c.config.WorkDir).WithUserHome(c.config.UserHome))
+	registry.Register(tools.NewWriteFileTool(c.config.WorkDir).WithUserHome(c.config.UserHome))
 	registry.Register(tools.NewBashTool(c.config.WorkDir))
-	registry.Register(tools.NewEditFileTool(c.config.WorkDir))
+	registry.Register(tools.NewEditFileTool(c.config.WorkDir).WithUserHome(c.config.UserHome))
 	registry.Register(tools.NewReadTodoTool(a.Session.RootDir))
 	registry.Register(tools.NewUpdateTodoTool(a.Session.RootDir))
 	childConfig := childruntime.Config{Provider: r.provider, WorkDir: c.config.WorkDir, HomeDir: c.config.UserHome, ParentProfile: childruntime.ParentProfile(foxruntime.Embedded), ProviderProtocol: r.model.Protocol, Model: r.model.Model, Effort: a.Spec.Effort, Services: a.Services, ParentTools: a.AllowedTools, Permission: coordinator, MaxTurns: a.Spec.MaxTurns}

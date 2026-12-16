@@ -325,13 +325,13 @@ func newCompactor(modelProvider provider.LLMProvider, model, sessionDir string) 
 
 func (r *Runner) buildRegistry(store *session.FileStore, assembly foxruntime.RunAssembly, supervisor *tools.BashProcessSupervisor) (tools.Registry, error) {
 	registry := tools.NewRegistry()
-	registry.Register(tools.NewReadFileTool(r.config.WorkDir))
+	registry.Register(tools.NewReadFileTool(r.config.WorkDir).WithUserHome(r.config.HomeDir))
 	if assembly.Spec.ReadOnly {
 		registry.Register(tools.NewReadOnlyBashTool(r.config.WorkDir))
 	} else {
 		registry.Register(tools.NewSupervisedBashTool(r.config.WorkDir, supervisor))
-		registry.Register(tools.NewWriteFileTool(r.config.WorkDir))
-		registry.Register(tools.NewEditFileTool(r.config.WorkDir))
+		registry.Register(tools.NewWriteFileTool(r.config.WorkDir).WithUserHome(r.config.HomeDir))
+		registry.Register(tools.NewEditFileTool(r.config.WorkDir).WithUserHome(r.config.HomeDir))
 	}
 	if err := mcpintegration.Mount(registry, assembly.Services); err != nil {
 		return nil, err

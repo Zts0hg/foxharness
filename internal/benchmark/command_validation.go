@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"github.com/Zts0hg/foxharness/internal/processtree"
 )
 
@@ -69,8 +70,8 @@ func executeCommandValidation(ctx context.Context, workDir, command string, conf
 	}
 	cleanupErr = errors.Join(cleanupErr, processTree.Close(config.reapTimeout))
 
-	result.Stdout = stdout.String()
-	result.Stderr = stderr.String()
+	result.Stdout = privatefile.Output(stdout.String())
+	result.Stderr = privatefile.Output(stderr.String())
 	result.StdoutOverflow = stdout.Overflowed()
 	result.StderrOverflow = stderr.Overflowed()
 	if terminalErr != nil {

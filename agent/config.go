@@ -11,6 +11,9 @@ const APIVersion = "1.0.0"
 /* ProviderProtocol selects an existing supported provider protocol. */
 type ProviderProtocol string
 
+/* ProviderResponses selects the Responses protocol for ChatGPT. */
+const ProviderResponses ProviderProtocol = "openai-responses"
+
 const (
 	/* ProviderOpenAI selects the existing OpenAI-compatible provider. */
 	ProviderOpenAI ProviderProtocol = "openai"
@@ -20,6 +23,9 @@ const (
 
 /* AuthMode selects the existing provider's authentication behavior. */
 type AuthMode string
+
+/* AuthChatGPT uses an explicit registration created by fox config login. */
+const AuthChatGPT AuthMode = "chatgpt"
 
 const (
 	/* AuthAPIKey uses the explicit API key; it is the default when Auth is empty. */
@@ -36,14 +42,16 @@ process-local and must be resupplied after JSON decoding.
 type ModelDefinition struct {
 	/* ID is the local selection key used by DefaultModel and RunOptions.Model. */
 	ID string `json:"id"`
-	/* Provider is the supported protocol, currently openai or claude. */
+	/* Provider selects the model protocol. */
 	Provider ProviderProtocol `json:"provider"`
 	/* Model is the actual remote provider model, independent of the local ID. */
 	Model string `json:"model"`
 	/* BaseURL is the existing provider's compatible endpoint base URL. */
 	BaseURL string `json:"baseURL"`
-	/* Auth selects api-key or none; empty uses api-key. */
+	/* Auth defaults to api-key. */
 	Auth AuthMode `json:"auth,omitempty"`
+	/* ChatGPTAccount selects a registration under Config.UserHome. Leave BaseURL and APIKey empty for this mode. */
+	ChatGPTAccount string `json:"chatGPTAccount,omitempty"`
 	/* APIKey is the explicit provider credential and is never serialized. */
 	APIKey string `json:"-"`
 }

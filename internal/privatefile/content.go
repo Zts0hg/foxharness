@@ -1,0 +1,40 @@
+package privatefile
+
+import (
+	"io"
+	"os"
+	"strings"
+)
+
+// These are the exact headers written by internal/chatgpt. Avoid guessing
+// from ordinary JSON fields in permissions, logs or account reports.
+const (
+	storeHeader       = "{\"Format\":\"FoxHarness-ChatGPT-Store-v1\","
+	sealedStoreHeader = "FoxHarness-ChatGPT-DPAPI-v1\x00"
+)
+
+/* ContainsStore recognizes raw account files in text, including command output. */
+func ContainsStore(text string) bool {
+	return strings.Contains(text, storeHeader) || strings.Contains(text, sealedStoreHeader)
+}
+
+/* Output suppresses direct credential file dumps in command results. */
+func Output(text string) string {
+	if ContainsStore(text) {
+		return ErrPrivate.Error()
+	}
+	return text
+}
+
+/* CheckContent reads the file signature without moving the backup source offset. */
+func CheckContent(file *os.File) error {
+	var header [max(len(storeHeader), len(sealedStoreHeader))]byte
+	n, err := file.ReadAt(header[:], 0)
+	if err != nil && err != io.EOF {
+		return err
+	}
+	if ContainsStore(string(header[:n])) {
+		return ErrPrivate
+	}
+	return nil
+}

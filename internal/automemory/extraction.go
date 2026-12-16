@@ -92,9 +92,9 @@ func (e *Extractor) Run(ctx context.Context, runMessages []schema.Message, track
 // MemoryDirGuard middleware (REQ-013 / PLD-4).
 func (e *Extractor) buildRegistry() tools.Registry {
 	reg := tools.NewRegistry()
-	reg.Register(tools.NewReadFileTool(e.workDir))
-	reg.Register(tools.NewWriteFileTool(e.workDir))
-	reg.Register(tools.NewEditFileTool(e.workDir))
+	reg.Register(tools.NewReadFileTool(e.workDir).WithUserHome(e.store.dirs.homeDir))
+	reg.Register(tools.NewWriteFileTool(e.workDir).WithUserHome(e.store.dirs.homeDir))
+	reg.Register(tools.NewEditFileTool(e.workDir).WithUserHome(e.store.dirs.homeDir))
 	reg.Use(middleware.NewMemoryDirGuard(e.workDir, []string{e.store.UserGlobalDir(), e.store.ProjectDir()}))
 	return reg
 }

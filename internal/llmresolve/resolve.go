@@ -19,5 +19,8 @@ func FromUserSettings(homeDir string, cli llmconfig.CLIOverrides, lookup llmconf
 	if err != nil {
 		return llmconfig.ResolvedConfig{}, fmt.Errorf("resolve LLM configuration: %w", err)
 	}
+	if resolved.Auth == llmconfig.AuthChatGPT {
+		resolved.UserHome = homeDir
+	}
 	return resolved, nil
 }

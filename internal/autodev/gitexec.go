@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"github.com/Zts0hg/foxharness/internal/processtree"
 )
 
@@ -46,7 +47,7 @@ func (w *boundedCommandStream) Write(p []byte) (int, error) {
 func (w *boundedCommandStream) snapshot() (string, bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	return string(w.data), w.overflow
+	return privatefile.Output(string(w.data)), w.overflow
 }
 
 // ExecGitRunner is the production GitRunner backed by a supervised process

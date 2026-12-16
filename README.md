@@ -137,6 +137,24 @@ Make sure `$GOPATH/bin` is in your `PATH`.
 
 ## Configure
 
+### Use a ChatGPT plan
+
+Run `fox config login` in a local interactive terminal. Open the sign-in link on the same machine, authorize Fox Harness to use your plan and select a model and profile name. The optional connection test makes a real model request. If you keep the suggested name, try:
+
+```bash
+fox -llm-provider chatgpt
+fox exec -llm-provider chatgpt "Summarize this repository"
+```
+
+This uses [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) and the public Responses API. You need an eligible account and plan permission. No OpenAI API key or Codex installation is required. Remove conflicting endpoint, authentication or key overrides. Fox never switches billing methods automatically. Usage may consume included allowance or credits under your [ChatGPT settings](https://chatgpt.com/settings/usage). A default profile also applies to automation, benchmarks, remote tasks and auxiliary model calls. Choose the profile explicitly to keep other workloads on their current default.
+
+- Use `/model` to fetch the latest list, or `/model <ID>` to switch. The official list can differ from Codex. Use `-model <ID>` for one launch.
+- Use `fox config status` to find account IDs. Use `fox config login <account-id>` to renew and `fox config logout <account-id>` to sign out. Inside a plan session use `/login`, `/login cancel`, `/status` and `/logout`. To switch accounts, save a profile for each and start Fox with the desired profile.
+- Go hosts select `agent.ProviderResponses` and `agent.AuthChatGPT` with `ChatGPTAccount` set to the registration ID and `Model` set to the selected slug. Use the same `Config.UserHome`. Leave `APIKey` and `BaseURL` empty.
+- Protect `~/.foxharness/chatgpt/` like a password. Do not share it with other users or untrusted processes. Only profile metadata is stored in settings. Fox blocks direct access through built-in file tools and suppresses whole account file dumps from captured commands and log search. Programs running as your OS user can still read your credentials. Fox does not screen text you paste or messages supplied by extensions. Keep credentials out of prompts, logs and extension data. If local sign-out cannot confirm revocation, disconnect the app in ChatGPT settings.
+
+### Other providers
+
 foxharness does not choose a built-in LLM provider. Configure a user-level
 provider profile in `~/.foxharness/settings.json` before running `fox`.
 
@@ -301,6 +319,9 @@ fox exec [options] [prompt]  # run once and print the result
 fox -p [options] [prompt]    # run once and print the result
 fox autodev [backlog-path]   # drain the backlog autonomously (SDD pipeline per item)
 fox config [add|list|default [name]]  # interactively add/list/set-default an LLM provider
+fox config login [account-id]   # set up a ChatGPT profile or renew an account
+fox config status               # list local ChatGPT accounts and IDs
+fox config logout <account-id>  # sign out of one account
 fox render [options]         # render a built-in TUI scene to a self-contained HTML snapshot
 ```
 
@@ -310,10 +331,10 @@ Common options:
 | --- | --- |
 | `-C`, `-workdir` | Working directory. Defaults to `.`. |
 | `-llm-provider` | Named provider profile from `llm.providers`. |
-| `-protocol` | Protocol override: `openai` or `claude`. |
+| `-protocol` | Choose `openai`, `claude` or `openai-responses`. For ChatGPT, run `fox config login` and select the saved profile with `-llm-provider`. |
 | `-base-url` | API base URL override. |
 | `-model` | Model id override. |
-| `-auth` | Auth mode override: `api-key` or `none`. |
+| `-auth` | Choose `api-key`, `none` or `chatgpt`. The last requires an account-bound `openai-responses` profile. |
 | `-api-key-env` | Environment variable containing the API key. |
 | `-api-key` | Direct API key value; prefer `-api-key-env`. |
 | `-thinking` | Enable legacy per-turn thinking mode. |

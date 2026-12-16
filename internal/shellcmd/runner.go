@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"github.com/Zts0hg/foxharness/internal/processtree"
 	"github.com/Zts0hg/foxharness/internal/toolresult"
 )
@@ -44,7 +45,7 @@ func run(ctx context.Context, workDir, command string, timeout time.Duration, st
 	cmd := exec.Command("bash", "-c", command)
 	cmd.Dir = workDir
 
-	output := newBoundedOutput(MaxOutputBytes)
+	output := NewBoundedOutput(MaxOutputBytes)
 	cmd.Stdout = output
 	cmd.Stderr = output
 
@@ -98,18 +99,21 @@ func run(ctx context.Context, workDir, command string, timeout time.Duration, st
 	return result
 }
 
-type boundedOutput struct {
+/* BoundedOutput captures concurrent output up to a byte limit. */
+type BoundedOutput struct {
 	mu        sync.Mutex
 	limit     int
 	buf       []byte
 	truncated bool
 }
 
-func newBoundedOutput(limit int) *boundedOutput {
-	return &boundedOutput{limit: limit}
+/* NewBoundedOutput creates a guarded buffer for a single command. */
+func NewBoundedOutput(limit int) *BoundedOutput {
+	return &BoundedOutput{limit: limit}
 }
 
-func (b *boundedOutput) Write(p []byte) (int, error) {
+/* Write accepts all bytes and records whether the output exceeded its cap. */
+func (b *BoundedOutput) Write(p []byte) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
@@ -131,13 +135,15 @@ func (b *boundedOutput) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (b *boundedOutput) String() string {
+/* String suppresses direct output of the complete account file. */
+func (b *BoundedOutput) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return string(b.buf)
+	return privatefile.Output(string(b.buf))
 }
 
-func (b *boundedOutput) Truncated() bool {
+/* Truncated reports whether any command output was discarded. */
+func (b *BoundedOutput) Truncated() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.truncated

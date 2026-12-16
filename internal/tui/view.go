@@ -232,6 +232,10 @@ func (m Model) View() string {
 		return m.fitOverlayToTerminal(full, card)
 	}
 
+	if m.planPicker != nil {
+		card := inputStyle.Width(width).Render(m.planPicker.view(width, m.height, m.modelName))
+		return m.fitOverlayToTerminal(outerStyle.Render(card), card)
+	}
 	if m.effortForm != nil {
 		card := inputStyle.Width(width).Render(m.effortForm.view(width))
 		chrome := outerStyle.GetVerticalFrameSize() +

@@ -18,7 +18,7 @@
 //	-p, -print  Print response and exit without TUI
 //	-model      LLM model id override
 //	-llm-provider  LLM provider profile id
-//	-protocol   LLM provider protocol: openai or claude
+//	-protocol   LLM provider protocol: openai, claude or openai-responses (requires a ChatGPT profile from fox config login)
 //	-thinking   Enable legacy per-turn Thinking mode
 //	-max-turns  Maximum number of agent turns; 0 means unlimited (default: 0)
 //	-session    Resume a specific session ID
@@ -137,19 +137,7 @@ func main() {
 	if mode == launchTUI {
 		cfg.Prompt = strings.TrimSpace(cfg.Prompt)
 		onSave := func(model string) error {
-			if resolvedLLM.SettingsProviderID == "" {
-				return nil
-			}
-			current, _ := settings.Load(homeDir)
-			if err := settings.SetProviderModel(current, resolvedLLM.SettingsProviderID, model); err != nil {
-				log.Printf("[Settings] failed to update provider model: %v", err)
-				return err
-			}
-			if err := settings.Save(homeDir, current); err != nil {
-				log.Printf("[Settings] failed to save model: %v", err)
-				return err
-			}
-			return nil
+			return saveSelectedModel(homeDir, resolvedLLM, model)
 		}
 		autodevLauncher := func(ctx context.Context, backlogPath string, reporter autodev.Reporter) error {
 			return runAutodev(ctx, autodevConfigForTUILaunch(cfg, backlogPath), reporter)
@@ -159,6 +147,7 @@ func main() {
 			EffortOverride: cfg.EffortOverride, ProviderID: cfg.ResolvedLLM.ProviderID,
 			ProviderProfileID: cfg.ResolvedLLM.SettingsProviderID,
 			ProviderProtocol:  cfg.ResolvedLLM.Protocol,
+			Plan:              planControls(homeDir, cfg.ResolvedLLM.ChatGPTAccount),
 			Autodev:           autodevLauncher,
 			Initialize: func(ctx context.Context, interactions tui.Interactions) (tui.Startup, error) {
 				return newTUIStartup(ctx, cfg, interactions, onSave)
@@ -356,7 +345,13 @@ func runConfig(homeDir string, subArgs []string) error {
 		Interactive: term.IsTerminal(fd),
 		NewProvider: provider.NewProbeProvider,
 	}
-	return configcmd.Run(context.Background(), deps, subArgs)
+	ctx := context.Background()
+	if len(subArgs) > 0 && subArgs[0] == "logout" {
+		interrupted, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		ctx = interrupted
+	}
+	return configcmd.Run(ctx, deps, subArgs)
 }
 
 // reportResolveError prints the first-run onboarding guidance and reports true
@@ -457,9 +452,9 @@ func parseArgs(args []string, output io.Writer) (foxConfig, launchMode, error) {
 	fs.StringVar(&cfg.Prompt, "prompt", "", "user task prompt")
 	fs.StringVar(&cfg.Model, "model", "", "LLM model id override")
 	fs.StringVar(&cfg.LLM.ProviderID, "llm-provider", "", "LLM provider profile id")
-	fs.StringVar(&cfg.LLM.Protocol, "protocol", "", "LLM provider protocol: openai or claude")
+	fs.StringVar(&cfg.LLM.Protocol, "protocol", "", "LLM provider protocol: openai, claude or openai-responses (requires a ChatGPT profile from fox config login)")
 	fs.StringVar(&cfg.LLM.BaseURL, "base-url", "", "LLM API base URL")
-	fs.StringVar(&cfg.LLM.Auth, "auth", "", "LLM auth mode: api-key or none")
+	fs.StringVar(&cfg.LLM.Auth, "auth", "", "LLM auth mode: api-key, none or chatgpt (requires a profile from fox config login)")
 	fs.StringVar(&cfg.LLM.APIKeyEnv, "api-key-env", "", "environment variable containing the LLM API key")
 	fs.StringVar(&cfg.LLM.APIKey, "api-key", "", "LLM API key value; prefer -api-key-env for routine use")
 	fs.StringVar(&cfg.EffortOverride, "effort", "", "reasoning effort override for the resolved provider protocol")
@@ -563,4 +558,24 @@ func readPrompt(input string) (string, error) {
 	}
 
 	return prompt, nil
+}
+
+/* saveSelectedModel only persists a choice for the registration that supplied its catalog. */
+func saveSelectedModel(home string, selected llmconfig.ResolvedConfig, model string) error {
+	id := selected.SettingsProviderID
+	if id == "" {
+		return nil
+	}
+	current, err := settings.Load(home)
+	if err != nil {
+		return err
+	}
+	profile, ok := current.LLM.Providers[id]
+	if !ok || strings.TrimSpace(profile.ChatGPTAccount) != selected.ChatGPTAccount {
+		return errors.New("provider profile changed, restart Fox before saving the selected model")
+	}
+	if err := settings.SetProviderModel(current, id, model); err != nil {
+		return err
+	}
+	return settings.Save(home, current)
 }
