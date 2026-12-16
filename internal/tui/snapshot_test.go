@@ -76,6 +76,24 @@ func TestRenderSceneANSIPreservesStyling(t *testing.T) {
 	}
 }
 
+func TestRecolorForImagePreservesExtendedColorSequences(t *testing.T) {
+	for _, tc := range []struct{ input, want string }{
+		{"38;2;45;42;46", "38;2;45;42;46"},
+		{"1;48;2;45;42;46;4", "1;48;2;45;42;46;4"},
+		{"38;5;45", "38;5;45"},
+		{"58;5;39;36", "58;5;39;38;2;120;220;232"},
+		{"38;2;31;39;42;48;5;90", "38;2;31;39;42;48;5;90"},
+		{"48;2;45", "48;2;45"},
+		{"38", "38"},
+	} {
+		got := RecolorForImage("\x1b[" + tc.input + "mtext")
+		want := truecolorFG(snapshotForeground) + "\x1b[" + tc.want + "mtext"
+		if got != want {
+			t.Errorf("RecolorForImage(%q) = %q, want %q", tc.input, got, want)
+		}
+	}
+}
+
 func TestRecolorForImageMapsPaletteToTruecolor(t *testing.T) {
 	// codex-theme frames use 16-color ANSI (e.g. cyan=36, magenta=35,
 	// bright-black=90). RecolorForImage must rewrite these to the fixed Monokai

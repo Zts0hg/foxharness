@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
 )
 
 func TestCodexMarkdownRendersHeadingsListsAndInlineStyles(t *testing.T) {
@@ -51,6 +52,47 @@ func TestCodexMarkdownUsesCodexAnsiStyles(t *testing.T) {
 		if !strings.Contains(rendered, want) {
 			t.Fatalf("rendered markdown missing ANSI style %q:\n%s", want, rendered)
 		}
+	}
+}
+
+func TestMarkdownStyleFollowsTerminalColorProfile(t *testing.T) {
+	previous := lipgloss.ColorProfile()
+	previousRenderer := markdownStyleRenderer.ColorProfile()
+	previousAccent := markdownAccentColor
+	t.Cleanup(func() {
+		lipgloss.SetColorProfile(previous)
+		markdownStyleRenderer.SetColorProfile(previousRenderer)
+		markdownAccentColor = previousAccent
+	})
+
+	for _, tc := range []struct {
+		name    string
+		profile termenv.Profile
+		want    string
+		avoid   []string
+	}{
+		{"256 colors", termenv.ANSI256, "38;5;", []string{"38;2;", "48;2;"}},
+		{"16 colors", termenv.ANSI, "\x1b[", []string{"38;", "48;"}},
+		{"truecolor", termenv.TrueColor, "38;2;", nil},
+		{"offline", termenv.Ascii, "38;2;", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lipgloss.SetColorProfile(tc.profile)
+			markdownAccentColor = lipgloss.Color("#005f87")
+			inline := renderMarkdown("`code`", 80)
+			markdownAccentColor = lipgloss.Color("6")
+			block := renderMarkdown("```go\nx := 1\n```", 80)
+			for kind, output := range map[string]string{"inline": inline, "code block": block} {
+				if !strings.Contains(output, tc.want) {
+					t.Errorf("%s missing %q in %q", kind, tc.want, output)
+				}
+				for _, seq := range tc.avoid {
+					if strings.Contains(output, seq) {
+						t.Errorf("%s exceeds terminal color depth with %q in %q", kind, seq, output)
+					}
+				}
+			}
+		})
 	}
 }
 

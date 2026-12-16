@@ -54,8 +54,20 @@ func applyMarkdownTheme(theme tuiTheme, light bool) {
 
 func newMarkdownStyleRenderer() *lipgloss.Renderer {
 	renderer := lipgloss.NewRenderer(io.Discard)
-	renderer.SetColorProfile(termenv.TrueColor)
+	renderer.SetColorProfile(markdownColorProfile())
 	return renderer
+}
+
+/*
+markdownColorProfile follows the TUI because the Markdown renderer writes
+to io.Discard and cannot detect a terminal. Preserve full color for offline
+rendering when Lip Gloss reports no color profile.
+*/
+func markdownColorProfile() termenv.Profile {
+	if profile := lipgloss.ColorProfile(); profile != termenv.Ascii {
+		return profile
+	}
+	return termenv.TrueColor
 }
 
 func renderMarkdown(markdown string, width int) string {
@@ -63,6 +75,7 @@ func renderMarkdown(markdown string, width int) string {
 	if markdown == "" {
 		return ""
 	}
+	markdownStyleRenderer.SetColorProfile(markdownColorProfile())
 	width = max(width, 20)
 	normalized := unwrapMarkdownTableFences(markdown)
 	renderer := codexMarkdownRenderer{
@@ -248,7 +261,13 @@ func highlightCodeBlock(text string, lang string) string {
 	if err != nil {
 		return markdownCodeBlockStyle().Render(text)
 	}
-	formatter := formatters.Get("terminal16m")
+	formatter := formatters.TTY16m
+	switch markdownStyleRenderer.ColorProfile() {
+	case termenv.ANSI256:
+		formatter = formatters.TTY256
+	case termenv.ANSI:
+		formatter = formatters.TTY16
+	}
 	style := styles.Get(markdownCodeHighlightStyle)
 	var out bytes.Buffer
 	if err := formatter.Format(&out, style, iterator); err != nil {

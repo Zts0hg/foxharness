@@ -60,21 +60,28 @@ func RecolorForImage(frame string) string {
 	return defaultFG + recolored
 }
 
-// convertSGRColorParams rewrites the 16-color foreground/background parameters
-// of one SGR sequence to truecolor using the Monokai Pro palette, preserving
-// every non-color parameter.
+/*
+convertSGRColorParams converts 16-color SGR codes to the export palette.
+Consume extended colors together with their arguments so that a channel or
+palette index such as 45 in 38;2;45;42;46 is never treated as a background.
+*/
 func convertSGRColorParams(params string) string {
 	if params == "" {
 		return "0"
 	}
-	out := make([]string, 0, 8)
-	for _, p := range strings.Split(params, ";") {
-		n, err := strconv.Atoi(p)
+	fields := strings.Split(params, ";")
+	out := make([]string, 0, len(fields))
+	for i := 0; i < len(fields); i++ {
+		n, err := strconv.Atoi(fields[i])
 		if err != nil {
-			out = append(out, p)
+			out = append(out, fields[i])
 			continue
 		}
 		switch {
+		case n == 38 || n == 48 || n == 58:
+			width := extendedColorWidth(fields[i:])
+			out = append(out, fields[i:i+width]...)
+			i += width - 1
 		case n >= 30 && n <= 37:
 			out = append(out, truecolorParams("38", monokaiDarkPalette[n-30]))
 		case n >= 90 && n <= 97:
@@ -86,10 +93,28 @@ func convertSGRColorParams(params string) string {
 		case n == 39:
 			out = append(out, truecolorParams("38", snapshotForeground))
 		default:
-			out = append(out, p)
+			out = append(out, fields[i])
 		}
 	}
 	return strings.Join(out, ";")
+}
+
+/*
+extendedColorWidth counts the selector, color mode and available arguments.
+A truncated sequence can end before the palette index or the last RGB channel.
+*/
+func extendedColorWidth(fields []string) int {
+	if len(fields) < 2 {
+		return len(fields)
+	}
+	switch fields[1] {
+	case "5":
+		return min(3, len(fields))
+	case "2":
+		return min(5, len(fields))
+	default:
+		return 2
+	}
 }
 
 func truecolorParams(layer string, hex string) string {
