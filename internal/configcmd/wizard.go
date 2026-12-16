@@ -22,6 +22,8 @@ type ProviderFactory func(llmconfig.ResolvedConfig) (provider.LLMProvider, error
 // the flow is unit-testable with a scripted Prompter and a temporary home
 // directory.
 type Wizard struct {
+	ctx         context.Context
+	plans       planClient
 	HomeDir     string
 	Env         llmconfig.EnvLookup
 	Prompter    Prompter
@@ -37,12 +39,15 @@ func (w *Wizard) AddProfile() error {
 	for _, p := range Catalog {
 		sourceOptions = append(sourceOptions, p.ID)
 	}
-	sourceOptions = append(sourceOptions, "Custom (enter all fields)")
+	sourceOptions = append(sourceOptions, "Custom (enter all fields)", "Sign in with ChatGPT (plan usage)")
 	idx, err := w.Prompter.Choose("Choose a provider", sourceOptions)
 	if err != nil {
 		return err
 	}
 
+	if idx == len(Catalog)+1 {
+		return w.setupPlan()
+	}
 	custom := idx >= len(Catalog)
 	var preset Preset
 	if !custom {
@@ -58,6 +63,12 @@ func (w *Wizard) AddProfile() error {
 		return err
 	}
 
+	return w.finishProfile(id, profile)
+}
+
+/* finishProfile applies the same probe and persistence rules to all profiles. */
+func (w *Wizard) finishProfile(id string, profile llmconfig.Profile) error {
+	id = strings.TrimSpace(id)
 	if err := w.offerProbe(id, profile); err != nil {
 		return err
 	}
@@ -66,7 +77,13 @@ func (w *Wizard) AddProfile() error {
 	if err != nil {
 		return fmt.Errorf("load settings: %w", err)
 	}
-	if _, exists := loaded.LLM.Providers[id]; exists {
+	old, exists := loaded.LLM.Providers[id]
+	newPlan := strings.EqualFold(strings.TrimSpace(profile.Auth), llmconfig.AuthChatGPT)
+	oldPlan := strings.EqualFold(strings.TrimSpace(old.Auth), llmconfig.AuthChatGPT)
+	if newPlan {
+		fmt.Fprintln(w.Out, defaultNotice)
+	}
+	if exists {
 		ok, err := w.Prompter.YesNo(fmt.Sprintf("Profile %q already exists. Overwrite?", id), false)
 		if err != nil {
 			return err
@@ -83,6 +100,9 @@ func (w *Wizard) AddProfile() error {
 	setDefault, err := w.Prompter.YesNo(fmt.Sprintf("Set %q as the default provider?", id), true)
 	if err != nil {
 		return err
+	}
+	if !setDefault && (newPlan || oldPlan) && strings.TrimSpace(loaded.LLM.DefaultProvider) == id {
+		return fmt.Errorf("profile %q is already the default. Choose another profile name or change the default before overwriting it. No changes saved", id)
 	}
 	if setDefault {
 		if err := settings.SetDefaultProvider(loaded, id); err != nil {
@@ -225,6 +245,9 @@ func (w *Wizard) offerProbe(id string, profile llmconfig.Profile) error {
 	if w.NewProvider == nil {
 		return nil
 	}
+	if strings.EqualFold(strings.TrimSpace(profile.Auth), llmconfig.AuthChatGPT) {
+		fmt.Fprintln(w.Out, "The optional connection probe sends a real request and uses your ChatGPT plan.")
+	}
 	want, err := w.Prompter.YesNo("Test the connection now?", false)
 	if err != nil {
 		return err
@@ -248,6 +271,9 @@ func (w *Wizard) probe(id string, profile llmconfig.Profile) {
 	if err != nil {
 		fmt.Fprintf(w.Out, "Probe skipped: configuration unresolved (%v).\n", err)
 		return
+	}
+	if resolved.Auth == llmconfig.AuthChatGPT {
+		resolved.UserHome = w.HomeDir
 	}
 	llm, err := w.NewProvider(resolved)
 	if err != nil {
@@ -281,6 +307,10 @@ func (w *Wizard) ListProfiles() error {
 		if id == loaded.LLM.DefaultProvider {
 			marker = "* "
 		}
+		if strings.EqualFold(strings.TrimSpace(profile.Auth), llmconfig.AuthChatGPT) {
+			fmt.Fprintf(w.Out, "%s%-14s ChatGPT plan  %s  %s\n", marker, id, profile.ChatGPTAccount, profile.Model)
+			continue
+		}
 		fmt.Fprintf(w.Out, "%s%-14s %s  %s\n", marker, id, profile.Protocol, profile.Model)
 	}
 	if loaded.LLM.DefaultProvider == "" {
@@ -307,6 +337,10 @@ func (w *Wizard) SetDefault(id string) error {
 			return err
 		}
 		id = ids[idx]
+	}
+	id = strings.TrimSpace(id)
+	if strings.EqualFold(strings.TrimSpace(loaded.LLM.Providers[id].Auth), llmconfig.AuthChatGPT) {
+		fmt.Fprintln(w.Out, defaultNotice)
 	}
 	if err := settings.SetDefaultProvider(loaded, id); err != nil {
 		return err

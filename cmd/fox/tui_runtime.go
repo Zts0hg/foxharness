@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/Zts0hg/foxharness/internal/mcpintegration"
 	"github.com/Zts0hg/foxharness/internal/media"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"log"
 	"os"
 	"path/filepath"
@@ -897,7 +898,7 @@ func containsDirectUserMessage(messages []schema.Message, content string) bool {
 }
 
 func snapshotTUIInstructions(workDir string) []string {
-	content, err := os.ReadFile(filepath.Join(workDir, "AGENTS.md"))
+	content, err := privatefile.ReadFile(filepath.Join(workDir, "AGENTS.md"))
 	if err != nil || len(content) == 0 {
 		return nil
 	}

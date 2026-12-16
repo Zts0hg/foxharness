@@ -82,3 +82,43 @@ func TestStateHistoryMissingSnapshot(t *testing.T) {
 		t.Fatalf("RestoreBeforeMessage() error = %v, want ErrStateSnapshotNotFound", err)
 	}
 }
+
+/* TestPlanPrivateState covers late aliases to live credentials and stale snapshots. */
+func TestPlanPrivateState(t *testing.T) {
+	for _, name := range []string{"PLAN.md", "TODO.md", "state_history.jsonl"} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			store := NewSessionStore(dir, dir)
+			if err := store.EnsureFiles(); err != nil {
+				t.Fatal(err)
+			}
+			history := NewStateHistory(store)
+			if err := history.SnapshotBeforeMessage(1); err != nil {
+				t.Fatal(err)
+			}
+			db := filepath.Join(dir, ".foxharness", "chatgpt", "accounts.json")
+			if err := os.MkdirAll(filepath.Dir(db), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(db, []byte(`{"fake":"marker"}`), 0600); err != nil {
+				t.Fatal(err)
+			}
+			target := filepath.Join(dir, name)
+			if err := os.Remove(target); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(db, target); err != nil {
+				t.Skip(err)
+			}
+			if err := history.SnapshotBeforeMessage(2); err == nil {
+				t.Error("copied into snapshot")
+			}
+			if err := history.RestoreBeforeMessage(1); err == nil {
+				t.Error("accepted private alias")
+			}
+			if b, err := os.ReadFile(db); err != nil || string(b) != `{"fake":"marker"}` {
+				t.Error("changed private file")
+			}
+		})
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"os"
 	"path/filepath"
 
@@ -14,7 +15,8 @@ import (
 // Parent directories are created automatically if they don't exist.
 type WriteFileTool struct {
 	// workDir is the base directory for resolving relative file paths.
-	workDir string
+	workDir  string
+	userHome string
 }
 
 // NewWriteFileTool creates a new WriteFileTool that writes files relative to the specified directory.
@@ -25,6 +27,9 @@ func NewWriteFileTool(workDir string) *WriteFileTool {
 		workDir: workDir,
 	}
 }
+
+/* WithUserHome binds a copy to an explicit host credential directory. */
+func (t WriteFileTool) WithUserHome(home string) *WriteFileTool { t.userHome = home; return &t }
 
 // Name returns the tool identifier "write_file".
 func (t *WriteFileTool) Name() string {
@@ -74,6 +79,9 @@ func (t *WriteFileTool) Execute(ctx context.Context, args json.RawMessage) (stri
 	}
 
 	fullPath := filepath.Join(t.workDir, input.Path)
+	if privatefile.ProtectedAt(fullPath, t.userHome) {
+		return "", privatefile.ErrPrivate
+	}
 	if err := os.MkdirAll(filepath.Dir(fullPath), 0755); err != nil {
 		return "", fmt.Errorf("创建父目录失败: %w", err)
 	}

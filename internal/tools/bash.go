@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"sync"
 	"time"
 
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"github.com/Zts0hg/foxharness/internal/schema"
 	"github.com/Zts0hg/foxharness/internal/shellcmd"
 	"github.com/Zts0hg/foxharness/internal/toolpolicy"
@@ -27,50 +27,8 @@ func RunBashCommand(ctx context.Context, workDir string, command string, timeout
 	return shellcmd.Run(ctx, workDir, command, timeout)
 }
 
-type boundedOutput struct {
-	mu        sync.Mutex
-	limit     int
-	buf       []byte
-	truncated bool
-}
-
-func newBoundedOutput(limit int) *boundedOutput {
-	return &boundedOutput{limit: limit}
-}
-
-func (b *boundedOutput) Write(p []byte) (int, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	if b.limit <= 0 {
-		b.truncated = true
-		return len(p), nil
-	}
-	if len(b.buf) < b.limit {
-		remaining := b.limit - len(b.buf)
-		if len(p) <= remaining {
-			b.buf = append(b.buf, p...)
-		} else {
-			b.buf = append(b.buf, p[:remaining]...)
-			b.truncated = true
-		}
-	} else if len(p) > 0 {
-		b.truncated = true
-	}
-	return len(p), nil
-}
-
-func (b *boundedOutput) String() string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return string(b.buf)
-}
-
-func (b *boundedOutput) Truncated() bool {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.truncated
-}
+/* newBoundedOutput shares command output limits and filtering across shell modes. */
+func newBoundedOutput(limit int) *shellcmd.BoundedOutput { return shellcmd.NewBoundedOutput(limit) }
 
 // BashTool executes shell commands in a bash environment.
 // Commands run with a 30-second timeout and are executed in the
@@ -181,7 +139,7 @@ func (t *BashTool) ExecuteResult(ctx context.Context, args json.RawMessage) (Exe
 	} else {
 		result = RunBashCommand(ctx, t.workDir, input.Command, defaultBashTimeout)
 	}
-	outputStr := result.Output
+	outputStr := privatefile.Output(result.Output)
 	if result.Truncated {
 		outputStr = appendBashTruncationNotice(outputStr)
 	}

@@ -2,6 +2,7 @@ package automemory
 
 import (
 	"fmt"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"os"
 	"path/filepath"
 	"sort"
@@ -98,7 +99,7 @@ func (s *Store) loadableMemory(scope Scope, absPath string) (Memory, bool) {
 		return Memory{}, false
 	}
 	entryName := filepath.Base(absPath)
-	data, err := os.ReadFile(absPath)
+	data, err := privatefile.ReadFile(absPath)
 	if err != nil {
 		return Memory{}, false
 	}

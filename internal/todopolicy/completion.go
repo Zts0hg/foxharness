@@ -1,7 +1,7 @@
 package todopolicy
 
 import (
-	"os"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"path/filepath"
 	"strings"
 )
@@ -11,7 +11,7 @@ func CompletionReminder(sessionRoot string, updateAvailable bool) string {
 	if !updateAvailable {
 		return ""
 	}
-	data, err := os.ReadFile(filepath.Join(sessionRoot, "TODO.md"))
+	data, err := privatefile.ReadFile(filepath.Join(sessionRoot, "TODO.md"))
 	if err != nil {
 		return ""
 	}

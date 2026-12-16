@@ -19,10 +19,12 @@ func NewProvider(config llmconfig.ResolvedConfig) (LLMProvider, error) {
 	switch normalizeProviderProtocol(config.Protocol) {
 	case ProviderProtocolOpenAI:
 		return NewOpenAIProvider(config)
+	case llmconfig.ProtocolResponses:
+		return newResponses(config, 0)
 	case ProviderProtocolClaude:
 		return NewClaudeProvider(config)
 	default:
-		return nil, fmt.Errorf("unsupported provider protocol %q; expected %q or %q", config.Protocol, ProviderProtocolOpenAI, ProviderProtocolClaude)
+		return nil, unsupportedProtocol(config.Protocol)
 	}
 }
 
@@ -36,13 +38,20 @@ func NewProbeProvider(config llmconfig.ResolvedConfig) (LLMProvider, error) {
 	switch normalizeProviderProtocol(config.Protocol) {
 	case ProviderProtocolOpenAI:
 		return newOpenAIProviderWithRetry(config, probeRetry)
+	case llmconfig.ProtocolResponses:
+		return newResponses(config, probeRetry.RequestTimeout)
 	case ProviderProtocolClaude:
 		return newClaudeProviderWithRetry(config, probeRetry)
 	default:
-		return nil, fmt.Errorf("unsupported provider protocol %q; expected %q or %q", config.Protocol, ProviderProtocolOpenAI, ProviderProtocolClaude)
+		return nil, unsupportedProtocol(config.Protocol)
 	}
 }
 
 func normalizeProviderProtocol(protocol string) string {
 	return strings.TrimSpace(strings.ToLower(protocol))
+}
+
+/* unsupportedProtocol keeps normal and probe diagnostics aligned. */
+func unsupportedProtocol(protocol string) error {
+	return fmt.Errorf("unsupported provider protocol %q, expected %q, %q or %q (use fox config login for ChatGPT profiles)", protocol, ProviderProtocolOpenAI, ProviderProtocolClaude, llmconfig.ProtocolResponses)
 }

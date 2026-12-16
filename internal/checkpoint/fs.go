@@ -1,6 +1,7 @@
 package checkpoint
 
 import (
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"io"
 	"io/fs"
 	"os"
@@ -29,16 +30,22 @@ type FS interface {
 type osFS struct{}
 
 func (osFS) Stat(name string) (os.FileInfo, error) {
+	if privatefile.Protected(name) {
+		return nil, privatefile.ErrPrivate
+	}
 	return os.Stat(name)
 }
 
 func (osFS) ReadFile(name string) ([]byte, error) {
-	return os.ReadFile(name)
+	return privatefile.ReadFile(name)
 }
 
 func (osFS) WriteFile(name string, data []byte, perm os.FileMode) error {
 	if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
 		return err
+	}
+	if privatefile.Protected(name) {
+		return privatefile.ErrPrivate
 	}
 	return os.WriteFile(name, data, perm)
 }
@@ -47,11 +54,19 @@ func (osFS) CopyFile(dstPath, srcPath string, perm os.FileMode) error {
 	if err := os.MkdirAll(filepath.Dir(dstPath), 0755); err != nil {
 		return err
 	}
+	if privatefile.Protected(srcPath) || privatefile.Protected(dstPath) {
+		return privatefile.ErrPrivate
+	}
 	src, err := os.Open(srcPath)
 	if err != nil {
 		return err
 	}
 	defer src.Close()
+	// Preflight the opened file before truncating a destination. Size and mode
+	// shortcuts in snapshot comparison cannot establish that the bytes are safe.
+	if err := privatefile.CheckContent(src); err != nil {
+		return err
+	}
 
 	dst, err := os.OpenFile(dstPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, perm)
 	if err != nil {
@@ -69,6 +84,9 @@ func (osFS) CopyFile(dstPath, srcPath string, perm os.FileMode) error {
 }
 
 func (osFS) Remove(name string) error {
+	if privatefile.Protected(name) {
+		return privatefile.ErrPrivate
+	}
 	return os.Remove(name)
 }
 
@@ -77,9 +95,15 @@ func (osFS) MkdirAll(path string, perm os.FileMode) error {
 }
 
 func (osFS) Open(name string) (fs.File, error) {
+	if privatefile.Protected(name) {
+		return nil, privatefile.ErrPrivate
+	}
 	return os.Open(name)
 }
 
 func (osFS) OpenFile(name string, flag int, perm os.FileMode) (File, error) {
+	if privatefile.Protected(name) {
+		return nil, privatefile.ErrPrivate
+	}
 	return os.OpenFile(name, flag, perm)
 }

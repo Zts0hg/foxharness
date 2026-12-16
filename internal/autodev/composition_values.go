@@ -2,7 +2,7 @@ package autodev
 
 import (
 	"fmt"
-	"os"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"path/filepath"
 	"strings"
 )
@@ -27,7 +27,7 @@ func ResolveEngineerPersona(config AutodevConfig, repoRoot string) (string, erro
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(repoRoot, path)
 	}
-	data, err := os.ReadFile(path)
+	data, err := privatefile.ReadFile(path)
 	if err != nil {
 		return "", fmt.Errorf("read engineer_prompt_file: %w", err)
 	}

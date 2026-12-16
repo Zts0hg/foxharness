@@ -20,6 +20,7 @@ import (
 	"github.com/Zts0hg/foxharness/internal/childruntime"
 	"github.com/Zts0hg/foxharness/internal/compaction"
 	"github.com/Zts0hg/foxharness/internal/engine"
+	"github.com/Zts0hg/foxharness/internal/llmconfig"
 	"github.com/Zts0hg/foxharness/internal/memory"
 	"github.com/Zts0hg/foxharness/internal/middleware"
 	"github.com/Zts0hg/foxharness/internal/modelinvoke"
@@ -254,6 +255,9 @@ func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelPr
 }
 
 func validateCLILLM(config foxConfig) error {
+	if config.ResolvedLLM.Protocol == llmconfig.ProtocolResponses {
+		return config.ResolvedLLM.ValidatePlan()
+	}
 	if config.ResolvedLLM.Protocol == "" || config.ResolvedLLM.BaseURL == "" || config.ResolvedLLM.Model == "" {
 		return errors.New("missing LLM configuration: protocol, base_url, and model are required")
 	}

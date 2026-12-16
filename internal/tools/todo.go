@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"os"
 	"path/filepath"
 	"strings"
@@ -37,7 +38,7 @@ func (t *ReadTodoTool) Definition() schema.ToolDefinition {
 }
 
 func (t *ReadTodoTool) Execute(ctx context.Context, args json.RawMessage) (string, error) {
-	data, err := os.ReadFile(t.todoPath)
+	data, err := privatefile.ReadFile(t.todoPath)
 	if os.IsNotExist(err) {
 		return "# TODO\n\n- [ ] Not recorded.\n", nil
 	}
@@ -94,6 +95,9 @@ func (t *UpdateTodoTool) Execute(ctx context.Context, args json.RawMessage) (str
 	content := strings.TrimSpace(input.Content)
 	if content == "" {
 		return "", fmt.Errorf("TODO.md content cannot be empty")
+	}
+	if privatefile.Protected(t.todoPath) {
+		return "", privatefile.ErrPrivate
 	}
 	content = ensureTrailingNewline(input.Content)
 	if err := os.MkdirAll(filepath.Dir(t.todoPath), 0755); err != nil {

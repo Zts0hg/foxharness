@@ -9,6 +9,10 @@ import (
 const (
 	// ProtocolOpenAI selects the OpenAI-compatible adapter.
 	ProtocolOpenAI = "openai"
+	/* ProtocolResponses selects the Responses protocol for authorized plans. */
+	ProtocolResponses = "openai-responses"
+	/* AuthChatGPT selects a ChatGPT registration. */
+	AuthChatGPT = "chatgpt"
 	// ProtocolClaude selects the Claude/Anthropic Messages-compatible adapter.
 	ProtocolClaude = "claude"
 
@@ -26,13 +30,14 @@ var ErrNoProviderConfigured = errors.New("no LLM provider configured")
 
 // Profile contains one named LLM provider configuration from settings.
 type Profile struct {
-	ImageInput string `json:"image_input,omitempty"`
-	Protocol   string `json:"protocol,omitempty"`
-	BaseURL    string `json:"base_url,omitempty"`
-	Model      string `json:"model,omitempty"`
-	Auth       string `json:"auth,omitempty"`
-	APIKeyEnv  string `json:"api_key_env,omitempty"`
-	APIKey     string `json:"api_key,omitempty"`
+	ChatGPTAccount string `json:"chatgpt_account,omitempty"`
+	ImageInput     string `json:"image_input,omitempty"`
+	Protocol       string `json:"protocol,omitempty"`
+	BaseURL        string `json:"base_url,omitempty"`
+	Model          string `json:"model,omitempty"`
+	Auth           string `json:"auth,omitempty"`
+	APIKeyEnv      string `json:"api_key_env,omitempty"`
+	APIKey         string `json:"api_key,omitempty"`
 }
 
 // Settings contains the LLM section of ~/.foxharness/settings.json.
@@ -68,6 +73,8 @@ type EnvOverrides struct {
 // ResolvedConfig is the complete, validated provider configuration used to
 // construct an LLM provider.
 type ResolvedConfig struct {
+	ChatGPTAccount     string
+	UserHome           string
 	ImageInput         string
 	ProviderID         string
 	SettingsProviderID string
@@ -129,6 +136,7 @@ func Resolve(settings Settings, env EnvOverrides, cli CLIOverrides, lookup EnvLo
 	}
 
 	resolved := ResolvedConfig{
+		ChatGPTAccount:     normalize(profile.ChatGPTAccount),
 		ImageInput:         normalize(strings.ToLower(profile.ImageInput)),
 		ProviderID:         providerID,
 		SettingsProviderID: settingsProviderID,
@@ -146,6 +154,12 @@ func Resolve(settings Settings, env EnvOverrides, cli CLIOverrides, lookup EnvLo
 		resolved.ImageInput = "auto"
 	}
 
+	if resolved.Protocol == ProtocolResponses || resolved.Auth == AuthChatGPT || resolved.ChatGPTAccount != "" {
+		if err := resolved.ValidatePlan(); err != nil {
+			return ResolvedConfig{}, err
+		}
+		return resolved, nil
+	}
 	if !found && providerID != "" && !hasCompleteInlineConfig(resolved) {
 		return ResolvedConfig{}, fmt.Errorf("provider profile %q not found", providerID)
 	}
@@ -156,6 +170,20 @@ func Resolve(settings Settings, env EnvOverrides, cli CLIOverrides, lookup EnvLo
 		return ResolvedConfig{}, err
 	}
 	return resolved, nil
+}
+
+/* ValidatePlan rejects credentials and endpoint overrides incompatible with ChatGPT. */
+func (cfg ResolvedConfig) ValidatePlan() error {
+	if cfg.Protocol != ProtocolResponses || cfg.Auth != AuthChatGPT || cfg.ChatGPTAccount == "" || cfg.Model == "" {
+		return errors.New("ChatGPT requires openai-responses, chatgpt authentication, a registration and a model. Run fox config login")
+	}
+	if cfg.BaseURL != "" || cfg.APIKey != "" || cfg.APIKeyEnv != "" {
+		return errors.New("remove base URL and API key overrides from the ChatGPT profile")
+	}
+	if cfg.ImageInput != "" && cfg.ImageInput != "auto" && cfg.ImageInput != "enabled" && cfg.ImageInput != "disabled" {
+		return errors.New("image_input must be auto, enabled, or disabled")
+	}
+	return nil
 }
 
 // WithModel returns cfg with a different model while preserving all connection

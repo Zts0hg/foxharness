@@ -62,6 +62,16 @@ func resolveConfig(config agent.Config) (agent.Config, map[string]llmconfig.Reso
 		if _, exists := models[model.ID]; exists {
 			return config, nil, fmt.Errorf("duplicate model selection %q", model.ID)
 		}
+		if model.Provider == agent.ProviderResponses || model.Auth == agent.AuthChatGPT || model.ChatGPTAccount != "" {
+			plan := llmconfig.Profile{Protocol: string(model.Provider), Auth: string(model.Auth), ChatGPTAccount: model.ChatGPTAccount, BaseURL: model.BaseURL, APIKey: model.APIKey, Model: model.Model}
+			resolved, err := llmconfig.Resolve(llmconfig.Settings{DefaultProvider: model.ID, Providers: map[string]llmconfig.Profile{model.ID: plan}}, llmconfig.EnvOverrides{}, llmconfig.CLIOverrides{}, nil)
+			if err != nil {
+				return config, nil, fmt.Errorf("model %q: %w", model.ID, err)
+			}
+			resolved.UserHome = config.UserHome
+			models[model.ID] = resolved
+			continue
+		}
 		endpoint, err := url.Parse(model.BaseURL)
 		if err != nil || endpoint.Host == "" || (endpoint.Scheme != "http" && endpoint.Scheme != "https") || endpoint.User != nil {
 			return config, nil, fmt.Errorf("model %q requires an HTTP(S) base URL without user credentials", model.ID)

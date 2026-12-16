@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"os"
 	"path/filepath"
 	"strings"
@@ -75,7 +76,7 @@ func loadSidebarDocuments(workDir string, sessionDir string, memoryIndex string)
 		}
 
 		path := filepath.Join(baseDir, file.filename)
-		data, err := os.ReadFile(path)
+		data, err := privatefile.ReadFile(path)
 		switch {
 		case err == nil:
 			doc.Content = strings.TrimSpace(string(data))

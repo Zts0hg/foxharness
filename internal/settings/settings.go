@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/Zts0hg/foxharness/internal/effort"
 	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 )
 
 // Settings holds the user preferences read from ~/.foxharness/settings.json.
@@ -20,7 +22,8 @@ type Settings struct {
 	LLM   llmconfig.Settings
 	TUI   TUISettings
 
-	raw json.RawMessage
+	raw             json.RawMessage
+	invalidSnapshot bool // Rejected input participates only in the conflict check.
 }
 
 // TUISettings contains persisted terminal UI preferences.
@@ -41,7 +44,7 @@ type PermissionSettings struct {
 // fall back to defaults transparently.
 func Load(homeDir string) (*Settings, error) {
 	path := filepath.Join(homeDir, ".foxharness", "settings.json")
-	data, err := os.ReadFile(path)
+	data, err := privatefile.ReadFile(path)
 	if err != nil {
 		return &Settings{}, nil
 	}
@@ -54,7 +57,8 @@ func Load(homeDir string) (*Settings, error) {
 	}
 	if err := json.Unmarshal(raw, &parsed); err != nil {
 		log.Printf("[Settings] failed to parse %s: %v", path, err)
-		return &Settings{}, nil
+		// Preserve only the observed bytes for conflict detection. Typed values stay empty.
+		return &Settings{raw: raw, invalidSnapshot: true}, nil
 	}
 
 	return &Settings{Model: parsed.Model, LLM: parsed.LLM, TUI: parseTUISettings(path, parsed.TUI), raw: raw}, nil
@@ -159,6 +163,21 @@ func Save(homeDir string, s *Settings) error {
 		return fmt.Errorf("create settings directory: %w", err)
 	}
 
+	// Keep snapshot comparison and replacement in the same cross-process
+	// critical section. A picker may have been open for an arbitrary time.
+	lock, err := lockSettings(dir)
+	if err != nil {
+		return fmt.Errorf("settings busy or unavailable, reload and retry: %w", err)
+	}
+	defer lock.Close()
+	dst := filepath.Join(dir, "settings.json")
+	current, err := privatefile.ReadFile(dst)
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("check current settings: %w", err)
+	}
+	if !bytes.Equal(current, s.raw) {
+		return fmt.Errorf("settings changed since loading, reload and retry")
+	}
 	merged := mergeRaw(s)
 
 	tmp, err := os.CreateTemp(dir, ".settings-*.tmp")
@@ -177,7 +196,6 @@ func Save(homeDir string, s *Settings) error {
 		return fmt.Errorf("close temp file: %w", err)
 	}
 
-	dst := filepath.Join(dir, "settings.json")
 	if err := os.Rename(tmpPath, dst); err != nil {
 		os.Remove(tmpPath)
 		return fmt.Errorf("rename temp file: %w", err)
@@ -185,7 +203,8 @@ func Save(homeDir string, s *Settings) error {
 	if err := os.Chmod(dst, 0600); err != nil {
 		return fmt.Errorf("chmod settings file: %w", err)
 	}
-
+	s.raw = merged
+	s.invalidSnapshot = false
 	return nil
 }
 
@@ -279,11 +298,11 @@ func SetEffort(s *Settings, protocol string, value string) error {
 // legacy top-level fields. Otherwise it marshals the new settings schema from
 // scratch.
 func mergeRaw(s *Settings) []byte {
-	if s.raw != nil {
+	if s.raw != nil && !s.invalidSnapshot {
 		var m map[string]json.RawMessage
-		if err := json.Unmarshal(s.raw, &m); err == nil {
-			if hasLLMSettings(s.LLM) || rawLLMHasField(m["llm"], "effort") {
-				m["llm"] = mergeLLMRaw(m["llm"], s.LLM)
+		if err := json.Unmarshal(s.raw, &m); err == nil && m != nil {
+			if hasLLMSettings(s.LLM) || hasSavedEffort(m) {
+				updateFields(m, "llm", func(raw json.RawMessage) json.RawMessage { return mergeLLMRaw(raw, s.LLM) })
 			}
 			if hasTUISettings(s.TUI) {
 				m["tui"] = mergeTUIRaw(m["tui"], s.TUI)
@@ -310,13 +329,27 @@ func hasLLMSettings(llm llmconfig.Settings) bool {
 	return llm.DefaultProvider != "" || len(llm.Providers) > 0 || len(llm.Effort) > 0
 }
 
+/* hasSavedEffort recognizes aliases when the final explicit effort is cleared. */
+func hasSavedEffort(settings map[string]json.RawMessage) bool {
+	for key, raw := range settings {
+		if strings.EqualFold(key, "llm") && rawLLMHasField(raw, "effort") {
+			return true
+		}
+	}
+	return false
+}
+
 func rawLLMHasField(raw json.RawMessage, field string) bool {
 	var m map[string]json.RawMessage
 	if len(raw) == 0 || json.Unmarshal(raw, &m) != nil {
 		return false
 	}
-	_, ok := m[field]
-	return ok
+	for key := range m {
+		if strings.EqualFold(key, field) {
+			return true
+		}
+	}
+	return false
 }
 
 func hasTUISettings(tui TUISettings) bool {
@@ -327,6 +360,20 @@ func hasPermissionSettings(p PermissionSettings) bool {
 	return p.Mode != "" || p.FullAccessWarningRemembered
 }
 
+/* updateFields patches every spelling the decoder accepts, keeping branch-local extension fields even in documents saved by older versions with duplicate aliases. */
+func updateFields(m map[string]json.RawMessage, name string, update func(json.RawMessage) json.RawMessage) {
+	found := false
+	for k, raw := range m {
+		if strings.EqualFold(k, name) {
+			m[k] = update(raw)
+			found = true
+		}
+	}
+	if !found {
+		m[name] = update(nil)
+	}
+}
+
 func mergeLLMRaw(raw json.RawMessage, llm llmconfig.Settings) json.RawMessage {
 	var m map[string]json.RawMessage
 	if len(raw) > 0 {
@@ -335,15 +382,15 @@ func mergeLLMRaw(raw json.RawMessage, llm llmconfig.Settings) json.RawMessage {
 	if m == nil {
 		m = make(map[string]json.RawMessage)
 	}
-	if llm.DefaultProvider != "" {
+	if llm.DefaultProvider != "" || rawLLMHasField(raw, "default_provider") {
 		defaultProviderJSON, _ := json.Marshal(llm.DefaultProvider)
-		m["default_provider"] = defaultProviderJSON
+		updateFields(m, "default_provider", func(json.RawMessage) json.RawMessage { return defaultProviderJSON })
 	}
 	if len(llm.Providers) > 0 {
-		m["providers"] = mergeProvidersRaw(m["providers"], llm.Providers)
+		updateFields(m, "providers", func(old json.RawMessage) json.RawMessage { return mergeProvidersRaw(old, llm.Providers) })
 	}
-	if len(llm.Effort) > 0 || fieldExists(raw, "effort") {
-		m["effort"] = mergeEffortRaw(m["effort"], llm.Effort)
+	if len(llm.Effort) > 0 || rawLLMHasField(raw, "effort") {
+		updateFields(m, "effort", func(old json.RawMessage) json.RawMessage { return mergeEffortRaw(old, llm.Effort) })
 	}
 	out, _ := json.Marshal(m)
 	return out
@@ -426,11 +473,22 @@ func mergeProviderRaw(raw json.RawMessage, profile llmconfig.Profile) json.RawMe
 	if m == nil {
 		m = make(map[string]json.RawMessage)
 	}
+	// Profile is a complete typed snapshot. Retire every known alias, including
+	// empty values removed during replacement. Unknown fields remain branch-local.
+	for key := range m {
+		for _, field := range []string{"protocol", "image_input", "base_url", "model", "auth", "chatgpt_account", "api_key_env", "api_key"} {
+			if strings.EqualFold(key, field) {
+				delete(m, key)
+				break
+			}
+		}
+	}
 	setStringField(m, "protocol", profile.Protocol)
 	setStringField(m, "image_input", profile.ImageInput)
 	setStringField(m, "base_url", profile.BaseURL)
 	setStringField(m, "model", profile.Model)
 	setStringField(m, "auth", profile.Auth)
+	setStringField(m, "chatgpt_account", profile.ChatGPTAccount)
 	setStringField(m, "api_key_env", profile.APIKeyEnv)
 	setStringField(m, "api_key", profile.APIKey)
 	out, _ := json.Marshal(m)

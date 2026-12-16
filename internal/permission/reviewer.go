@@ -86,6 +86,9 @@ func (r *ProviderReviewer) Review(ctx context.Context, request Request, evidence
 		}
 		resp, nextUseStructuredOutput, nativeStructuredResponse, err := generateReview(ctx, p, reviewerMessages(request, evidence), useStructuredOutput)
 		useStructuredOutput = nextUseStructuredOutput
+		if errors.Is(err, provider.ErrStructuredRefusal) {
+			return ReviewResult{Decision: ReviewEscalate, Risk: request.Risk, UserAuthorization: AuthorizationUnknown, Rationale: "The model declined the permission review."}, err
+		}
 		if err != nil {
 			lastErr = err
 			log.Printf("permission auto-review attempt %d/%d failed for %s: generate: %v", attempt+1, reviewerAttempts, request.ToolName, err)
@@ -184,7 +187,7 @@ func reviewResultJSONSchema() map[string]any {
 				"minLength": 1,
 			},
 		},
-		"required": []any{"decision", "risk_level", "user_authorization"},
+		"required": []any{"decision", "risk_level", "user_authorization", "rationale"},
 	}
 }
 

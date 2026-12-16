@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"github.com/Zts0hg/foxharness/internal/schema"
 )
 
@@ -20,7 +21,8 @@ import (
 //  4. Fuzzy matching with similarity scoring
 type EditFileTool struct {
 	// workDir is the base directory for resolving relative file paths.
-	workDir string
+	workDir  string
+	userHome string
 }
 
 // NewEditFileTool creates a new EditFileTool that edits files relative to the specified directory.
@@ -29,6 +31,9 @@ type EditFileTool struct {
 func NewEditFileTool(workDir string) *EditFileTool {
 	return &EditFileTool{workDir: workDir}
 }
+
+/* WithUserHome binds a copy to an explicit host credential directory. */
+func (t EditFileTool) WithUserHome(home string) *EditFileTool { t.userHome = home; return &t }
 
 // Name returns the tool identifier "edit_file".
 func (t *EditFileTool) Name() string {
@@ -101,6 +106,9 @@ func (t *EditFileTool) Execute(ctx context.Context, args json.RawMessage) (strin
 	}
 
 	fullPath := filepath.Join(t.workDir, input.Path)
+	if privatefile.ProtectedAt(fullPath, t.userHome) {
+		return "", privatefile.ErrPrivate
+	}
 
 	info, err := os.Stat(fullPath)
 	if err != nil {
@@ -115,6 +123,9 @@ func (t *EditFileTool) Execute(ctx context.Context, args json.RawMessage) (strin
 		return "", fmt.Errorf("读取文件失败: %w", err)
 	}
 
+	if privatefile.ContainsStore(string(raw)) {
+		return "", privatefile.ErrPrivate
+	}
 	updated, match, err := applyBestEffortEdit(string(raw), input.OldString, input.NewString)
 	if err != nil {
 		return "", err

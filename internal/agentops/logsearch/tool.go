@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"github.com/Zts0hg/foxharness/internal/schema"
 	"github.com/Zts0hg/foxharness/internal/toolpolicy"
 )
@@ -142,6 +143,9 @@ func (t *Tool) Execute(ctx context.Context, raw json.RawMessage) (string, error)
 		}
 		line := scanner.Text()
 		if strings.Contains(strings.ToLower(line), query) {
+			if privatefile.ContainsStore(line) {
+				return "", privatefile.ErrPrivate
+			}
 			matched = append(matched, line)
 			if len(matched) >= args.Limit {
 				break
@@ -185,6 +189,10 @@ func (t *Tool) open(name string) (io.ReadCloser, error) {
 	if !info.Mode().IsRegular() {
 		file.Close()
 		return nil, fmt.Errorf("log target is not a regular file")
+	}
+	if privatefile.ProtectedHandle(file.Name(), info) {
+		file.Close()
+		return nil, privatefile.ErrPrivate
 	}
 	return file, nil
 }

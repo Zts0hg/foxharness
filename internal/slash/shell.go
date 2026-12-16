@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/Zts0hg/foxharness/internal/privatefile"
 	"io"
 	"os"
 	"os/exec"
@@ -97,7 +98,7 @@ func runShellOnce(parent context.Context, command, workDir string, timeout time.
 		}
 		return "", err
 	}
-	return string(output.data), nil
+	return privatefile.Output(string(output.data)), nil
 }
 
 /*

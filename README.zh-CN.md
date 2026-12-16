@@ -133,6 +133,24 @@ go install github.com/Zts0hg/foxharness/cmd/fox@latest
 
 ## 配置
 
+### 使用 ChatGPT 套餐
+
+在本机交互终端运行 `fox config login`，在同一台电脑上打开登录链接，允许 Fox Harness 使用套餐额度，然后选择模型和配置名称。可跳过连接测试，执行测试会发送一次真实的模型请求。如果保留建议的配置名，可以这样启动：
+
+```bash
+fox -llm-provider chatgpt
+fox exec -llm-provider chatgpt "概括这个项目的结构"
+```
+
+Fox 使用 [OpenAI 官方开源授权](https://developers.openai.com/siwc/token-sharing-open-source)和公开的 Responses API。账号需要具备相应权限，无需 API Key 或安装 Codex。请移除与订阅配置冲突的地址、认证和密钥覆盖项。Fox 不会自动切换计费方式。请求可能消耗套餐额度或已获准使用的积分，详见 [ChatGPT 用量设置](https://chatgpt.com/settings/usage)。将它设为默认配置后，自动化、基准测试、远程任务和后台模型请求也可能使用额度。只想用于特定任务时，启动时显式选择配置即可。
+
+- `/model` 拉取最新目录，`/model <ID>` 切换模型。可用模型由官方接口决定，可能与 Codex 不同。`-model <ID>` 只覆盖本次启动。
+- 用 `fox config status` 查看账号 ID，`fox config login <账号 ID>` 重新授权，`fox config logout <账号 ID>` 退出。使用订阅配置的会话支持 `/login`、`/login cancel`、`/status` 和 `/logout`。不同账号可以分别保存配置，启动时选择。
+- Go 宿主使用 `agent.ProviderResponses` 和 `agent.AuthChatGPT`，把注册 ID 填入 `ChatGPTAccount`，将模型 ID 填入 `Model`，使用相同的 `Config.UserHome`。保持 `APIKey` 与 `BaseURL` 为空。
+- 请像保护密码一样保护 `~/.foxharness/chatgpt/`，避免其他用户和不可信进程访问。设置文件只记录订阅配置及引用。Fox 会阻止内置文件工具直接读取凭据文件，也会在命令输出和日志搜索结果中拦截整份凭据文件。同一系统用户运行的程序仍可读取凭据。Fox 不检查你粘贴的文本或扩展自行提供的消息，请勿将凭据放入提示词、日志或扩展数据。若本地退出时无法确认远程撤销，请在 ChatGPT 设置中断开连接。
+
+### 其他提供商
+
 foxharness 不再内置默认 LLM 提供商。运行 `fox` 前，请在
 `~/.foxharness/settings.json` 中配置用户级 provider profile。
 
@@ -292,6 +310,9 @@ TUI 中的快捷键与操作：
 fox [选项] [提示词]       # 启动交互式 TUI
 fox exec [选项] [提示词]  # 执行单次任务并输出结果
 fox -p [选项] [提示词]    # 执行单次任务并输出结果
+fox config login [account-id]   # 创建 ChatGPT 配置或重新授权指定账号
+fox config status               # 查看本地 ChatGPT 账号及 ID
+fox config logout <account-id>  # 退出指定账号
 ```
 
 常用选项：
@@ -300,10 +321,10 @@ fox -p [选项] [提示词]    # 执行单次任务并输出结果
 | --- | --- |
 | `-C`、`-workdir` | 工作目录，默认为当前目录（`.`）。 |
 | `-llm-provider` | 从 `llm.providers` 中选择命名 provider profile。 |
-| `-protocol` | 协议覆盖：`openai` 或 `claude`。 |
+| `-protocol` | 可选 `openai`、`claude` 或 `openai-responses`。使用 ChatGPT 时，先运行 `fox config login`，再用 `-llm-provider` 选择保存的配置。 |
 | `-base-url` | API base URL 覆盖。 |
 | `-model` | 模型 id 覆盖。 |
-| `-auth` | 认证模式覆盖：`api-key` 或 `none`。 |
+| `-auth` | 可选 `api-key`、`none` 或 `chatgpt`。使用 `chatgpt` 需要已绑定账号的 `openai-responses` 配置。 |
 | `-api-key-env` | 保存 API key 的环境变量名。 |
 | `-api-key` | 直接传入 API key；常规使用优先选择 `-api-key-env`。 |
 | `-thinking` | 使用旧版的逐轮思考模式。 |

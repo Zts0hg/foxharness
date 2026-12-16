@@ -17,8 +17,9 @@ const (
 )
 
 var protocolOptions = map[string][]string{
-	ProtocolOpenAI: {Auto, "none", "minimal", "low", "medium", "high", "xhigh"},
-	ProtocolClaude: {Auto, "low", "medium", "high", "xhigh", "max"},
+	"openai-responses": {Auto, "none", "minimal", "low", "medium", "high", "xhigh"},
+	ProtocolOpenAI:     {Auto, "none", "minimal", "low", "medium", "high", "xhigh"},
+	ProtocolClaude:     {Auto, "low", "medium", "high", "xhigh", "max"},
 }
 
 // ResolutionInput contains all sources that participate in user-run effort

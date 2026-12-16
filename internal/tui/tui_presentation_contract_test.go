@@ -29,7 +29,7 @@ func TestUITUI003BuiltinCatalogCancellationAndExitAliases(t *testing.T) {
 	}
 	wantNames := []string{
 		"/status", "/session", "/clear", "/rewind", "/checkpoint", "/new",
-		"/plan", "/model", "/theme", "/statusline", "/permissions", "/effort",
+		"/plan", "/login", "/logout", "/model", "/theme", "/statusline", "/permissions", "/effort",
 		"/compact", "/autodev", "/cancel", "/sidebar", "/help", "/mcp", "/exit",
 	}
 	if !reflect.DeepEqual(gotNames, wantNames) {
