@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
 )
 
 /* GitRunner executes exact shell-free Git arguments with owned bounded cleanup. */

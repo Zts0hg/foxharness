@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 /* composedServiceFixture supplies the narrow provider independently of loader internals. */

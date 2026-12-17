@@ -1,4 +1,4 @@
-// Package schema defines the shared data types used throughout the foxharness
+// Package schema defines the shared data types used throughout the vulpine
 // agent framework, including conversation messages, tool calls, tool results,
 // and tool definitions. These types serve as the wire format between the
 // engine, providers, and tool implementations.

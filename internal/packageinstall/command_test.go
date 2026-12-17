@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/testsupport/hermetic"
+	"github.com/Zts0hg/vulpine/internal/testsupport/hermetic"
 )
 
 /* TestCommandProcessHelper supplies isolated child behaviors without shell scripts. */
@@ -174,11 +174,11 @@ func TestCommandClearsRepositoryLocalGitEnvironment(t *testing.T) {
 		t.Setenv(name, "inherited-repository-state")
 	}
 	preserved := map[string]string{
-		"GIT_SSH_COMMAND":          "fixture-ssh",
-		"GIT_ASKPASS":              "fixture-askpass",
-		"GIT_CONFIG_GLOBAL":        "fixture-global-config",
-		"SSH_AUTH_SOCK":            "fixture-agent",
-		"FOX_PACKAGE_COMMAND_TEST": "preserved",
+		"GIT_SSH_COMMAND":              "fixture-ssh",
+		"GIT_ASKPASS":                  "fixture-askpass",
+		"GIT_CONFIG_GLOBAL":            "fixture-global-config",
+		"SSH_AUTH_SOCK":                "fixture-agent",
+		"VULPINE_PACKAGE_COMMAND_TEST": "preserved",
 	}
 	args := []string{"-test.run=^TestCommandProcessHelper$", "--", "environment"}
 	args = append(args, blocked...)

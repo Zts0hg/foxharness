@@ -14,11 +14,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/permission"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 /* toolRequest retains provider-visible definitions and the actual tool response. */

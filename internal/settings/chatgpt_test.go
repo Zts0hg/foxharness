@@ -1,7 +1,7 @@
 package settings
 
 import (
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,7 +40,7 @@ func TestPlanSettingsConflict(t *testing.T) {
 func TestPlanSettingsReplacement(t *testing.T) {
 	for _, key := range []string{"chatgpt_account", "CHATGPT_ACCOUNT", "ChatGPT_Account"} {
 		h := t.TempDir()
-		dir := filepath.Join(h, ".foxharness")
+		dir := filepath.Join(h, ".vulpine")
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
@@ -67,7 +67,7 @@ func TestPlanSettingsReplacement(t *testing.T) {
 /* TestPlanSettingsWriter checks exclusion while the snapshot is being published. */
 func TestPlanSettingsWriter(t *testing.T) {
 	home := t.TempDir()
-	dir := filepath.Join(home, ".foxharness")
+	dir := filepath.Join(home, ".vulpine")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestPlanSettingsWriter(t *testing.T) {
 /* TestPlanSettingsRecovery allows the setup wizard to recover from a malformed file. */
 func TestPlanSettingsRecovery(t *testing.T) {
 	home := t.TempDir()
-	dir := filepath.Join(home, ".foxharness")
+	dir := filepath.Join(home, ".vulpine")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestPlanSettingsRecovery(t *testing.T) {
 /* TestPlanSettingsPrivate refuses to persist a credential file linked as settings. */
 func TestPlanSettingsPrivate(t *testing.T) {
 	home := t.TempDir()
-	dir := filepath.Join(home, ".foxharness", "chatgpt")
+	dir := filepath.Join(home, ".vulpine", "chatgpt")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestPlanSettingsPrivate(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`{"fixture":"private"}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(path, filepath.Join(home, ".foxharness", "settings.json")); err != nil {
+	if err := os.Symlink(path, filepath.Join(home, ".vulpine", "settings.json")); err != nil {
 		t.Skip(err)
 	}
 	s, _ := Load(home)
@@ -131,7 +131,7 @@ func TestPlanSettingsPrivate(t *testing.T) {
 /* TestPlanMixedSettings verifies saves against case aliases written by earlier versions. */
 func TestPlanMixedSettings(t *testing.T) {
 	h := t.TempDir()
-	dir := filepath.Join(h, ".foxharness")
+	dir := filepath.Join(h, ".vulpine")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

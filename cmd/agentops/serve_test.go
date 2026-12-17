@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/agentops"
-	"github.com/Zts0hg/foxharness/internal/feishu"
+	"github.com/Zts0hg/vulpine/internal/agentops"
+	"github.com/Zts0hg/vulpine/internal/feishu"
 )
 
 type probeGateway struct{}

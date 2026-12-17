@@ -41,8 +41,8 @@ func TestIACHD006ChildInvocationAdaptersRemainHeadlessAndSinglePath(t *testing.T
 		method   string
 	}{
 		{path: "internal/subagent/tool.go", receiver: "Tool", method: "Execute"},
-		{path: "cmd/fox/cli_runtime.go", receiver: "runtimeForkRunner", method: "Run"},
-		{path: "cmd/fox/tui_runtime.go", receiver: "tuiForkRunner", method: "Run"},
+		{path: "cmd/vulpine/cli_runtime.go", receiver: "runtimeForkRunner", method: "Run"},
+		{path: "cmd/vulpine/tui_runtime.go", receiver: "tuiForkRunner", method: "Run"},
 		{path: "internal/childruntime/fork.go", receiver: "ForkRunner", method: "Run"},
 	}
 	for _, test := range tests {

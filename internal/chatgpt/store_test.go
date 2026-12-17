@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 )
 
 type roundTrip func(*http.Request) (*http.Response, error)
@@ -53,7 +53,7 @@ func TestPrivateRegistrations(t *testing.T) {
 func TestUnsafeStore(t *testing.T) {
 	c := fixture(t)
 	seed(t, c, "one")
-	path := filepath.Join(c.home, ".foxharness", "chatgpt", "accounts.json")
+	path := filepath.Join(c.home, ".vulpine", "chatgpt", "accounts.json")
 	info, err := os.Stat(path)
 	if err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0600) {
 		t.Fatal(info, err)
@@ -80,7 +80,7 @@ func TestUnsafeStore(t *testing.T) {
 func TestPrivateStoreRejectsHardLinks(t *testing.T) {
 	c := fixture(t)
 	seed(t, c, "one")
-	file := filepath.Join(c.home, ".foxharness", "chatgpt", "accounts.json")
+	file := filepath.Join(c.home, ".vulpine", "chatgpt", "accounts.json")
 	if err := os.Link(file, file+".alias"); err != nil {
 		t.Skip(err)
 	}
@@ -229,7 +229,7 @@ func TestPlanInterruptedLogout(t *testing.T) {
 func TestPlanWrittenStore(t *testing.T) {
 	c := fixture(t)
 	seed(t, c, "one")
-	data, err := os.ReadFile(filepath.Join(c.home, ".foxharness", "chatgpt", "accounts.json"))
+	data, err := os.ReadFile(filepath.Join(c.home, ".vulpine", "chatgpt", "accounts.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

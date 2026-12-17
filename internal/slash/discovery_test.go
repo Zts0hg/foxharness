@@ -21,7 +21,7 @@ func writeFile(t *testing.T, path, body string) {
 func TestDiscoverCommands_SingleFile(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "review.md"), "Review the code")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "review.md"), "Review the code")
 
 	user, project, err := DiscoverCommands(workDir, userHome)
 	if err != nil {
@@ -44,7 +44,7 @@ func TestDiscoverCommands_SingleFile(t *testing.T) {
 func TestDiscoverCommands_SkillDirectory(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	writeFile(t, filepath.Join(workDir, ".foxharness", "skills", "go-test", "SKILL.md"), "Run go tests")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "skills", "go-test", "SKILL.md"), "Run go tests")
 
 	_, project, err := DiscoverCommands(workDir, userHome)
 	if err != nil {
@@ -64,8 +64,8 @@ func TestDiscoverCommands_SkillDirectory(t *testing.T) {
 func TestDiscoverCommands_NamespaceMapping(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "db", "migrate.md"), "Run migrations")
-	writeFile(t, filepath.Join(workDir, ".foxharness", "skills", "testing", "go-test", "SKILL.md"), "Test")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "db", "migrate.md"), "Run migrations")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "skills", "testing", "go-test", "SKILL.md"), "Test")
 
 	_, project, err := DiscoverCommands(workDir, userHome)
 	if err != nil {
@@ -85,8 +85,8 @@ func TestDiscoverCommands_NamespaceMapping(t *testing.T) {
 func TestDiscoverCommands_UserVsProject(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	writeFile(t, filepath.Join(userHome, ".foxharness", "commands", "global.md"), "global")
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "local.md"), "local")
+	writeFile(t, filepath.Join(userHome, ".vulpine", "commands", "global.md"), "global")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "local.md"), "local")
 
 	user, project, err := DiscoverCommands(workDir, userHome)
 	if err != nil {
@@ -160,9 +160,9 @@ func TestDiscoverCommands_FoxOverridesClaudeAtSameScope(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
 	writeFile(t, filepath.Join(userHome, ".claude", "commands", "same.md"), "claude user")
-	writeFile(t, filepath.Join(userHome, ".foxharness", "commands", "same.md"), "fox user")
+	writeFile(t, filepath.Join(userHome, ".vulpine", "commands", "same.md"), "vulpine user")
 	writeFile(t, filepath.Join(workDir, ".claude", "commands", "local.md"), "claude project")
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "local.md"), "fox project")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "local.md"), "vulpine project")
 
 	r := NewRegistry(workDir).WithUserHome(userHome)
 	if err := r.Load(); err != nil {
@@ -173,14 +173,14 @@ func TestDiscoverCommands_FoxOverridesClaudeAtSameScope(t *testing.T) {
 	if !ok {
 		t.Fatal("same not loaded")
 	}
-	if same.Source != SourceFoxUser || !strings.Contains(same.Content, "fox user") {
+	if same.Source != SourceFoxUser || !strings.Contains(same.Content, "vulpine user") {
 		t.Fatalf("same = source %v content %q", same.Source, same.Content)
 	}
 	local, ok := r.Lookup("local")
 	if !ok {
 		t.Fatal("local not loaded")
 	}
-	if local.Source != SourceFoxProject || !strings.Contains(local.Content, "fox project") {
+	if local.Source != SourceFoxProject || !strings.Contains(local.Content, "vulpine project") {
 		t.Fatalf("local = source %v content %q", local.Source, local.Content)
 	}
 }
@@ -188,7 +188,7 @@ func TestDiscoverCommands_FoxOverridesClaudeAtSameScope(t *testing.T) {
 func TestDiscoverCommands_ProjectClaudeOverridesUserFox(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	writeFile(t, filepath.Join(userHome, ".foxharness", "commands", "same.md"), "fox user")
+	writeFile(t, filepath.Join(userHome, ".vulpine", "commands", "same.md"), "vulpine user")
 	writeFile(t, filepath.Join(workDir, ".claude", "commands", "same.md"), "claude project")
 
 	r := NewRegistry(workDir).WithUserHome(userHome)
@@ -223,7 +223,7 @@ func TestDiscoverCommands_GitFileStopsProjectSearch(t *testing.T) {
 	userHome := t.TempDir()
 	workDir := filepath.Join(parent, "worktree", "subdir")
 
-	writeFile(t, filepath.Join(parent, ".foxharness", "commands", "parent.md"), "parent")
+	writeFile(t, filepath.Join(parent, ".vulpine", "commands", "parent.md"), "parent")
 	writeFile(t, filepath.Join(parent, "worktree", ".git"), "gitdir: ../.git/worktrees/worktree")
 	if err := os.MkdirAll(workDir, 0o755); err != nil {
 		t.Fatalf("mkdir workdir: %v", err)
@@ -242,9 +242,9 @@ func TestDiscoverCommands_LooseSkillFileIgnored(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
 	// Loose .md file directly under skills/ — should be ignored (directory format only).
-	writeFile(t, filepath.Join(workDir, ".foxharness", "skills", "loose.md"), "loose skill")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "skills", "loose.md"), "loose skill")
 	// A proper directory-format skill should still load.
-	writeFile(t, filepath.Join(workDir, ".foxharness", "skills", "proper", "SKILL.md"), "proper")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "skills", "proper", "SKILL.md"), "proper")
 
 	_, project, err := DiscoverCommands(workDir, userHome)
 	if err != nil {
@@ -260,8 +260,8 @@ func TestDiscoverCommands_LargeFileSkipped(t *testing.T) {
 	userHome := t.TempDir()
 	// Create a file just over the 1MB threshold.
 	big := strings.Repeat("a", maxCommandFileSize+1)
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "big.md"), big)
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "small.md"), "small")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "big.md"), big)
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "small.md"), "small")
 
 	_, project, err := DiscoverCommands(workDir, userHome)
 	if err != nil {
@@ -281,7 +281,7 @@ aliases:
   - "r"
 ---
 Review: $ARGUMENTS`
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "review.md"), body)
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "review.md"), body)
 
 	_, project, err := DiscoverCommands(workDir, userHome)
 	if err != nil {
@@ -306,7 +306,7 @@ func TestDiscoverCommands_DescriptionFallback(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
 	// No frontmatter — description should fall back to first non-blank line of body.
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "review.md"), "First line description\nsecond line body")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "review.md"), "First line description\nsecond line body")
 
 	_, project, err := DiscoverCommands(workDir, userHome)
 	if err != nil {

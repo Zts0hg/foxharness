@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/effort"
-	"github.com/Zts0hg/foxharness/internal/tui/selector"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/effort"
+	"github.com/Zts0hg/vulpine/internal/tui/selector"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
@@ -144,7 +144,7 @@ type scene struct {
 }
 
 // snapshotScenes is the ordered catalog of renderable TUI states. Add a new
-// entry here to make a state available to `fox render`.
+// entry here to make a state available to `vulpine render`.
 var snapshotScenes = []scene{
 	{name: "transcript", build: buildTranscriptScene},
 	{name: "sidebar", build: buildSidebarScene},
@@ -219,10 +219,10 @@ func buildTranscriptScene() Model {
 	m := baseSnapshotModel()
 	m.entries = []entry{
 		{role: "user", title: "you", body: "fix the sidebar layout bug where long titles overflow", time: fixedSnapshotTime},
-		{role: "assistant", title: "foxharness", body: "I'll inspect the sidebar renderer and reproduce the overflow first.", time: fixedSnapshotTime},
+		{role: "assistant", title: "vulpine", body: "I'll inspect the sidebar renderer and reproduce the overflow first.", time: fixedSnapshotTime},
 		{role: "tool", title: "call bash", body: formatToolInvocation("bash", `{"command":"rg -n overflow internal/tui/sidebar.go"}`), time: fixedSnapshotTime},
 		{role: "tool", title: "result bash", body: "internal/tui/sidebar.go:112: // TODO: clamp overflow", time: fixedSnapshotTime},
-		{role: "assistant", title: "foxharness", body: "Found it — the title is not truncated to the panel width. Patching now.", time: fixedSnapshotTime},
+		{role: "assistant", title: "vulpine", body: "Found it — the title is not truncated to the panel width. Patching now.", time: fixedSnapshotTime},
 	}
 	return m
 }

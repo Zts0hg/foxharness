@@ -3,7 +3,7 @@ package engine
 import (
 	"context"
 	"encoding/json"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 	"testing"
 )
 

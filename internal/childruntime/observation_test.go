@@ -8,12 +8,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/slash"
-	"github.com/Zts0hg/foxharness/internal/subagent"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/subagent"
 )
 
 /* childModelFunc provides one deterministic model boundary. */

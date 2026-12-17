@@ -2,9 +2,9 @@ package childruntime
 
 import (
 	"context"
-	"github.com/Zts0hg/foxharness/internal/mcpintegration"
-	"github.com/Zts0hg/foxharness/internal/subagent"
-	"github.com/Zts0hg/foxharness/internal/testsupport/mcpfixture"
+	"github.com/Zts0hg/vulpine/internal/mcpintegration"
+	"github.com/Zts0hg/vulpine/internal/subagent"
+	"github.com/Zts0hg/vulpine/internal/testsupport/mcpfixture"
 	"strings"
 	"testing"
 )

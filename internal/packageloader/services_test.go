@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	"github.com/Zts0hg/vulpine/agent"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* serviceFixture counts ownership effects independently of borrowed handles. */

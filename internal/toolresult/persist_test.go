@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // failingFS lets a test inject a write failure on the next call.

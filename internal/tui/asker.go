@@ -3,7 +3,7 @@ package tui
 import (
 	"context"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 	tea "github.com/charmbracelet/bubbletea"
 )
 

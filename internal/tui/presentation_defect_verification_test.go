@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/tui/selector"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/tui/selector"
 	tea "github.com/charmbracelet/bubbletea"
 )
 

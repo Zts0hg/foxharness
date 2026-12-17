@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 // BenchmarkRuntimeSpec is the immutable resolved construction input for one benchmark runtime.

@@ -9,7 +9,7 @@ import (
 /* TestFixedSkillsRemainSeparateFromStandaloneRefresh preserves startup content and legacy precedence. */
 func TestFixedSkillsRemainSeparateFromStandaloneRefresh(t *testing.T) {
 	home, work := t.TempDir(), t.TempDir()
-	dir := filepath.Join(work, ".foxharness", "skills", "same")
+	dir := filepath.Join(work, ".vulpine", "skills", "same")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

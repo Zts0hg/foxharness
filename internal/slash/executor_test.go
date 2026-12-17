@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 )
 
 type fakeForkRunner struct {
@@ -110,7 +110,7 @@ func TestExecutor_VariableReplacement(t *testing.T) {
 	exec := NewExecutor()
 	cmd := &Command{
 		Type:     CommandPrompt,
-		Content:  "skill=${FOXHARNESS_SKILL_DIR},sess=${FOXHARNESS_SESSION_ID}",
+		Content:  "skill=${VULPINE_SKILL_DIR},sess=${VULPINE_SESSION_ID}",
 		SkillDir: "/abs/skill",
 	}
 	got, err := exec.Execute(context.Background(), cmd, "", "sess-1")

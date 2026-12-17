@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 type recordingRunner struct {

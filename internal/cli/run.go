@@ -7,7 +7,7 @@ import (
 	"io"
 	"reflect"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 /* Application is the one-shot application capability consumed by the CLI adapter. */

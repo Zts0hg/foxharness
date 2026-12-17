@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/approval"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/approval"
 )
 
 func TestPermissionPortPreservesRemoteApprovalTextDecisionAndCorrelation(t *testing.T) {

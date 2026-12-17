@@ -7,10 +7,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/engine"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 /* requireFailure checks the public stable code while retaining the underlying cause. */

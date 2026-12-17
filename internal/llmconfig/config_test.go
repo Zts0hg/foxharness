@@ -289,13 +289,13 @@ func TestResolveAuthNoneDoesNotRequireOrResolveAPIKey(t *testing.T) {
 
 func TestEnvOverridesFromLookup(t *testing.T) {
 	got := EnvOverridesFromLookup(mapEnv{
-		"FOXHARNESS_LLM_PROVIDER":    "openrouter",
-		"FOXHARNESS_LLM_PROTOCOL":    "openai",
-		"FOXHARNESS_LLM_BASE_URL":    "https://openrouter.ai/api/v1",
-		"FOXHARNESS_LLM_MODEL":       "model",
-		"FOXHARNESS_LLM_AUTH":        "api-key",
-		"FOXHARNESS_LLM_API_KEY_ENV": "OPENROUTER_API_KEY",
-		"FOXHARNESS_LLM_API_KEY":     "secret",
+		"VULPINE_LLM_PROVIDER":    "openrouter",
+		"VULPINE_LLM_PROTOCOL":    "openai",
+		"VULPINE_LLM_BASE_URL":    "https://openrouter.ai/api/v1",
+		"VULPINE_LLM_MODEL":       "model",
+		"VULPINE_LLM_AUTH":        "api-key",
+		"VULPINE_LLM_API_KEY_ENV": "OPENROUTER_API_KEY",
+		"VULPINE_LLM_API_KEY":     "secret",
 	}.Lookup)
 	want := EnvOverrides{
 		ProviderID: "openrouter",

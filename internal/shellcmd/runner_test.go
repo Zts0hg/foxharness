@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/processtree"
+	"github.com/Zts0hg/vulpine/internal/processtree"
 )
 
 func TestRunCapturesCombinedOutputAndExitStatus(t *testing.T) {

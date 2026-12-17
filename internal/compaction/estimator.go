@@ -1,6 +1,6 @@
 package compaction
 
-import "github.com/Zts0hg/foxharness/internal/schema"
+import "github.com/Zts0hg/vulpine/internal/schema"
 
 // ImprovedRoughEstimator approximates token cost from byte length with a
 // separate, denser ratio for JSON-shaped payloads. The shared 4/3 safety

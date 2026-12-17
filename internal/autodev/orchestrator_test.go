@@ -350,7 +350,7 @@ func TestOrchestratorProcessesItemsStrictlySerially(t *testing.T) {
 		t.Errorf("first core workDir = %q, want the item worktree", factory.created[0].workDir)
 	}
 
-	led, err := LoadLedger(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"), newTestClock())
+	led, err := LoadLedger(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"), newTestClock())
 	if err != nil {
 		t.Fatalf("LoadLedger returned error: %v", err)
 	}
@@ -395,7 +395,7 @@ func TestOrchestratorResumesInProgressFromRecordedStage(t *testing.T) {
 
 	// Pre-record: first-item is mid-flight at plan-to-tasks with its
 	// feature dir bound; the worktree directory exists from the prior run.
-	led, err := LoadLedger(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"), newTestClock())
+	led, err := LoadLedger(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"), newTestClock())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -449,7 +449,7 @@ func TestOrchestratorSkipsDoneItems(t *testing.T) {
 	repoRoot := t.TempDir()
 	deps, recorder, _, _, _ := testDeps(t, repoRoot, twoItemBacklog)
 
-	led, err := LoadLedger(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"), newTestClock())
+	led, err := LoadLedger(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"), newTestClock())
 	if err != nil {
 		t.Fatal(err)
 	}

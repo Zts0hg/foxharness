@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -87,7 +87,7 @@ func (m *Model) openScenarioPicker() {
 	if m.slashSelection < 0 {
 		m.input = nil
 		m.inputCursor = 0
-		m.appendCommandEntry("Scenarios", "No scenario entries available. Run fox package list in your terminal and restart Fox after installing a package.")
+		m.appendCommandEntry("Scenarios", "No scenario entries available. Run vulpine package list in your terminal and restart Vulpine after installing a package.")
 	}
 }
 

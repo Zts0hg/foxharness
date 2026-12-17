@@ -19,7 +19,7 @@ const (
 )
 
 // CommandSource identifies where a command was loaded from. Lower values
-// represent lower precedence: a foxharness command overrides a Claude command
+// represent lower precedence: a vulpine command overrides a Claude command
 // at the same scope, and project-level commands override user-level commands.
 type CommandSource int
 
@@ -30,21 +30,21 @@ const (
 	// SourceClaudeUser marks commands loaded from ~/.claude/.
 	SourceClaudeUser
 
-	// SourceFoxUser marks commands loaded from ~/.foxharness/.
+	// SourceFoxUser marks commands loaded from ~/.vulpine/.
 	SourceFoxUser
 
 	// SourceClaudeProject marks commands loaded from the project's .claude/.
 	SourceClaudeProject
 
-	// SourceFoxProject marks commands loaded from the project's .foxharness/.
+	// SourceFoxProject marks commands loaded from the project's .vulpine/.
 	SourceFoxProject
 )
 
 const (
-	// SourceUser is retained as the foxharness user-level source alias.
+	// SourceUser is retained as the vulpine user-level source alias.
 	SourceUser = SourceFoxUser
 
-	// SourceProject is retained as the foxharness project-level source alias.
+	// SourceProject is retained as the vulpine project-level source alias.
 	SourceProject = SourceFoxProject
 )
 

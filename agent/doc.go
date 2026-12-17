@@ -1,8 +1,8 @@
 /*
-Package agent defines the public contracts for embedding Fox and invoking
+Package agent defines the public contracts for embedding Vulpine and invoking
 scenario packages. It owns its values and depends only on the standard library.
 
-The fox package supplies the default implementation. These contracts do not
+The vulpine package supplies the default implementation. These contracts do not
 expose a replaceable agent loop, provider implementation, storage adapter or
 runtime profile. Config is process-local host configuration, not a worker wire
 message; credentials and callbacks must not be forwarded to workers.

@@ -1,7 +1,7 @@
-// Package slash provides the file-based slash command system for foxharness.
+// Package slash provides the file-based slash command system for vulpine.
 //
-// Commands and skills are discovered from .foxharness/commands/,
-// .foxharness/skills/, and Claude Code-compatible .claude/commands/ and
+// Commands and skills are discovered from .vulpine/commands/,
+// .vulpine/skills/, and Claude Code-compatible .claude/commands/ and
 // .claude/skills/ directories at both user-level and project-level (search
 // from cwd up to the git root). Each .md file becomes a command whose body is
 // sent as a user prompt, with optional YAML frontmatter controlling metadata,

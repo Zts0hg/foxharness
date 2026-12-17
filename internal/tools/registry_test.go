@@ -7,8 +7,8 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
 )
 
 // aliasStubTool is a minimal BaseTool plus AliasableTool used to exercise the

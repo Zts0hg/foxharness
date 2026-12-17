@@ -7,13 +7,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/packageinstall"
-	"github.com/Zts0hg/foxharness/internal/packageloader"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageinstall"
+	"github.com/Zts0hg/vulpine/internal/packageloader"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 /* failingCloseClient exposes real MCP terminal error and cleanup-timeout paths. */
@@ -111,7 +111,7 @@ func TestSessionMCPFailureReleasesPackageOwnership(t *testing.T) {
 			if err := owner.Close(); err != nil {
 				t.Fatalf("closed runtime retained package ownership: %v", err)
 			}
-			generation := filepath.Join(work, ".foxharness", "package-cache", "closefixture", installed.Record.Generation)
+			generation := filepath.Join(work, ".vulpine", "package-cache", "closefixture", installed.Record.Generation)
 			if _, err := os.Stat(generation); !errors.Is(err, os.ErrNotExist) {
 				t.Fatalf("unselected generation survived terminal cleanup: %v", err)
 			}

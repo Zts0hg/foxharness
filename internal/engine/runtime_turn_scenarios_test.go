@@ -1,6 +1,6 @@
 package engine
 
-import "github.com/Zts0hg/foxharness/internal/testsupport/runtimecontract"
+import "github.com/Zts0hg/vulpine/internal/testsupport/runtimecontract"
 
 type runtimeTurnTestCase struct {
 	name     string

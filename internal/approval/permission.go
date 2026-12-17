@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/Zts0hg/foxharness/internal/permission"
+	"github.com/Zts0hg/vulpine/internal/permission"
 )
 
 // PermissionApprover adapts the remote approval store and messenger to the

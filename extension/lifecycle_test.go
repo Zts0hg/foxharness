@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* TestWorkerInvocationCancellationRetiresStage cancels a waiting workflow without deadlock. */

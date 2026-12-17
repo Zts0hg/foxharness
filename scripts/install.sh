@@ -3,9 +3,9 @@ set -eu
 
 umask 077
 
-REPOSITORY=Zts0hg/foxharness
-BEGIN_MARKER='# >>> foxharness installer >>>'
-END_MARKER='# <<< foxharness installer <<<'
+REPOSITORY=Zts0hg/vulpine
+BEGIN_MARKER='# >>> vulpine installer >>>'
+END_MARKER='# <<< vulpine installer <<<'
 
 TEMP_DIR=
 STAGED_BINARY=
@@ -41,7 +41,7 @@ trap 'exit 130' 2
 trap 'exit 143' 15
 
 die() {
-  printf 'fox installer: %s\n' "$1" >&2
+  printf 'vulpine installer: %s\n' "$1" >&2
   exit 1
 }
 
@@ -49,7 +49,7 @@ usage() {
   cat <<'EOF'
 Usage: install.sh [OPTIONS]
 
-Install fox for the current macOS or Linux platform.
+Install vulpine for the current macOS or Linux platform.
 
 Options:
   --version VERSION       Install latest (default) or an exact vMAJOR.MINOR.PATCH.
@@ -58,25 +58,25 @@ Options:
   -h, --help              Show this help text.
 
 Environment:
-  FOX_VERSION             Same as --version.
-  FOX_INSTALL_DIR         Same as --install-dir.
-  FOX_NO_MODIFY_PATH      Empty, 0, false, or no means false;
+  VULPINE_VERSION             Same as --version.
+  VULPINE_INSTALL_DIR         Same as --install-dir.
+  VULPINE_NO_MODIFY_PATH      Empty, 0, false, or no means false;
                           1, true, or yes means true (case-insensitive).
 
 Command-line options override environment variables, which override defaults.
 When piping the installer, attach environment variables to the sh process:
 
-  curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | FOX_VERSION=v0.1.30 sh
-  curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | FOX_INSTALL_DIR="$HOME/bin" sh
+  curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION=v0.1.30 sh
+  curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_INSTALL_DIR="$HOME/bin" sh
 
 Pass command-line options to a piped script with sh -s --:
 
-  curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | sh -s -- --version v0.1.30
+  curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version v0.1.30
 EOF
 }
 
 usage_error() {
-  printf 'fox installer: %s\n\n' "$1" >&2
+  printf 'vulpine installer: %s\n\n' "$1" >&2
   usage >&2
   exit 1
 }
@@ -122,11 +122,11 @@ shell_quote() {
 }
 
 path_contains_directory() {
-  FOX_PATH_VALUE=${PATH-} FOX_PATH_DIRECTORY=$INSTALL_DIR awk '
+  VULPINE_PATH_VALUE=${PATH-} VULPINE_PATH_DIRECTORY=$INSTALL_DIR awk '
     BEGIN {
-      count = split(ENVIRON["FOX_PATH_VALUE"], parts, ":")
+      count = split(ENVIRON["VULPINE_PATH_VALUE"], parts, ":")
       for (i = 1; i <= count; i++) {
-        if (parts[i] == ENVIRON["FOX_PATH_DIRECTORY"]) {
+        if (parts[i] == ENVIRON["VULPINE_PATH_DIRECTORY"]) {
           exit 0
         }
       }
@@ -151,14 +151,14 @@ resolve_home() {
 inspect_profile_markers() {
   marker_file=$1
   if ! PROFILE_STATE=$(
-    FOX_BEGIN_MARKER=$BEGIN_MARKER FOX_END_MARKER=$END_MARKER awk '
+    VULPINE_BEGIN_MARKER=$BEGIN_MARKER VULPINE_END_MARKER=$END_MARKER awk '
       BEGIN {
         state = 0
         begin_count = 0
         end_count = 0
         malformed = 0
       }
-      $0 == ENVIRON["FOX_BEGIN_MARKER"] {
+      $0 == ENVIRON["VULPINE_BEGIN_MARKER"] {
         begin_count++
         if (state != 0) {
           malformed = 1
@@ -166,7 +166,7 @@ inspect_profile_markers() {
         state = 1
         next
       }
-      $0 == ENVIRON["FOX_END_MARKER"] {
+      $0 == ENVIRON["VULPINE_END_MARKER"] {
         end_count++
         if (state != 1) {
           malformed = 1
@@ -189,7 +189,7 @@ inspect_profile_markers() {
   fi
 
   if [ "$PROFILE_STATE" = malformed ]; then
-    die "malformed foxharness installer block in $PROFILE_PATH"
+    die "malformed vulpine installer block in $PROFILE_PATH"
   fi
 }
 
@@ -228,7 +228,7 @@ update_profile() {
   PROFILE_EXISTED=0
   inspect_profile
   if [ -f "$PROFILE_PATH" ]; then
-    if ! PROFILE_SNAPSHOT=$(mktemp "$HOME_PHYSICAL/.fox-profile-snapshot.XXXXXX"); then
+    if ! PROFILE_SNAPSHOT=$(mktemp "$HOME_PHYSICAL/.vulpine-profile-snapshot.XXXXXX"); then
       die "could not snapshot shell profile in $HOME_PHYSICAL"
     fi
     if ! cp -p "$PROFILE_PATH" "$PROFILE_SNAPSHOT"; then
@@ -238,7 +238,7 @@ update_profile() {
     inspect_profile_markers "$PROFILE_SNAPSHOT"
   fi
 
-  if ! PROFILE_STAGE=$(mktemp "$HOME_PHYSICAL/.fox-profile.XXXXXX"); then
+  if ! PROFILE_STAGE=$(mktemp "$HOME_PHYSICAL/.vulpine-profile.XXXXXX"); then
     die "could not create a temporary shell profile in $HOME_PHYSICAL"
   fi
 
@@ -249,20 +249,20 @@ update_profile() {
   fi
 
   if [ "$PROFILE_STATE" = complete ]; then
-    if ! FOX_BEGIN_MARKER=$BEGIN_MARKER \
-      FOX_END_MARKER=$END_MARKER \
-      FOX_PATH_LINE=$PATH_LINE \
+    if ! VULPINE_BEGIN_MARKER=$BEGIN_MARKER \
+      VULPINE_END_MARKER=$END_MARKER \
+      VULPINE_PATH_LINE=$PATH_LINE \
       awk '
         BEGIN { skipping = 0 }
-        $0 == ENVIRON["FOX_BEGIN_MARKER"] {
-          print ENVIRON["FOX_BEGIN_MARKER"]
-          print ENVIRON["FOX_PATH_LINE"]
-          print ENVIRON["FOX_END_MARKER"]
+        $0 == ENVIRON["VULPINE_BEGIN_MARKER"] {
+          print ENVIRON["VULPINE_BEGIN_MARKER"]
+          print ENVIRON["VULPINE_PATH_LINE"]
+          print ENVIRON["VULPINE_END_MARKER"]
           skipping = 1
           next
         }
         skipping {
-          if ($0 == ENVIRON["FOX_END_MARKER"]) {
+          if ($0 == ENVIRON["VULPINE_END_MARKER"]) {
             skipping = 0
           }
           next
@@ -410,7 +410,7 @@ inspect_raw_tar_archive() {
         fail = "unexpected tar prefix"
         return
       }
-      if (name != "fox" && name != "./fox") {
+      if (name != "vulpine" && name != "./vulpine") {
         fail = "unexpected tar entry"
         return
       }
@@ -460,13 +460,13 @@ inspect_raw_tar_archive() {
   '
 }
 
-if [ "${FOX_VERSION+x}" = x ]; then
-  VERSION=$FOX_VERSION
+if [ "${VULPINE_VERSION+x}" = x ]; then
+  VERSION=$VULPINE_VERSION
 else
   VERSION=latest
 fi
-if [ "${FOX_INSTALL_DIR+x}" = x ]; then
-  INSTALL_DIR=$FOX_INSTALL_DIR
+if [ "${VULPINE_INSTALL_DIR+x}" = x ]; then
+  INSTALL_DIR=$VULPINE_INSTALL_DIR
   INSTALL_DIR_ENV_SET=1
 else
   INSTALL_DIR=
@@ -512,12 +512,12 @@ line_feed='
 '
 case "$VERSION" in
   *"$carriage_return"*|*"$line_feed"*)
-    die "Invalid fox version: line breaks are not supported"
+    die "Invalid vulpine version: line breaks are not supported"
     ;;
   latest) ;;
   *)
     if ! printf '%s\n' "$VERSION" | LC_ALL=C grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-      die "Invalid fox version: $VERSION (expected latest or vMAJOR.MINOR.PATCH)"
+      die "Invalid vulpine version: $VERSION (expected latest or vMAJOR.MINOR.PATCH)"
     fi
     ;;
 esac
@@ -525,15 +525,15 @@ esac
 if [ "$NO_MODIFY_PATH_CLI_SET" -eq 1 ]; then
   NO_MODIFY_PATH=1
 else
-  no_modify_value=${FOX_NO_MODIFY_PATH-}
+  no_modify_value=${VULPINE_NO_MODIFY_PATH-}
   case "$no_modify_value" in
-    *"$carriage_return"*|*"$line_feed"*) die "Invalid FOX_NO_MODIFY_PATH value: line breaks are not supported" ;;
+    *"$carriage_return"*|*"$line_feed"*) die "Invalid VULPINE_NO_MODIFY_PATH value: line breaks are not supported" ;;
   esac
   no_modify_value=$(printf '%s' "$no_modify_value" | LC_ALL=C tr '[:upper:]' '[:lower:]')
   case "$no_modify_value" in
     ''|0|false|no) NO_MODIFY_PATH=0 ;;
     1|true|yes) NO_MODIFY_PATH=1 ;;
-    *) die "Invalid FOX_NO_MODIFY_PATH value: ${FOX_NO_MODIFY_PATH-}" ;;
+    *) die "Invalid VULPINE_NO_MODIFY_PATH value: ${VULPINE_NO_MODIFY_PATH-}" ;;
   esac
 fi
 
@@ -615,7 +615,7 @@ if command -v curl >/dev/null 2>&1; then
 elif command -v wget >/dev/null 2>&1; then
   DOWNLOADER=wget
 else
-  die 'curl or wget is required to download fox'
+  die 'curl or wget is required to download vulpine'
 fi
 
 if command -v sha256sum >/dev/null 2>&1; then
@@ -625,10 +625,10 @@ elif command -v shasum >/dev/null 2>&1; then
 elif command -v openssl >/dev/null 2>&1; then
   HASH_TOOL=openssl
 else
-  die 'sha256sum, shasum, or openssl is required to verify fox'
+  die 'sha256sum, shasum, or openssl is required to verify vulpine'
 fi
 
-ASSET=fox_${PLATFORM_OS}_${PLATFORM_ARCH}.tar.gz
+ASSET=vulpine_${PLATFORM_OS}_${PLATFORM_ARCH}.tar.gz
 if [ "$VERSION" = latest ]; then
   BASE_URL=https://github.com/$REPOSITORY/releases/latest/download
 else
@@ -638,25 +638,25 @@ ARCHIVE_URL=$BASE_URL/$ASSET
 CHECKSUM_URL=$ARCHIVE_URL.sha256
 
 tmp_base=${TMPDIR:-/tmp}
-if ! TEMP_DIR=$(mktemp -d "$tmp_base/fox-install.XXXXXX"); then
+if ! TEMP_DIR=$(mktemp -d "$tmp_base/vulpine-install.XXXXXX"); then
   die "could not create a private temporary directory in $tmp_base"
 fi
 ARCHIVE_PATH=$TEMP_DIR/$ASSET
 CHECKSUM_PATH=$ARCHIVE_PATH.sha256
 
-printf 'Downloading fox (%s/%s, %s)...\n' "$PLATFORM_OS" "$PLATFORM_ARCH" "$VERSION"
+printf 'Downloading vulpine (%s/%s, %s)...\n' "$PLATFORM_OS" "$PLATFORM_ARCH" "$VERSION"
 download_file "$ARCHIVE_URL" "$ARCHIVE_PATH"
 download_file "$CHECKSUM_URL" "$CHECKSUM_PATH"
 
 if ! EXPECTED_DIGEST=$(
-  FOX_CHECKSUM_ASSET=$ASSET awk '
+  VULPINE_CHECKSUM_ASSET=$ASSET awk '
     NR == 1 {
       digest = $1
       filename = $2
       if (substr(filename, 1, 1) == "*") {
         filename = substr(filename, 2)
       }
-      if (NF != 2 || length(digest) != 64 || digest ~ /[^0-9A-Fa-f]/ || filename != ENVIRON["FOX_CHECKSUM_ASSET"]) {
+      if (NF != 2 || length(digest) != 64 || digest ~ /[^0-9A-Fa-f]/ || filename != ENVIRON["VULPINE_CHECKSUM_ASSET"]) {
         malformed = 1
       }
     }
@@ -688,7 +688,7 @@ if ! gzip -cd "$ARCHIVE_PATH" >"$RAW_TAR_PATH"; then
   die "unsafe archive: could not decompress $ASSET"
 fi
 if ! inspect_raw_tar_archive "$RAW_TAR_PATH" "$ARCHIVE_ENTRY_PATH"; then
-  die "unsafe archive: expected exactly one regular fox entry"
+  die "unsafe archive: expected exactly one regular vulpine entry"
 fi
 if ! ARCHIVE_ENTRY=$(cat "$ARCHIVE_ENTRY_PATH"); then
   die "unsafe archive: could not read verified entry"
@@ -701,26 +701,26 @@ fi
 if ! tar -xzf "$ARCHIVE_PATH" -C "$EXTRACT_DIR" "$ARCHIVE_ENTRY"; then
   die "could not extract verified archive: $ASSET"
 fi
-CANDIDATE=$EXTRACT_DIR/fox
+CANDIDATE=$EXTRACT_DIR/vulpine
 if [ ! -f "$CANDIDATE" ] || [ -L "$CANDIDATE" ]; then
-  die 'unsafe archive: extracted fox is not a regular file'
+  die 'unsafe archive: extracted vulpine is not a regular file'
 fi
 
-DESTINATION=$INSTALL_DIR/fox
+DESTINATION=$INSTALL_DIR/vulpine
 if [ -d "$DESTINATION" ]; then
   die "destination is a directory: $DESTINATION"
 fi
-if ! STAGED_BINARY=$(mktemp "$INSTALL_DIR/.fox.install.XXXXXX"); then
+if ! STAGED_BINARY=$(mktemp "$INSTALL_DIR/.vulpine.install.XXXXXX"); then
   die "could not create a staging file in $INSTALL_DIR"
 fi
 if ! cp "$CANDIDATE" "$STAGED_BINARY"; then
-  die "could not stage fox in $INSTALL_DIR"
+  die "could not stage vulpine in $INSTALL_DIR"
 fi
 if ! chmod 0755 "$STAGED_BINARY"; then
-  die 'could not make the staged fox executable'
+  die 'could not make the staged vulpine executable'
 fi
 if [ ! -f "$STAGED_BINARY" ] || [ -L "$STAGED_BINARY" ] || [ ! -x "$STAGED_BINARY" ]; then
-  die 'staged fox is not an executable regular file'
+  die 'staged vulpine is not an executable regular file'
 fi
 
 if [ "$PATH_MISSING" -eq 1 ] && [ "$NO_MODIFY_PATH" -eq 0 ]; then
@@ -728,16 +728,16 @@ if [ "$PATH_MISSING" -eq 1 ] && [ "$NO_MODIFY_PATH" -eq 0 ]; then
 fi
 
 if ! mv -f "$STAGED_BINARY" "$DESTINATION"; then
-  die "could not atomically install fox at $DESTINATION"
+  die "could not atomically install vulpine at $DESTINATION"
 fi
 STAGED_BINARY=
 
-printf 'Installed fox to %s\n' "$DESTINATION"
+printf 'Installed vulpine to %s\n' "$DESTINATION"
 if [ "$PATH_MISSING" -eq 1 ]; then
   if [ "$PROFILE_CHANGED" -eq 1 ]; then
-    printf 'Updated %s so future shells can find fox.\n' "$PROFILE_PATH"
+    printf 'Updated %s so future shells can find vulpine.\n' "$PROFILE_PATH"
   else
     printf 'Your shell PATH was not modified.\n'
   fi
-  printf 'To use fox in the current shell, run:\n%s\n' "$PATH_LINE"
+  printf 'To use vulpine in the current shell, run:\n%s\n' "$PATH_LINE"
 fi

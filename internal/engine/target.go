@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 /* Message is the narrow model-protocol message value exposed through engine contracts. */

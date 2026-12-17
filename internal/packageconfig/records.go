@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* MaxRecordBytes bounds one scope's selection document. */
@@ -40,7 +40,7 @@ func (r Record) Validate() error {
 	if err := validateName(r.Name, 24); err != nil {
 		return fmt.Errorf("package name: %w", err)
 	}
-	if r.Name == "fox" || r.Name == "core" {
+	if r.Name == "vulpine" || r.Name == "core" {
 		return fmt.Errorf("reserved package name %q", r.Name)
 	}
 	if _, err := parseReleaseVersion(r.Version); err != nil {

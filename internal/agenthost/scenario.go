@@ -5,17 +5,17 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/childruntime"
-	"github.com/Zts0hg/foxharness/internal/packageloader"
-	"github.com/Zts0hg/foxharness/internal/permission"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/scenarioexec"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/slash/skilltool"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/childruntime"
+	"github.com/Zts0hg/vulpine/internal/packageloader"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/scenarioexec"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/slash/skilltool"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 /* dispatcher binds one shared scenario engine to the caller's existing runtime session. */

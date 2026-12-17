@@ -7,10 +7,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 func TestRuntimeApplicationMapsCommandNotificationsOutcomeAndLifecycle(t *testing.T) {

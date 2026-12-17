@@ -3,11 +3,11 @@ package llmresolve
 import (
 	"fmt"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/settings"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/settings"
 )
 
-// FromUserSettings resolves LLM configuration from ~/.foxharness/settings.json,
+// FromUserSettings resolves LLM configuration from ~/.vulpine/settings.json,
 // environment overrides, and optional CLI overrides.
 func FromUserSettings(homeDir string, cli llmconfig.CLIOverrides, lookup llmconfig.EnvLookup) (llmconfig.ResolvedConfig, error) {
 	loaded, err := settings.Load(homeDir)

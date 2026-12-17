@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/packageinstall"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageinstall"
 )
 
 /* TestStartupReportsStoreFailure keeps ordinary capabilities and prevents fallback through a broken project scope. */
@@ -22,7 +22,7 @@ func TestStartupReportsStoreFailure(t *testing.T) {
 				bad, valid, scope = home, agent.ScopeProject, agent.ScopeUser
 			}
 			installFixture(t, manager, valid, packageFixture(t, "fixture", "skill"))
-			dir := filepath.Join(bad, ".foxharness")
+			dir := filepath.Join(bad, ".vulpine")
 			if err := os.MkdirAll(dir, 0700); err != nil {
 				t.Fatal(err)
 			}
@@ -105,7 +105,7 @@ func TestProjectInstallationIsPersonal(t *testing.T) {
 			if err := stores.CleanupUnused(t.Context()); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := os.Stat(filepath.Join(project, ".foxharness", "package-cache", "fixture", installed.Record.Generation, "worker")); err != nil {
+			if _, err := os.Stat(filepath.Join(project, ".vulpine", "package-cache", "fixture", installed.Record.Generation, "worker")); err != nil {
 				t.Errorf("deleted another user's generation: %v", err)
 			}
 			if _, err := os.Stat(filepath.Join(source, "worker")); err != nil {

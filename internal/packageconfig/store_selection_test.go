@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* TestFirstSelectionLocksUser checks both first-install orders without scheduling a second writer. */
@@ -42,7 +42,7 @@ func TestFirstSelectionLocksUser(t *testing.T) {
 				t.Fatalf("commit=%v err=%v", committed, err)
 			}
 			if scope == agent.ScopeUser {
-				if _, err := os.Stat(filepath.Join(project, ".foxharness")); !errors.Is(err, os.ErrNotExist) {
+				if _, err := os.Stat(filepath.Join(project, ".vulpine")); !errors.Is(err, os.ErrNotExist) {
 					t.Fatalf("user selection created project metadata: %v", err)
 				}
 			}
@@ -53,7 +53,7 @@ func TestFirstSelectionLocksUser(t *testing.T) {
 /* TestUserSelectionReadsCopiedProject preserves project shadowing without creating checkout metadata. */
 func TestUserSelectionReadsCopiedProject(t *testing.T) {
 	stores, _, project := storeFixture(t)
-	dir := filepath.Join(project, ".foxharness")
+	dir := filepath.Join(project, ".vulpine")
 	if err := os.Mkdir(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

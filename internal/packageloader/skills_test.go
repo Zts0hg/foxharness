@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/slash"
-	"github.com/Zts0hg/foxharness/internal/slash/skilltool"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/slash/skilltool"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 )
 
 /* TestAuxiliarySkillsMountWithoutPublishingAdditionalEntries uses the actual loaded fixed resources. */

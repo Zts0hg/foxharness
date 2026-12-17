@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* Services combines borrowed package capabilities with session-owned MCP services. */

@@ -9,14 +9,14 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 /* invocationKey carries optional scenario attribution without granting core execution. */

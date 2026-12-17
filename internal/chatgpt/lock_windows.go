@@ -12,7 +12,7 @@ import (
 )
 
 // TestPlanWrittenStore checks the cross-package file format on each OS.
-const sealedStoreHeader = "FoxHarness-ChatGPT-DPAPI-v1\x00"
+const sealedStoreHeader = "Vulpine-ChatGPT-DPAPI-v1\x00"
 
 /* protectStore uses the current user's Windows Data Protection key. */
 func protectStore(data []byte, seal bool) ([]byte, error) {

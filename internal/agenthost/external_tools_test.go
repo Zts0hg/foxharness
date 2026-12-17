@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/engine"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,13 +12,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/mcpintegration"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/packageinstall"
-	"github.com/Zts0hg/foxharness/internal/packageloader"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/testsupport/mcpfixture"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/mcpintegration"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageinstall"
+	"github.com/Zts0hg/vulpine/internal/packageloader"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/testsupport/mcpfixture"
 )
 
 /* TestCompositionRetainsCapabilityScopedTODOCompletion uses the established once-only completion reminder. */
@@ -151,7 +151,7 @@ func TestCompositionIncludesExistingSkillContext(t *testing.T) {
 	requests := make(chan modelObservation, 8)
 	config := embeddedConfig(t, modelEndpoint(t, "skills", requests).URL)
 	config.AllowedTools = []string{"skill"}
-	path := filepath.Join(config.WorkDir, ".foxharness", "skills", "fixture", "SKILL.md")
+	path := filepath.Join(config.WorkDir, ".vulpine", "skills", "fixture", "SKILL.md")
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		t.Fatal(err)
 	}

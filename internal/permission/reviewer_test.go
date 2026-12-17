@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
 )
 
 func TestProviderReviewerReportsRetriesAfterFirstAttempt(t *testing.T) {

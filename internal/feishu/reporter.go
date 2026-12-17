@@ -6,7 +6,7 @@ import (
 	"log"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 /* Reporter maps application notifications to the existing Feishu task messages. */

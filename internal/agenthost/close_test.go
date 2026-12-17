@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/packageinstall"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageinstall"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 /* TestPublicCloseCancelsBeforeBusyAndRejectsAdmissions exercises close from an active callback. */

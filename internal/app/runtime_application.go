@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* RuntimeSession is the application-owned execution capability required from one live runtime session. */

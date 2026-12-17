@@ -3,10 +3,10 @@ package configcmd
 import (
 	"context"
 	"errors"
-	"github.com/Zts0hg/foxharness/internal/chatgpt"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/settings"
+	"github.com/Zts0hg/vulpine/internal/chatgpt"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/settings"
 	"os"
 	"path/filepath"
 	"strings"
@@ -53,7 +53,7 @@ func TestPlanWizard(t *testing.T) {
 	}
 	s.fail = true
 	w.Prompter = &fakePrompter{choices: []int{len(Catalog) + 1, 0}}
-	if err := w.AddProfile(); err == nil || !strings.Contains(err.Error(), "fox config login") || loadPersisted(t, w.HomeDir).LLM.DefaultProvider != "myplan" {
+	if err := w.AddProfile(); err == nil || !strings.Contains(err.Error(), "vulpine config login") || loadPersisted(t, w.HomeDir).LLM.DefaultProvider != "myplan" {
 		t.Fatal("catalog failure changed settings or omitted recovery", err)
 	}
 }
@@ -165,7 +165,7 @@ func TestPlanWizardSettingsRecovery(t *testing.T) {
 		`{"llm":{"default_provider":"work","DEFAULT_PROVIDER":""}}`,
 	} {
 		w, _ := newTestWizard(t, &fakePrompter{yesnos: []bool{false}})
-		dir := filepath.Join(w.HomeDir, ".foxharness")
+		dir := filepath.Join(w.HomeDir, ".vulpine")
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
 		}

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 	"golang.org/x/oauth2"
@@ -57,7 +57,7 @@ func (m *Manager) Login(ctx context.Context, server mcpconfig.Server, prompt Log
 		}
 		select {
 		case results <- item:
-			io.WriteString(w, "Authorization callback received. Return to Fox.")
+			io.WriteString(w, "Authorization callback received. Return to Vulpine.")
 		default:
 			w.WriteHeader(409)
 		}
@@ -109,7 +109,7 @@ func (m *Manager) Login(ctx context.Context, server mcpconfig.Server, prompt Log
 		}
 	}
 	if config.PreregisteredClient == nil && config.ClientIDMetadataDocumentConfig == nil {
-		config.DynamicClientRegistrationConfig = &auth.DynamicClientRegistrationConfig{Metadata: &oauthex.ClientRegistrationMetadata{ClientName: "Fox", RedirectURIs: []string{redirect}, GrantTypes: []string{"authorization_code", "refresh_token"}, TokenEndpointAuthMethod: "none"}}
+		config.DynamicClientRegistrationConfig = &auth.DynamicClientRegistrationConfig{Metadata: &oauthex.ClientRegistrationMetadata{ClientName: "Vulpine", RedirectURIs: []string{redirect}, GrantTypes: []string{"authorization_code", "refresh_token"}, TokenEndpointAuthMethod: "none"}}
 	}
 	handler, err := auth.NewAuthorizationCodeHandler(config)
 	if err != nil {

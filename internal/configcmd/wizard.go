@@ -8,17 +8,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/settings"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/settings"
 )
 
 // ProviderFactory builds an LLM provider from a resolved configuration. It is
 // injected so the connectivity probe is testable without real network calls.
 type ProviderFactory func(llmconfig.ResolvedConfig) (provider.LLMProvider, error)
 
-// Wizard drives the interactive `fox config` flows. Dependencies are injected so
+// Wizard drives the interactive `vulpine config` flows. Dependencies are injected so
 // the flow is unit-testable with a scripted Prompter and a temporary home
 // directory.
 type Wizard struct {
@@ -215,13 +215,13 @@ func (w *Wizard) collectKey(profile llmconfig.Profile, preset Preset) (llmconfig
 	} else {
 		fmt.Fprintln(w.Out, "WARNING: no API key environment variable was provided.")
 	}
-	fmt.Fprintln(w.Out, "WARNING: an inline key will be stored in PLAINTEXT in ~/.foxharness/settings.json.")
+	fmt.Fprintln(w.Out, "WARNING: an inline key will be stored in PLAINTEXT in ~/.vulpine/settings.json.")
 	wantInline, err := w.Prompter.YesNo("Enter the API key inline now?", false)
 	if err != nil {
 		return profile, err
 	}
 	if !wantInline {
-		fmt.Fprintf(w.Out, "Keeping %q as the key source; set it in your shell before running fox.\n", profile.APIKeyEnv)
+		fmt.Fprintf(w.Out, "Keeping %q as the key source; set it in your shell before running vulpine.\n", profile.APIKeyEnv)
 		return profile, nil
 	}
 	secret, err := w.Prompter.Secret("API key")
@@ -297,7 +297,7 @@ func (w *Wizard) ListProfiles() error {
 		return fmt.Errorf("load settings: %w", err)
 	}
 	if len(loaded.LLM.Providers) == 0 {
-		fmt.Fprintln(w.Out, "No provider profiles configured. Run `fox config` and choose a provider to add one.")
+		fmt.Fprintln(w.Out, "No provider profiles configured. Run `vulpine config` and choose a provider to add one.")
 		return nil
 	}
 	fmt.Fprintf(w.Out, "Configured providers (%d):\n", len(loaded.LLM.Providers))

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* activeExecution retains cancellation without granting stage capability. */

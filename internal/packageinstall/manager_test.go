@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
 )
 
 /* managerFixture isolates selection, cache and source ownership. */
@@ -108,13 +108,13 @@ func TestManagerInstallUpdateRemove(t *testing.T) {
 	if err != nil || !removed.Removed {
 		t.Fatalf("remove=%+v %v", removed, err)
 	}
-	if _, err := os.Stat(filepath.Join(project, ".foxharness", "package-cache", "sample", next.Record.Generation)); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(project, ".vulpine", "package-cache", "sample", next.Record.Generation)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("unleased content survived remove: %v", err)
 	}
 	if got, err := os.ReadFile(filepath.Join(source, "worker")); err != nil || string(got) != "new source" {
 		t.Fatalf("developer source changed: %q %v", got, err)
 	}
-	if _, err := os.Stat(filepath.Join(project, ".foxharness", "package-cache", "sample", first.Record.Generation)); err != nil {
+	if _, err := os.Stat(filepath.Join(project, ".vulpine", "package-cache", "sample", first.Record.Generation)); err != nil {
 		t.Fatal("active old generation deleted", err)
 	}
 	if err := snapshot.Close(); err != nil {
@@ -123,7 +123,7 @@ func TestManagerInstallUpdateRemove(t *testing.T) {
 	if busy, err := m.Cleanup(ctx, agent.ScopeProject, first.Record); err != nil || busy {
 		t.Fatalf("released cleanup=%v %v", busy, err)
 	}
-	entries, err := os.ReadDir(filepath.Join(project, ".foxharness", "package-staging"))
+	entries, err := os.ReadDir(filepath.Join(project, ".vulpine", "package-staging"))
 	if err != nil || len(entries) != 0 {
 		t.Fatalf("staging remains: %v %v", entries, err)
 	}
@@ -163,7 +163,7 @@ func TestManagerUpdateFailureRetainsSelection(t *testing.T) {
 					if err != nil {
 						return root, reused, err
 					}
-					lock := filepath.Join(project, ".foxharness", "packages.lock")
+					lock := filepath.Join(project, ".vulpine", "packages.lock")
 					if err := os.Rename(lock, lock+".old"); err != nil {
 						t.Fatal(err)
 					}
@@ -192,7 +192,7 @@ func TestManagerRemoveReportsCleanupFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	leaseDir := filepath.Join(project, ".foxharness", "package-leases", "sample")
+	leaseDir := filepath.Join(project, ".vulpine", "package-leases", "sample")
 	if err := os.MkdirAll(leaseDir, 0700); err != nil {
 		t.Fatal(err)
 	}

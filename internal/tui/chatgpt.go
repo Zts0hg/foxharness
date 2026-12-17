@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 	tea "github.com/charmbracelet/bubbletea"
 	ansi "github.com/charmbracelet/x/ansi"
 	"strings"
@@ -61,7 +61,7 @@ func (m Model) planCommand(fields []string) (tea.Model, tea.Cmd) {
 		return m.startQueuedPromptIfReady()
 	}
 	if action != "/model" && (len(fields) != 1 || m.plan.Authorize == nil) {
-		m.appendEntry("error", "ChatGPT", "Use /login or /logout, or run fox config login.", true)
+		m.appendEntry("error", "ChatGPT", "Use /login or /logout, or run vulpine config login.", true)
 		return m, nil
 	}
 	if m.running || m.activeScenario != "" || m.planCancel != nil {
@@ -74,7 +74,7 @@ func (m Model) planCommand(fields []string) (tea.Model, tea.Cmd) {
 	m.planLoggingOut = action == "/logout"
 	m.planSigningIn = action == "/login"
 	if action != "/model" && m.accountOutcome != nil {
-		m.accountOutcome.Store(&planResult{err: fmt.Errorf("ChatGPT %s interrupted before confirmation, check fox config status", action)})
+		m.accountOutcome.Store(&planResult{err: fmt.Errorf("ChatGPT %s interrupted before confirmation, check vulpine config status", action)})
 	}
 	m.status = "ChatGPT · loading · /login cancel"
 	if m.planLoggingOut {

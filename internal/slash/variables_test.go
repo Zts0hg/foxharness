@@ -11,42 +11,42 @@ func TestReplaceVariables(t *testing.T) {
 	}{
 		{
 			name:    "skill dir replaced",
-			content: "Dir: ${FOXHARNESS_SKILL_DIR}",
-			vars:    map[string]string{"FOXHARNESS_SKILL_DIR": "/path/to/skill"},
+			content: "Dir: ${VULPINE_SKILL_DIR}",
+			vars:    map[string]string{"VULPINE_SKILL_DIR": "/path/to/skill"},
 			want:    "Dir: /path/to/skill",
 		},
 		{
 			name:    "session id replaced",
-			content: "Session: ${FOXHARNESS_SESSION_ID}",
-			vars:    map[string]string{"FOXHARNESS_SESSION_ID": "uuid-123"},
+			content: "Session: ${VULPINE_SESSION_ID}",
+			vars:    map[string]string{"VULPINE_SESSION_ID": "uuid-123"},
 			want:    "Session: uuid-123",
 		},
 		{
 			name:    "both variables",
-			content: "${FOXHARNESS_SKILL_DIR}/${FOXHARNESS_SESSION_ID}",
+			content: "${VULPINE_SKILL_DIR}/${VULPINE_SESSION_ID}",
 			vars: map[string]string{
-				"FOXHARNESS_SKILL_DIR":  "/p",
-				"FOXHARNESS_SESSION_ID": "s",
+				"VULPINE_SKILL_DIR":  "/p",
+				"VULPINE_SESSION_ID": "s",
 			},
 			want: "/p/s",
 		},
 		{
 			name:    "no variables present",
 			content: "static content",
-			vars:    map[string]string{"FOXHARNESS_SKILL_DIR": "/p"},
+			vars:    map[string]string{"VULPINE_SKILL_DIR": "/p"},
 			want:    "static content",
 		},
 		{
 			name:    "empty value replaces with empty",
-			content: "Dir: ${FOXHARNESS_SKILL_DIR}",
-			vars:    map[string]string{"FOXHARNESS_SKILL_DIR": ""},
+			content: "Dir: ${VULPINE_SKILL_DIR}",
+			vars:    map[string]string{"VULPINE_SKILL_DIR": ""},
 			want:    "Dir: ",
 		},
 		{
 			name:    "nil vars map",
-			content: "Dir: ${FOXHARNESS_SKILL_DIR}",
+			content: "Dir: ${VULPINE_SKILL_DIR}",
 			vars:    nil,
-			want:    "Dir: ${FOXHARNESS_SKILL_DIR}",
+			want:    "Dir: ${VULPINE_SKILL_DIR}",
 		},
 	}
 	for _, tc := range cases {

@@ -1,4 +1,4 @@
-module github.com/Zts0hg/foxharness
+module github.com/Zts0hg/vulpine
 
 go 1.25.0
 

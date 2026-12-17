@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 )
 
 // ---------------------------------------------------------------------------
@@ -28,7 +28,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("valid_file", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -45,7 +45,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("malformed_json_returns_zero_value", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -64,7 +64,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("empty_model_field", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -81,7 +81,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("extra_fields_preserved_in_raw", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -120,7 +120,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("loads_llm_provider_settings", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -157,7 +157,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("loads_tui_settings", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -186,7 +186,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("loads_tui_permission_settings", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -214,7 +214,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("loads_legacy_nested_tui_permission_settings", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -244,7 +244,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("explicit_full_access_warning_false_overrides_legacy_true", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -276,7 +276,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("string_statusline_settings_do_not_drop_llm_settings", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -322,7 +322,7 @@ func TestLoad(t *testing.T) {
 
 	t.Run("invalid_tui_field_does_not_drop_llm_or_valid_tui_fields", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -377,7 +377,7 @@ func TestSave(t *testing.T) {
 		if err := Save(home, s); err != nil {
 			t.Fatalf("Save() error = %v", err)
 		}
-		path := filepath.Join(home, ".foxharness", "settings.json")
+		path := filepath.Join(home, ".vulpine", "settings.json")
 		if _, err := os.Stat(path); os.IsNotExist(err) {
 			t.Fatal("settings.json not created")
 		}
@@ -401,7 +401,7 @@ func TestSave(t *testing.T) {
 		if err := Save(home, s); err != nil {
 			t.Fatalf("Save() error = %v", err)
 		}
-		path := filepath.Join(home, ".foxharness", "settings.json")
+		path := filepath.Join(home, ".vulpine", "settings.json")
 		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
@@ -426,7 +426,7 @@ func TestSave(t *testing.T) {
 		if err := Save(home, s); err != nil {
 			t.Fatalf("Save() error = %v", err)
 		}
-		path := filepath.Join(home, ".foxharness", "settings.json")
+		path := filepath.Join(home, ".vulpine", "settings.json")
 		info, err := os.Stat(path)
 		if err != nil {
 			t.Fatal(err)
@@ -439,7 +439,7 @@ func TestSave(t *testing.T) {
 
 	t.Run("preserves_unknown_fields", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -480,14 +480,14 @@ func TestSave(t *testing.T) {
 		if err := Save(home, s); err != nil {
 			t.Fatalf("Save() error = %v", err)
 		}
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, e := range entries {
 			if e.Name() != "settings.json" {
-				t.Fatalf("unexpected file in .foxharness: %s (temp file leaked)", e.Name())
+				t.Fatalf("unexpected file in .vulpine: %s (temp file leaked)", e.Name())
 			}
 		}
 	})
@@ -497,7 +497,7 @@ func TestSave(t *testing.T) {
 			t.Skip("running as root, permission test unreliable")
 		}
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -534,7 +534,7 @@ func TestSave(t *testing.T) {
 			t.Fatalf("Save() error = %v", err)
 		}
 
-		data, err := os.ReadFile(filepath.Join(home, ".foxharness", "settings.json"))
+		data, err := os.ReadFile(filepath.Join(home, ".vulpine", "settings.json"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -554,7 +554,7 @@ func TestSave(t *testing.T) {
 
 	t.Run("updates_provider_model_and_preserves_unknown_fields", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -625,7 +625,7 @@ func TestSave(t *testing.T) {
 			t.Fatalf("Save() error = %v", err)
 		}
 
-		data, err := os.ReadFile(filepath.Join(home, ".foxharness", "settings.json"))
+		data, err := os.ReadFile(filepath.Join(home, ".vulpine", "settings.json"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -646,7 +646,7 @@ func TestSave(t *testing.T) {
 
 	t.Run("updates_tui_settings_and_preserves_unknown_fields", func(t *testing.T) {
 		home := t.TempDir()
-		dir := filepath.Join(home, ".foxharness")
+		dir := filepath.Join(home, ".vulpine")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			t.Fatal(err)
 		}

@@ -1,7 +1,7 @@
 package checkpoint
 
 import (
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 	"io"
 	"io/fs"
 	"os"

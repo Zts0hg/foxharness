@@ -453,7 +453,7 @@ func TestDVAUT010OrchestratorPersistsAttemptsAndReplacesFreshRunnerBeforeRetry(t
 	if len(factory.created) != 2 || !factory.created[0].closed || !factory.created[1].closed {
 		t.Fatalf("runner generations = %#v, want old closed before fresh runner and final close", factory.created)
 	}
-	ledger, err := LoadLedger(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"), newTestClock())
+	ledger, err := LoadLedger(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"), newTestClock())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -520,7 +520,7 @@ func TestDVAUT010VerifiedCancellationIsDurableButStillStops(t *testing.T) {
 	if err := New(deps).Run(ctx); !errors.Is(err, context.Canceled) {
 		t.Fatalf("Run() = %v, want context.Canceled after durable verification", err)
 	}
-	ledger, err := LoadLedger(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"), newTestClock())
+	ledger, err := LoadLedger(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"), newTestClock())
 	if err != nil {
 		t.Fatal(err)
 	}

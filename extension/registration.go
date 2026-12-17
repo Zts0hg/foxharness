@@ -47,7 +47,7 @@ func SchemaDigest(raw json.RawMessage) (string, error) {
 /* Descriptor validates executable registrations and derives sorted identities. */
 func (r Registration) Descriptor() (Descriptor, error) {
 	d := Descriptor{Package: r.Package, Entries: []Identity{}, Tools: []Identity{}}
-	if !identityName.MatchString(r.Package) || len(r.Package) > 24 || r.Package == "fox" || r.Package == "core" {
+	if !identityName.MatchString(r.Package) || len(r.Package) > 24 || r.Package == "vulpine" || r.Package == "core" {
 		return d, fmt.Errorf("invalid package identity")
 	}
 	seen := map[string]bool{}

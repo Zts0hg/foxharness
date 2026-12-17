@@ -1,8 +1,8 @@
-# FoxHarness Agent 架构与可维护性审查
+# Vulpine Agent 架构与可维护性审查
 
 ## 1. 文档目的
 
-本文档记录对 FoxHarness 当前代码的系统性审查结果，重点回答以下问题：
+本文档记录对 Vulpine 当前代码的系统性审查结果，重点回答以下问题：
 
 1. 当前实现是否符合典型 Agent 的执行脉络。
 2. 项目中的职责是否清晰，包和模块是否高内聚、低耦合。
@@ -33,7 +33,7 @@
 
 本次审查覆盖：
 
-- `cmd/fox`、`cmd/feishu`、`cmd/agentops`、`cmd/bench` 等入口。
+- `cmd/vulpine`、`cmd/feishu`、`cmd/agentops`、`cmd/bench` 等入口。
 - Agent 主循环及其上下文、模型、工具和状态更新路径。
 - CLI、TUI、Feishu、AgentOps、benchmark、subagent 的运行时组装。
 - 权限、审批、中间件、工具执行和子 Agent 委派边界。
@@ -58,8 +58,8 @@ go test ./...
 go test -race ./...
 go vet ./...
 gofmt -l cmd internal benchmarks
-go test -coverprofile=/tmp/foxharness-coverage.out ./...
-go tool cover -func=/tmp/foxharness-coverage.out
+go test -coverprofile=/tmp/vulpine-coverage.out ./...
+go tool cover -func=/tmp/vulpine-coverage.out
 sh scripts/install_test.sh
 git status --short
 ```
@@ -109,13 +109,13 @@ git status --short
  -> 进行下一轮，或者结束
 ```
 
-FoxHarness 当前实现与这一脉络在概念上基本一致。
+Vulpine 当前实现与这一脉络在概念上基本一致。
 
 ### 3.1 用户输入与入口适配
 
 当前存在多种入口：
 
-- `cmd/fox`：命令行、一次性执行和 TUI。
+- `cmd/vulpine`：命令行、一次性执行和 TUI。
 - `internal/tui`：交互式终端输入、快捷键、slash command、表单和选择器。
 - `cmd/feishu` 与 `internal/feishu`：飞书事件转换为任务。
 - `cmd/agentops` 与 `internal/agentops`：AgentOps 任务入口。
@@ -841,7 +841,7 @@ engine 是高风险核心路径。应先通过工具结果协议和权限测试�
 
 ## 14. 最终结论
 
-FoxHarness 不是一个缺少架构的项目。它已经形成 provider、tools、context、session、compaction、permission、memory 和 observability 等基础模块，核心 Agent 流程完整，测试投入也明显高于一般早期项目。
+Vulpine 不是一个缺少架构的项目。它已经形成 provider、tools、context、session、compaction、permission、memory 和 observability 等基础模块，核心 Agent 流程完整，测试投入也明显高于一般早期项目。
 
 当前主要矛盾是：
 

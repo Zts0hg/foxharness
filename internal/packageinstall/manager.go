@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
 )
 
 /* Manager serializes explicit-scope source preparation, publication and selection. */

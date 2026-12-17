@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -30,7 +30,7 @@ func TestEmbeddedPackageSkillsAndLegacyConflictUseStartupCatalog(t *testing.T) {
 	if skill, ok := registry.Lookup("guide"); !ok || skill.Content != "fixed content" {
 		t.Fatal("embedded auxiliary skill missing")
 	}
-	dir := filepath.Join(config.WorkDir, ".foxharness", "skills", "legacy")
+	dir := filepath.Join(config.WorkDir, ".vulpine", "skills", "legacy")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

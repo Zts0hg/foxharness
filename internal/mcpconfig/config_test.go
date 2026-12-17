@@ -10,10 +10,10 @@ import (
 
 func writeConfig(t *testing.T, dir, body string) {
 	t.Helper()
-	if err := os.MkdirAll(filepath.Join(dir, ".foxharness"), 0700); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".vulpine"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".foxharness", "mcp.json"), []byte(body), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".vulpine", "mcp.json"), []byte(body), 0600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -99,14 +99,14 @@ func TestScopedMutationsPreserveOthersAndRejectInvalidFiles(t *testing.T) {
 	if got := Load(home, work, nil); len(got.Servers) != 1 || got.Servers["two"].Error != "" {
 		t.Fatalf("unrelated mutation: %#v", got)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".foxharness", "mcp.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(home, ".vulpine", "mcp.json")); !os.IsNotExist(err) {
 		t.Fatal("wrong scope written")
 	}
 	writeConfig(t, work, "broken-json")
 	if err := Add(home, work, ProjectScope, "three", d); err == nil {
 		t.Fatal("overwrote malformed JSON")
 	}
-	data, _ := os.ReadFile(filepath.Join(work, ".foxharness", "mcp.json"))
+	data, _ := os.ReadFile(filepath.Join(work, ".vulpine", "mcp.json"))
 	if string(data) != "broken-json" {
 		t.Fatal("malformed file changed")
 	}
@@ -124,7 +124,7 @@ func TestMutationLockAndInvalidNewDefinition(t *testing.T) {
 		t.Fatal("invalid definition accepted")
 	}
 	writeConfig(t, work, `{"mcpServers":{}}`)
-	if err := os.Mkdir(filepath.Join(work, ".foxharness", "mcp.json.lock"), 0700); err != nil {
+	if err := os.Mkdir(filepath.Join(work, ".vulpine", "mcp.json.lock"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	if err := Add(home, work, ProjectScope, "one", Definition{Transport: "stdio", Command: "s"}); err == nil {

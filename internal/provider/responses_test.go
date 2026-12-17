@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/chatgpt"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/chatgpt"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 type fakeResponses struct {
@@ -38,7 +38,7 @@ func TestChatGPTResponses(t *testing.T) {
 		}
 		data := &fakeResponses{t: t, stream: `data: {"type":"response.output_text.delta","delta":"Hi"}
 
-data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"Hi"}]},{"type":"function_call","namespace":"fox","name":"read","call_id":"after","arguments":"{}"}],"usage":{"input_tokens":42,"output_tokens":3,"input_tokens_details":{"cached_tokens":10}}}}
+data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"Hi"}]},{"type":"function_call","namespace":"vulpine","name":"read","call_id":"after","arguments":"{}"}],"usage":{"input_tokens":42,"output_tokens":3,"input_tokens_details":{"cached_tokens":10}}}}
 
 `}
 		rp := p.(*responsesProvider)

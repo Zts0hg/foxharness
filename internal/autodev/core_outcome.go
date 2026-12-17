@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/provider"
 )
 
 // CoreOutcomeStatus is the closed terminal vocabulary for one core attempt.

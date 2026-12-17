@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 /* Runner consumes tasks while retaining Feishu scheduling and presentation ownership. */

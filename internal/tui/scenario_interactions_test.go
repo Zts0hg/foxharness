@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/collaboration"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/collaboration"
 	tea "github.com/charmbracelet/bubbletea"
 )
 

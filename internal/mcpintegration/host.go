@@ -12,12 +12,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/mcpauth"
-	"github.com/Zts0hg/foxharness/internal/mcpclient"
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/mcpauth"
+	"github.com/Zts0hg/vulpine/internal/mcpclient"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 )
 
 /* Client is the protocol behavior owned by a host's server generation. */
@@ -137,7 +137,7 @@ func (h *Host) connect(ctx context.Context, s *serverState, definition mcpconfig
 		s.status.Reason = "MCP connection failed; verify configuration or reconnect"
 		if strings.Contains(strings.ToLower(err.Error()), "auth") {
 			s.status.State = "authorization-required"
-			s.status.Reason = "Authorization required; run fox mcp login"
+			s.status.Reason = "Authorization required; run vulpine mcp login"
 		}
 		return
 	}
@@ -377,7 +377,7 @@ func (h *Host) invoke(ctx context.Context, entry *serverState, generation uint64
 				entry.status.Reason = "MCP call failed; side effects or browser state may be uncertain. No replay was attempted; reconnect explicitly."
 				if authorizationRequired {
 					entry.status.State = "authorization-required"
-					entry.status.Reason = "Authorization required; run fox mcp login, then reconnect explicitly. No replay was attempted."
+					entry.status.Reason = "Authorization required; run vulpine mcp login, then reconnect explicitly. No replay was attempted."
 				} else if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 					entry.status.Reason = "MCP call timed out; side effects or browser state may be uncertain. No replay was attempted; reconnect explicitly."
 				}

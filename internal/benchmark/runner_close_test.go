@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 func newCloseTestRunner(t *testing.T, closeSession func(*foxruntime.AgentSession, time.Duration) error) (*Runner, *Case) {

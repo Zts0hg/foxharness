@@ -3,14 +3,14 @@ package runtime
 import (
 	"context"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/prompt"
+	"github.com/Zts0hg/vulpine/internal/prompt"
 )
 
 /* AutoMemoryStore supplies persistent-memory values without exposing its concrete storage mechanism. */
@@ -198,7 +198,7 @@ func normalizePromptCollaborationMode(mode string) string {
 
 func capabilityScopedSystemPrompt(capabilities map[string]struct{}) string {
 	lines := []string{
-		"You are fox-harness, an expert coding assistant running inside an Agent Harness.",
+		"You are vulpine-harness, an expert coding assistant running inside an Agent Harness.",
 		"",
 		"Core rules:",
 		"- You operate inside the current workspace.",
@@ -417,7 +417,7 @@ func normalizeForRel(path string) string {
 
 func baseSystemPrompt() string {
 	return strings.TrimSpace(`
-You are fox-harness, an expert coding assistant running inside an Agent Harness.
+You are vulpine-harness, an expert coding assistant running inside an Agent Harness.
 
 Core rules:
 - You operate inside the current workspace.
@@ -487,7 +487,7 @@ func mentionedSkillNames(input string) []string {
 }
 
 func (c *PromptCollector) loadSkill(name string) (loadedSkill, error) {
-	path := filepath.Join(c.workDir, ".foxharness", "skills", name, "SKILL.md")
+	path := filepath.Join(c.workDir, ".vulpine", "skills", name, "SKILL.md")
 
 	content, err := privatefile.ReadFile(path)
 	if os.IsNotExist(err) {

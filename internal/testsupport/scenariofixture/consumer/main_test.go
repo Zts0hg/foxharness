@@ -15,8 +15,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/fox"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/vulpine"
 )
 
 /* requestObservation owns immutable provider inputs keyed by direct task input. */
@@ -139,16 +139,16 @@ func failureCode(t *testing.T, err error, want agent.ErrorCode) {
 
 /* TestPublicEmbeddingContract exercises actual external application and worker integration. */
 func TestPublicEmbeddingContract(t *testing.T) {
-	if os.Getenv("FOX_CONSUMER_PROJECT") == "" {
-		t.Skip("executed by fox's separate-module fixture")
+	if os.Getenv("VULPINE_CONSUMER_PROJECT") == "" {
+		t.Skip("executed by vulpine's separate-module fixture")
 	}
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	provider := &providerFixture{}
 	first, second := provider.endpoint(t, "first"), provider.endpoint(t, "second")
 	var current agent.Session
 	calls := []agent.ToolCall{}
-	config := agent.Config{WorkDir: os.Getenv("FOX_CONSUMER_PROJECT"), UserHome: os.Getenv("FOX_CONSUMER_HOME"), DefaultModel: "small", AllowedTools: []string{"host_echo", "fxp_fixture__echo"}, Models: []agent.ModelDefinition{{ID: "small", Provider: agent.ProviderOpenAI, Model: "test-model", BaseURL: first.URL, Auth: agent.AuthNone}, {ID: "large", Provider: agent.ProviderOpenAI, Model: "claude-3.5-sonnet", BaseURL: second.URL, Auth: agent.AuthNone}}, PermissionResponder: agent.PermissionResponderFunc(func(_ context.Context, request agent.PermissionRequest) (agent.PermissionResponse, error) {
+	config := agent.Config{WorkDir: os.Getenv("VULPINE_CONSUMER_PROJECT"), UserHome: os.Getenv("VULPINE_CONSUMER_HOME"), DefaultModel: "small", AllowedTools: []string{"host_echo", "fxp_fixture__echo"}, Models: []agent.ModelDefinition{{ID: "small", Provider: agent.ProviderOpenAI, Model: "test-model", BaseURL: first.URL, Auth: agent.AuthNone}, {ID: "large", Provider: agent.ProviderOpenAI, Model: "claude-3.5-sonnet", BaseURL: second.URL, Auth: agent.AuthNone}}, PermissionResponder: agent.PermissionResponderFunc(func(_ context.Context, request agent.PermissionRequest) (agent.PermissionResponse, error) {
 		if request.SessionID == "" || request.RunID == "" || request.CallID == "" {
 			t.Errorf("approval identity=%#v", request)
 		}
@@ -168,9 +168,9 @@ func TestPublicEmbeddingContract(t *testing.T) {
 	}}}
 	invalid := config
 	invalid.DefaultModel = "missing"
-	_, err := fox.New(context.Background(), invalid)
+	_, err := vulpine.New(context.Background(), invalid)
 	failureCode(t, err, agent.CodeInvalidConfiguration)
-	h, err := fox.New(context.Background(), config)
+	h, err := vulpine.New(context.Background(), config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -289,8 +289,8 @@ func TestPublicEmbeddingContract(t *testing.T) {
 
 /* TestPublicScenarioSkillContract verifies independent skill packages through public imports only. */
 func TestPublicScenarioSkillContract(t *testing.T) {
-	if os.Getenv("FOX_CONSUMER_PROJECT") == "" {
-		t.Skip("executed by fox's separate-module fixture")
+	if os.Getenv("VULPINE_CONSUMER_PROJECT") == "" {
+		t.Skip("executed by vulpine's separate-module fixture")
 	}
 	for _, kind := range []string{"inline", "fork"} {
 		for _, cancelled := range []bool{false, true} {
@@ -298,10 +298,10 @@ func TestPublicScenarioSkillContract(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				p := &providerFixture{}
 				endpoint := p.endpoint(t, "skill")
-				config := agent.Config{WorkDir: os.Getenv("FOX_CONSUMER_PROJECT"), UserHome: os.Getenv("FOX_CONSUMER_HOME"), DefaultModel: "fixture", AllowedTools: []string{}, Models: []agent.ModelDefinition{{ID: "fixture", Provider: agent.ProviderOpenAI, Model: "test-model", BaseURL: endpoint.URL, Auth: agent.AuthNone}}, PermissionResponder: agent.PermissionResponderFunc(func(context.Context, agent.PermissionRequest) (agent.PermissionResponse, error) {
+				config := agent.Config{WorkDir: os.Getenv("VULPINE_CONSUMER_PROJECT"), UserHome: os.Getenv("VULPINE_CONSUMER_HOME"), DefaultModel: "fixture", AllowedTools: []string{}, Models: []agent.ModelDefinition{{ID: "fixture", Provider: agent.ProviderOpenAI, Model: "test-model", BaseURL: endpoint.URL, Auth: agent.AuthNone}}, PermissionResponder: agent.PermissionResponderFunc(func(context.Context, agent.PermissionRequest) (agent.PermissionResponse, error) {
 					return agent.PermissionResponse{Decision: agent.PermissionAllowOnce}, nil
 				})}
-				h, err := fox.New(context.Background(), config)
+				h, err := vulpine.New(context.Background(), config)
 				if err != nil {
 					t.Fatal(err)
 				}

@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
-	"github.com/Zts0hg/foxharness/internal/extensionproc"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
+	"github.com/Zts0hg/vulpine/internal/extensionproc"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
 )
 
 /* workflowFunc is a deterministic worker collaborator with the production invocation signature. */

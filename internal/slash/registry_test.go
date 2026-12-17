@@ -162,8 +162,8 @@ func TestRegistry_ModelInvocable_Filters(t *testing.T) {
 func TestRegistry_Load_DiscoversFromDisk(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "deploy.md"), "Deploy now")
-	writeFile(t, filepath.Join(userHome, ".foxharness", "commands", "global.md"), "Global cmd")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "deploy.md"), "Deploy now")
+	writeFile(t, filepath.Join(userHome, ".vulpine", "commands", "global.md"), "Global cmd")
 
 	r := NewRegistry(workDir)
 	r.WithUserHome(userHome)
@@ -184,7 +184,7 @@ func TestRegistry_Load_DiscoversFromDisk(t *testing.T) {
 func TestRegistry_Refresh_ReloadsFromDisk(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	dir := filepath.Join(workDir, ".foxharness", "commands")
+	dir := filepath.Join(workDir, ".vulpine", "commands")
 	writeFile(t, filepath.Join(dir, "x.md"), "old")
 
 	r := NewRegistry(workDir)

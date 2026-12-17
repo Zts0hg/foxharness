@@ -1,8 +1,8 @@
-# Design a Fox terminal screen in HTML
+# Design a Vulpine terminal screen in HTML
 
 Deliver one self-contained HTML file that opens offline. Show each state on a
 fixed grid of terminal cells. Keep any browser controls for switching scenes
-outside the grid. Fox implements the screen with Bubble Tea and Lip Gloss.
+outside the grid. Vulpine implements the screen with Bubble Tea and Lip Gloss.
 
 ## Show the layout at these sizes
 
@@ -45,11 +45,11 @@ positioning, overlays with transparency, shadows, gradients, images and smooth
 transitions. The default `codex` theme follows the user's terminal. Check
 contrast on light and dark backgrounds.
 
-Run `fox render -list` and compare against the closest built-in scene at the
+Run `vulpine render -list` and compare against the closest built-in scene at the
 same dimensions. The HTML export uses a fixed Monokai Pro palette. Compare
 spacing, wrapping, focus and contrast without requiring identical RGB values.
 
 ```sh
-fox render -scene ask-form -width 80 -height 20 -out question.html
-fox render -scene sidebar -width 110 -height 34 -out sidebar.html
+vulpine render -scene ask-form -width 80 -height 20 -out question.html
+vulpine render -scene sidebar -width 110 -height 34 -out sidebar.html
 ```

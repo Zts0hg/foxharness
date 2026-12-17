@@ -7,15 +7,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
 )
 
 /* TestEmptyStartupLeavesStandaloneRootsUnchanged keeps package maintenance absent when no managed content exists. */
 func TestEmptyStartupLeavesStandaloneRootsUnchanged(t *testing.T) {
 	manager, home, project := loaderFixture(t)
 	for _, base := range []string{home, project} {
-		if err := os.Mkdir(filepath.Join(base, ".foxharness"), 0700); err != nil {
+		if err := os.Mkdir(filepath.Join(base, ".vulpine"), 0700); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -27,7 +27,7 @@ func TestEmptyStartupLeavesStandaloneRootsUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, base := range []string{home, project} {
-		entries, err := os.ReadDir(filepath.Join(base, ".foxharness"))
+		entries, err := os.ReadDir(filepath.Join(base, ".vulpine"))
 		if err != nil || len(entries) != 0 {
 			t.Fatalf("unconfigured package scope mutated: %v / %v", entries, err)
 		}
@@ -56,7 +56,7 @@ func TestLastHostReleaseCleansUnselectedGenerations(t *testing.T) {
 				if scope == agent.ScopeUser {
 					base = home
 				}
-				old := filepath.Join(base, ".foxharness", "package-cache", "sample", installed.Record.Generation)
+				old := filepath.Join(base, ".vulpine", "package-cache", "sample", installed.Record.Generation)
 				var selected string
 				if operation == "remove" {
 					change, err := manager.Remove(t.Context(), scope, "sample")
@@ -71,7 +71,7 @@ func TestLastHostReleaseCleansUnselectedGenerations(t *testing.T) {
 					if err != nil || !change.Selected || !change.CleanupPending {
 						t.Fatalf("update = %+v / %v", change, err)
 					}
-					selected = filepath.Join(base, ".foxharness", "package-cache", "sample", change.Record.Generation)
+					selected = filepath.Join(base, ".vulpine", "package-cache", "sample", change.Record.Generation)
 				}
 				if err := first.Close(); err != nil {
 					t.Fatal(err)
@@ -103,7 +103,7 @@ func TestStartupRetriesUnselectedGenerationCleanup(t *testing.T) {
 	manager, _, project := loaderFixture(t)
 	source := packageFixture(t, "sample", "skill")
 	installed := installFixture(t, manager, agent.ScopeProject, source)
-	old := filepath.Join(project, ".foxharness", "package-cache", "sample", installed.Record.Generation)
+	old := filepath.Join(project, ".vulpine", "package-cache", "sample", installed.Record.Generation)
 	if committed, err := manager.Stores.Update(context.Background(), agent.ScopeProject, func(tx *packageconfig.Transaction) error { return tx.Remove("sample") }); err != nil || !committed {
 		t.Fatalf("remove selection = %v / %v", committed, err)
 	}

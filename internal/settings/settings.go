@@ -9,12 +9,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/effort"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/effort"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 )
 
-// Settings holds the user preferences read from ~/.foxharness/settings.json.
+// Settings holds the user preferences read from ~/.vulpine/settings.json.
 // The raw field preserves the original JSON bytes so that Save can rewrite the
 // file without dropping unknown fields added by future versions.
 type Settings struct {
@@ -39,11 +39,11 @@ type PermissionSettings struct {
 	FullAccessWarningRemembered bool
 }
 
-// Load reads ~/.foxharness/settings.json. If the file is missing, malformed,
+// Load reads ~/.vulpine/settings.json. If the file is missing, malformed,
 // or unreadable, it returns a zero-value Settings without error so callers can
 // fall back to defaults transparently.
 func Load(homeDir string) (*Settings, error) {
-	path := filepath.Join(homeDir, ".foxharness", "settings.json")
+	path := filepath.Join(homeDir, ".vulpine", "settings.json")
 	data, err := privatefile.ReadFile(path)
 	if err != nil {
 		return &Settings{}, nil
@@ -154,11 +154,11 @@ func parseTUIStatusline(raw json.RawMessage) ([]string, error) {
 	return out, nil
 }
 
-// Save writes Settings to ~/.foxharness/settings.json atomically. It creates
-// the .foxharness directory if needed and preserves any unknown fields already
+// Save writes Settings to ~/.vulpine/settings.json atomically. It creates
+// the .vulpine directory if needed and preserves any unknown fields already
 // present in the file. The output file has 0600 permissions.
 func Save(homeDir string, s *Settings) error {
-	dir := filepath.Join(homeDir, ".foxharness")
+	dir := filepath.Join(homeDir, ".vulpine")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return fmt.Errorf("create settings directory: %w", err)
 	}
@@ -234,7 +234,7 @@ func SetProviderModel(s *Settings, providerID string, model string) error {
 }
 
 // SetProvider upserts a provider profile under llm.providers, creating the map
-// when none exists. It is the persistence entry point used by the `fox config`
+// when none exists. It is the persistence entry point used by the `vulpine config`
 // add flow.
 func SetProvider(s *Settings, id string, profile llmconfig.Profile) error {
 	if s == nil {

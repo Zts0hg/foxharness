@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 )
 
 func TestFromUserSettingsLoadsConfiguredProvider(t *testing.T) {
 	home := t.TempDir()
-	settingsDir := filepath.Join(home, ".foxharness")
+	settingsDir := filepath.Join(home, ".vulpine")
 	if err := os.MkdirAll(settingsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

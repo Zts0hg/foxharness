@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 func TestRunnerExecutesPreparedApplicationWithoutOwningRuntime(t *testing.T) {

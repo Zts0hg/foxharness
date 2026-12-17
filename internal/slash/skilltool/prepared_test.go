@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/slash"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
 )
 
 /* TestPreparedAssessmentUsesExactPlannedCommands preserves shell identity and the existing fork enforcement requirement. */

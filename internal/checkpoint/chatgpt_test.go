@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/testsupport/hermetic"
+	"github.com/Zts0hg/vulpine/internal/testsupport/hermetic"
 )
 
 /* TestPlanPrivateCheckpoint guards snapshots and aliases changed after tracking. */
 func TestPlanPrivateCheckpoint(t *testing.T) {
 	cp := newTestCheckpointer(t)
 	dir := t.TempDir()
-	store := filepath.Join(dir, ".foxharness", "chatgpt", "accounts.json")
+	store := filepath.Join(dir, ".vulpine", "chatgpt", "accounts.json")
 	if err := os.MkdirAll(filepath.Dir(store), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestPlanPrivateCheckpoint(t *testing.T) {
 func TestPlanCheckpointCopy(t *testing.T) {
 	dir := t.TempDir()
 	cp := newTestCheckpointer(t)
-	for _, raw := range []string{hermetic.ChatGPTStore, "FoxHarness-ChatGPT-DPAPI-v1\x00synthetic"} {
+	for _, raw := range []string{hermetic.ChatGPTStore, "Vulpine-ChatGPT-DPAPI-v1\x00synthetic"} {
 		src := writeCheckpointTestFile(t, dir, "src", []byte(raw), 0600)
 		dst := writeCheckpointTestFile(t, dir, "dst", []byte("prior"), 0600)
 		if err := cp.TrackEdit(src, "x"); err == nil {

@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Zts0hg/foxharness/internal/privatefile"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // MaxReadFileBytes bounds the amount of file content read into memory by the
@@ -50,7 +50,7 @@ func (t *ReadFileTool) Definition() schema.ToolDefinition {
 			"properties": map[string]interface{}{
 				"path": map[string]interface{}{
 					"type":        "string",
-					"description": "Path to the file to read, e.g., cmd/fox/main.go",
+					"description": "Path to the file to read, e.g., cmd/vulpine/main.go",
 				},
 			},
 			"required": []string{"path"},

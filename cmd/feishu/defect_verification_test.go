@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/feishu"
+	"github.com/Zts0hg/vulpine/internal/feishu"
 )
 
 func TestDVFEI006ProductionEntryCoordinatesShutdown(t *testing.T) {

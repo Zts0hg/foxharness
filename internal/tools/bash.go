@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/privatefile"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/shellcmd"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/shellcmd"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
 )
 
 const (

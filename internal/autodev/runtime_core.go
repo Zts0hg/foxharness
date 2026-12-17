@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"sync"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 // RuntimeCoreSession is the runtime capability required by one item-scoped core runner.

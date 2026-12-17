@@ -8,7 +8,7 @@ import (
 
 /* TestDiscoveryRequiresExactSkillFilename preserves namespaces on case-insensitive filesystems. */
 func TestDiscoveryRequiresExactSkillFilename(t *testing.T) {
-	for _, config := range []string{".claude", ".foxharness"} {
+	for _, config := range []string{".claude", ".vulpine"} {
 		t.Run(config, func(t *testing.T) {
 			home := t.TempDir()
 			for _, file := range []string{
@@ -34,7 +34,7 @@ func TestDiscoveryRequiresExactSkillFilename(t *testing.T) {
 
 /* TestDiscoveryExcludesHiddenAndSupportingFiles distinguishes command namespaces from skill resources. */
 func TestDiscoveryExcludesHiddenAndSupportingFiles(t *testing.T) {
-	for _, config := range []string{".claude", ".foxharness"} {
+	for _, config := range []string{".claude", ".vulpine"} {
 		for _, kind := range []string{"commands", "skills"} {
 			t.Run(config+"/"+kind, func(t *testing.T) {
 				home, project := t.TempDir(), t.TempDir()

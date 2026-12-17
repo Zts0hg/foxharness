@@ -2,18 +2,18 @@ package main
 
 import (
 	"context"
-	"github.com/Zts0hg/foxharness/internal/benchmark"
-	"github.com/Zts0hg/foxharness/internal/testsupport/mcpfixture"
+	"github.com/Zts0hg/vulpine/internal/benchmark"
+	"github.com/Zts0hg/vulpine/internal/testsupport/mcpfixture"
 	"strings"
 	"testing"
 )
 
 func TestBenchmarkMCPFreezesFidelityAndIsolatesRepeats(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	t.Setenv("FOXHARNESS_LLM_PROTOCOL", "openai")
-	t.Setenv("FOXHARNESS_LLM_BASE_URL", "http://fixture")
-	t.Setenv("FOXHARNESS_LLM_MODEL", "fixture")
-	t.Setenv("FOXHARNESS_LLM_AUTH", "none")
+	t.Setenv("VULPINE_LLM_PROTOCOL", "openai")
+	t.Setenv("VULPINE_LLM_BASE_URL", "http://fixture")
+	t.Setenv("VULPINE_LLM_MODEL", "fixture")
+	t.Setenv("VULPINE_LLM_AUTH", "none")
 	work := t.TempDir()
 	f := mcpfixture.Start(t, work)
 	for range 2 {

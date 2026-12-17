@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/engine"
 )
 
 /* TestRunResultReturnedResultArmsLikeTheBaseline pins the post-run hook arming

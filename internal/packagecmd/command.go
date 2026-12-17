@@ -3,7 +3,7 @@ package packagecmd
 
 import (
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 	"strings"
 )
 

@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/checkpoint"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/checkpoint"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 type recordingCheckpointer struct {
@@ -71,7 +71,7 @@ func TestPlanPrivateTrack(t *testing.T) {
 	cp := &recordingCheckpointer{}
 	m := NewCheckpointMiddleware(cp, nil, t.TempDir())
 	for _, name := range []string{"write_file", "edit_file"} {
-		decision, err := m.BeforeExecute(t.Context(), schema.ToolCall{Name: name, Arguments: json.RawMessage(`{"path":".foxharness/chatgpt/accounts.json"}`)})
+		decision, err := m.BeforeExecute(t.Context(), schema.ToolCall{Name: name, Arguments: json.RawMessage(`{"path":".vulpine/chatgpt/accounts.json"}`)})
 		if err != nil || decision.Type == DecisionAllow || len(cp.calls) != 0 {
 			t.Fatal("private path reached checkpoint", name, err)
 		}

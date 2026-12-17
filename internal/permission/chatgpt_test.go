@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/provider"
 	"io"
 	"net/http"
 	"os"
@@ -75,7 +75,7 @@ func (tr *planTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 /* TestPlanAuxiliaryReview exercises the complete provider path without a real account. */
 func TestPlanAuxiliaryReview(t *testing.T) {
 	home := t.TempDir()
-	dir := filepath.Join(home, ".foxharness", "chatgpt")
+	dir := filepath.Join(home, ".vulpine", "chatgpt")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 // sarasaWOFF2 is Sarasa Mono SC (OFL, see assets/README.md), embedded so HTML

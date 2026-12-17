@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/benchmark"
+	"github.com/Zts0hg/vulpine/internal/benchmark"
 )
 
 func TestDVBEN002ResultStatusControlsProcessExit(t *testing.T) {

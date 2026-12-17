@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/prompt"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/prompt"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 const childCleanupTimeout = 5 * time.Second

@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* TestPublicCoreFailureAndCancelledScenarioRetainExecutedRuns verifies failure ownership through both adapters. */

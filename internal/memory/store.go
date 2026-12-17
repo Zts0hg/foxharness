@@ -2,7 +2,7 @@ package memory
 
 import (
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,7 +12,7 @@ import (
 // Store manages session-local working memory and Plan Mode files.
 //
 // Cross-session persistent memory is no longer this package's concern: it now
-// lives under ~/.foxharness via the automemory package. The legacy flat project
+// lives under ~/.vulpine via the automemory package. The legacy flat project
 // MEMORY.md is neither created nor read here (REQ-017 / CON-002).
 type Store struct {
 	projectDir string
@@ -112,7 +112,7 @@ func (s *Store) TodoPath() string {
 
 // EnsureFiles creates session working memory and Plan Mode files with default
 // content when absent. A project-level store creates only PLAN.md and TODO.md.
-// Cross-session memory remains under ~/.foxharness in the automemory package.
+// Cross-session memory remains under ~/.vulpine in the automemory package.
 func (s *Store) EnsureFiles() error {
 	if err := s.EnsureWorkingMemory(); err != nil {
 		return err

@@ -41,7 +41,7 @@ This protocol applies to:
 
 ## Project Overview
 
-**foxharness** is an AI agent harness/framework in Go that orchestrates tool-using LLM agents with planning, memory, compaction, tracing, and error recovery capabilities.
+**vulpine** is an AI agent harness/framework in Go that orchestrates tool-using LLM agents with planning, memory, compaction, tracing, and error recovery capabilities.
 
 The project uses the **CodexSpec** methodology - a Spec-Driven Development (SDD) approach.
 
@@ -50,13 +50,13 @@ The project uses the **CodexSpec** methodology - a Spec-Driven Development (SDD)
 ### Build and Run
 ```bash
 # Start interactive TUI agent
-go run ./cmd/fox
+go run ./cmd/vulpine
 
 # Run one-shot CLI agent and print the result
-go run ./cmd/fox exec -model "glm-4.5-air" "your task"
+go run ./cmd/vulpine exec -model "glm-4.5-air" "your task"
 
 # Run one-shot with Plan Mode (generates PLAN.md/TODO.md first)
-go run ./cmd/fox exec -plan "your task"
+go run ./cmd/vulpine exec -plan "your task"
 
 # Run AgentOps server (Feishu integration)
 go run cmd/agentops/main.go
@@ -162,7 +162,7 @@ gofmt -l .
 
 | Command | Purpose |
 |---------|---------|
-| `cmd/fox` | CLI agent with Plan Mode and Thinking options |
+| `cmd/vulpine` | CLI agent with Plan Mode and Thinking options |
 | `cmd/agentops` | Feishu/Lark integration for production incident analysis |
 | `cmd/feishu` | Feishu webhook gateway |
 | `cmd/bench` | Benchmark runner for validating agent behavior |

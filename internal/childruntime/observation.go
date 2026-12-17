@@ -3,7 +3,7 @@ package childruntime
 import (
 	"context"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* ChildObservation captures canonical child evidence before legacy report adaptation. */

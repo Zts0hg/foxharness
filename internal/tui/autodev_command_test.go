@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/autodev"
+	"github.com/Zts0hg/vulpine/internal/autodev"
 	tea "github.com/charmbracelet/bubbletea"
 )
 

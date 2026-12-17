@@ -4,7 +4,7 @@ import (
 	"context"
 	"reflect"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* NotificationKind identifies one UI-neutral ordered run observation. */

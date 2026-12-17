@@ -1,13 +1,13 @@
-# Embed the Fox core
+# Embed the Vulpine core
 
-Fox keeps one Go module, `github.com/Zts0hg/foxharness`. Applications import `agent` for owned public contracts and `fox` for default construction. Independently built package workers import `extension`. Existing CLI, TUI, remote integrations and benchmark code remain in this repository.
+Vulpine keeps one Go module, `github.com/Zts0hg/vulpine`. Applications import `agent` for owned public contracts and `vulpine` for default construction. Independently built package workers import `extension`. Existing CLI, TUI, remote integrations and benchmark code remain in this repository.
 
-This guide describes the implementation in this branch; it does not imply that an earlier installed Fox release already exposes these APIs or commands. Go consumers should pin a released module version or commit containing the feature. During local development, use a separate module with a `replace github.com/Zts0hg/foxharness => /absolute/path/to/checkout` directive. No `internal/` imports are required.
+This guide describes the implementation in this branch; it does not imply that an earlier installed Vulpine release already exposes these APIs or commands. Go consumers should pin a released module version or commit containing the feature. During local development, use a separate module with a `replace github.com/Zts0hg/vulpine => /absolute/path/to/checkout` directive. No `internal/` imports are required.
 
 ## Construct and reuse a session
 
 ```go
-host, err := fox.New(ctx, agent.Config{
+host, err := vulpine.New(ctx, agent.Config{
     WorkDir: workspace,
     UserHome: userHome,
     DefaultModel: "primary",
@@ -29,11 +29,11 @@ result, runErr := session.Run(ctx, agent.RunRequest{
 }))
 ```
 
-Import paths are `github.com/Zts0hg/foxharness/agent` and `github.com/Zts0hg/foxharness/fox`. The snippet omits application-specific reporting and cleanup; the [complete constructor example](../fox/example_test.go) handles idle session and host cleanup. Inspect `result` even when `runErr` is non-nil: known IDs, canonical status/finish reason, committed or partial text, usage, artifacts and warnings remain available. Persist `session.Info().ID` to call `host.OpenSession` later. Ordinary run completion keeps the session usable for another run.
+Import paths are `github.com/Zts0hg/vulpine/agent` and `github.com/Zts0hg/vulpine/vulpine`. The snippet omits application-specific reporting and cleanup; the [complete constructor example](../vulpine/example_test.go) handles idle session and host cleanup. Inspect `result` even when `runErr` is non-nil: known IDs, canonical status/finish reason, committed or partial text, usage, artifacts and warnings remain available. Persist `session.Info().ID` to call `host.OpenSession` later. Ordinary run completion keeps the session usable for another run.
 
 The default Embedded profile uses 20 turns and a five-minute task timeout. Positive overrides are supported, with a maximum of 200 turns. Model IDs select explicitly configured provider definitions; switching a model also changes its actual provider, context budget and compactor. Supported protocols are `openai` and `claude`. `AuthNone` explicitly enables an unauthenticated compatible endpoint. Constructor configuration does not infer model credentials from package metadata or environment variables; the application supplies them.
 
-`Config.ProjectRoot` optionally sets the package scope explicitly. Otherwise Fox discovers the nearest Git repository/worktree root from `WorkDir`, falling back to `WorkDir` outside Git. This does not change the session's working directory.
+`Config.ProjectRoot` optionally sets the package scope explicitly. Otherwise Vulpine discovers the nearest Git repository/worktree root from `WorkDir`, falling back to `WorkDir` outside Git. This does not change the session's working directory.
 
 `AllowedTools: nil` inherits the applicable ceiling. `AllowedTools: []string{}` permits no tools, including registered callbacks and package tools. Session/run/entry/stage selections can narrow the parent capability set. Worker stages cannot change the frozen invocation model or enlarge its tool/turn/time bounds. Credentials and process-local callbacks are omitted from configuration JSON; re-supply them after decoding.
 
@@ -70,6 +70,6 @@ Package tools use the conservative untrusted, non-parallel policy; manifest auth
 
 ## Verification references
 
-[Separate-module acceptance](../fox/consumer_test.go) builds an independent worker and Go consumer with public imports only, then exercises reusable sessions, history, actual providers/tools, inline/fork skills, structured arguments, hooks, cancellation and model-matched compaction. [The consumer source](../internal/testsupport/scenariofixture/consumer/main_test.go) is executable test documentation. These are generic fixtures, not a review, testing or inspection business agent.
+[Separate-module acceptance](../vulpine/consumer_test.go) builds an independent worker and Go consumer with public imports only, then exercises reusable sessions, history, actual providers/tools, inline/fork skills, structured arguments, hooks, cancellation and model-matched compaction. [The consumer source](../internal/testsupport/scenariofixture/consumer/main_test.go) is executable test documentation. These are generic fixtures, not a review, testing or inspection business agent.
 
 See [package authoring](scenario-packages.md) for independent repositories and installation, and [the dependency contract](package-dependencies.md) for ownership boundaries.

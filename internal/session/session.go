@@ -138,7 +138,7 @@ func (s *StoredSession) TracePath() string {
 type FileStore struct {
 	// workDir is the absolute project working directory for this file store.
 	workDir string
-	// homeDir is the user home directory that owns .foxharness.
+	// homeDir is the user home directory that owns .vulpine.
 	homeDir string
 	// projectKey is the Claude Code style encoded project path.
 	projectKey string
@@ -165,11 +165,11 @@ func NewFileStoreWithHome(workDir string, homeDir string) *FileStore {
 		workDir:    cleanWorkDir,
 		homeDir:    cleanHomeDir,
 		projectKey: projectKey,
-		baseDir:    filepath.Join(cleanHomeDir, ".foxharness", "projects", projectKey, "sessions"),
+		baseDir:    filepath.Join(cleanHomeDir, ".vulpine", "projects", projectKey, "sessions"),
 	}
 }
 
-// HomeDir returns the user home directory that owns this file store's .foxharness
+// HomeDir returns the user home directory that owns this file store's .vulpine
 // storage root. Callers that need to place sibling state under the same home
 // (e.g. the persistent memory store) use this to stay aligned with session
 // storage.
@@ -336,7 +336,7 @@ func cleanAbsPath(path string) string {
 
 // EncodeProjectPath converts an absolute working directory into the stable,
 // filesystem-safe key used to namespace per-project storage under
-// ~/.foxharness/projects/{key}/. The encoding mirrors Claude Code's scheme:
+// ~/.vulpine/projects/{key}/. The encoding mirrors Claude Code's scheme:
 // drive colons are dropped and path separators become dashes. It is exported so
 // other packages (e.g. automemory) derive the same project key without
 // duplicating the encoder.

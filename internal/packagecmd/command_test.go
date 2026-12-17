@@ -2,7 +2,7 @@
 package packagecmd
 
 import (
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 	"strings"
 	"testing"
 )

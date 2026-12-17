@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/agentops"
-	"github.com/Zts0hg/foxharness/internal/approval"
-	"github.com/Zts0hg/foxharness/internal/feishu"
+	"github.com/Zts0hg/vulpine/internal/agentops"
+	"github.com/Zts0hg/vulpine/internal/approval"
+	"github.com/Zts0hg/vulpine/internal/feishu"
 )
 
 func TestDVAOP001AgentOpsUsesGatewayDurableAcceptanceAuthority(t *testing.T) {

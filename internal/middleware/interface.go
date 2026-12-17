@@ -1,5 +1,5 @@
 // Package middleware defines the interception layer for tool execution in the
-// foxharness agent framework. Middleware implementations inspect tool calls
+// vulpine agent framework. Middleware implementations inspect tool calls
 // before execution and return a Decision to allow or deny them, enabling
 // approval workflows, policy enforcement, and risk classification.
 package middleware
@@ -7,7 +7,7 @@ package middleware
 import (
 	"context"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // DecisionType enumerates the possible outcomes of a middleware check.

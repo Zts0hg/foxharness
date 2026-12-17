@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
 )
 
 /* TestIndependentWorkerBuildAndInitialize proves registration in a separate executable. */

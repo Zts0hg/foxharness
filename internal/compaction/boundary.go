@@ -3,7 +3,7 @@ package compaction
 import (
 	"encoding/json"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // BoundaryMarkerPrefix is the human-visible prefix prepended to the JSON

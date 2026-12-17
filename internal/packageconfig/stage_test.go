@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* TestDigestUsesOpenedRoot keeps metadata bound to the same directory as the bytes. */
@@ -84,10 +84,10 @@ func TestStagingPublicationIsSeparateFromSelection(t *testing.T) {
 	if err != nil || committed {
 		t.Fatalf("publication committed selection: %v %v", committed, err)
 	}
-	if _, err := os.Stat(filepath.Join(project, ".foxharness", "packages.json")); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(project, ".vulpine", "packages.json")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("selection fabricated: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(project, ".foxharness", "package-cache", record.Name, record.Generation, "file")); err != nil {
+	if _, err := os.Stat(filepath.Join(project, ".vulpine", "package-cache", record.Name, record.Generation, "file")); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -104,7 +104,7 @@ func TestStagingRejectsReplacement(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		path := filepath.Join(project, ".foxharness", "package-staging", stage.name)
+		path := filepath.Join(project, ".vulpine", "package-staging", stage.name)
 		if err := os.Rename(path, path+"-original"); err != nil {
 			t.Fatal(err)
 		}

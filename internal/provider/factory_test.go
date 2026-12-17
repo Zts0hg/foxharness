@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 )
 
 func TestNewProviderConstructsOpenAIProviderFromResolvedConfig(t *testing.T) {

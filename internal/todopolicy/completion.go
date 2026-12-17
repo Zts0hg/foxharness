@@ -1,7 +1,7 @@
 package todopolicy
 
 import (
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 	"path/filepath"
 	"strings"
 )

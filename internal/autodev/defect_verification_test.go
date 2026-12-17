@@ -97,7 +97,7 @@ func TestDVAUT001LedgerSaveFailureStopsBeforeDependentWorkflow(t *testing.T) {
 **Description**: preserve every transition
 `)
 			deps.Reporter = &defectReporter{eventRecorder: recorder}
-			ledgerPath := filepath.Join(repoRoot, ".foxharness", "autodev-state.json")
+			ledgerPath := filepath.Join(repoRoot, ".vulpine", "autodev-state.json")
 			deps.Clock = &sabotagingClock{
 				now:        time.Date(2026, 8, 11, 12, 0, 0, 0, time.UTC),
 				failAtCall: tt.failAtCall,
@@ -169,7 +169,7 @@ func TestDVAUT001InitialLedgerSaveFailureStopsBeforeWorktreeCreation(t *testing.
 	deps.Clock = &sabotagingClock{
 		now:        time.Date(2026, 8, 11, 12, 0, 0, 0, time.UTC),
 		failAtCall: 1,
-		ledgerPath: filepath.Join(repoRoot, ".foxharness", "autodev-state.json"),
+		ledgerPath: filepath.Join(repoRoot, ".vulpine", "autodev-state.json"),
 	}
 	if err := New(deps).Run(context.Background()); err == nil {
 		t.Fatal("initial ledger failure returned nil error")
@@ -201,7 +201,7 @@ func TestDVAUT002InvalidRecordedStateFailsBeforeExternalWork(t *testing.T) {
 **Priority**: high
 **Description**: resume safely
 `)
-			ledgerPath := filepath.Join(repoRoot, ".foxharness", "autodev-state.json")
+			ledgerPath := filepath.Join(repoRoot, ".vulpine", "autodev-state.json")
 			if err := os.MkdirAll(filepath.Dir(ledgerPath), 0o755); err != nil {
 				t.Fatal(err)
 			}
@@ -538,7 +538,7 @@ func TestDVAUT003ReconciliationConflictStopsBeforeWorktreeAndCore(t *testing.T) 
 
 **Description**: ambiguous rename
 `)
-	led, err := LoadLedger(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"), newTestClock())
+	led, err := LoadLedger(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"), newTestClock())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -956,7 +956,7 @@ func TestDVAUT005LegacyLedgerRejectsIllegalFeatureDir(t *testing.T) {
 **Priority**: high
 **Description**: authority
 `)
-	path := filepath.Join(repoRoot, ".foxharness", "autodev-state.json")
+	path := filepath.Join(repoRoot, ".vulpine", "autodev-state.json")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1018,7 +1018,7 @@ func TestDVAUT005WorkspaceViolationStopsBeforeCoreExecution(t *testing.T) {
 }
 
 func TestDVAUT006ExecRunnerBoundsIndependentOutputStreams(t *testing.T) {
-	t.Setenv("FOX_AUTODEV_HELPER", "1")
+	t.Setenv("VULPINE_AUTODEV_HELPER", "1")
 	result, err := NewExecCommandRunner().Run(context.Background(), t.TempDir(), os.Args[0],
 		"-test.run=TestAutodevExecHelperProcess", "--", "output")
 	if err != nil {
@@ -1042,11 +1042,11 @@ func TestDVAUT006CancellationReapsDescendantAndSuppressesLaterGates(t *testing.T
 	if runtime.GOOS == "windows" {
 		t.Skip("Unix process liveness proof")
 	}
-	t.Setenv("FOX_AUTODEV_HELPER", "1")
+	t.Setenv("VULPINE_AUTODEV_HELPER", "1")
 	runner := NewExecCommandRunner()
 	workDir := t.TempDir()
 	readyPath := filepath.Join(workDir, "spawn-ready")
-	t.Setenv("FOX_AUTODEV_READY", readyPath)
+	t.Setenv("VULPINE_AUTODEV_READY", readyPath)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	completed := make(chan autodevCommandOutcome, 1)
@@ -1090,10 +1090,10 @@ func TestDVAUT006CancellationEscalatesTERMToKILL(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Unix signal escalation proof")
 	}
-	t.Setenv("FOX_AUTODEV_HELPER", "1")
+	t.Setenv("VULPINE_AUTODEV_HELPER", "1")
 	workDir := t.TempDir()
 	readyPath := filepath.Join(workDir, "ignore-term-ready")
-	t.Setenv("FOX_AUTODEV_READY", readyPath)
+	t.Setenv("VULPINE_AUTODEV_READY", readyPath)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	completed := make(chan autodevCommandOutcome, 1)
@@ -1159,7 +1159,7 @@ func (e *cancelCountingExec) Run(ctx context.Context, dir string, name string, a
 }
 
 func TestAutodevExecHelperProcess(t *testing.T) {
-	if os.Getenv("FOX_AUTODEV_HELPER") != "1" {
+	if os.Getenv("VULPINE_AUTODEV_HELPER") != "1" {
 		return
 	}
 	mode := ""
@@ -1175,7 +1175,7 @@ func TestAutodevExecHelperProcess(t *testing.T) {
 		_, _ = io.WriteString(os.Stderr, strings.Repeat("y", 2*1024*1024))
 	case "spawn":
 		child := exec.Command(os.Args[0], "-test.run=TestAutodevExecHelperProcess", "--", "sleep")
-		child.Env = append(os.Environ(), "FOX_AUTODEV_HELPER=1")
+		child.Env = append(os.Environ(), "VULPINE_AUTODEV_HELPER=1")
 		child.Stdout = io.Discard
 		child.Stderr = io.Discard
 		if err := child.Start(); err != nil {
@@ -1183,7 +1183,7 @@ func TestAutodevExecHelperProcess(t *testing.T) {
 		}
 		fmt.Fprintln(os.Stdout, child.Process.Pid)
 		_ = os.Stdout.Sync()
-		if readyPath := os.Getenv("FOX_AUTODEV_READY"); readyPath != "" {
+		if readyPath := os.Getenv("VULPINE_AUTODEV_READY"); readyPath != "" {
 			if err := os.WriteFile(readyPath, []byte("ready"), 0o644); err != nil {
 				os.Exit(3)
 			}
@@ -1192,7 +1192,7 @@ func TestAutodevExecHelperProcess(t *testing.T) {
 	case "spawn-ignore-term":
 		signal.Ignore(syscall.SIGTERM)
 		child := exec.Command(os.Args[0], "-test.run=TestAutodevExecHelperProcess", "--", "ignore-term-sleep")
-		child.Env = append(os.Environ(), "FOX_AUTODEV_HELPER=1")
+		child.Env = append(os.Environ(), "VULPINE_AUTODEV_HELPER=1")
 		child.Stdout = io.Discard
 		child.Stderr = io.Discard
 		if err := child.Start(); err != nil {
@@ -1205,7 +1205,7 @@ func TestAutodevExecHelperProcess(t *testing.T) {
 		time.Sleep(10 * time.Second)
 	case "ignore-term-sleep":
 		signal.Ignore(syscall.SIGTERM)
-		if readyPath := os.Getenv("FOX_AUTODEV_READY"); readyPath != "" {
+		if readyPath := os.Getenv("VULPINE_AUTODEV_READY"); readyPath != "" {
 			if err := os.WriteFile(readyPath, []byte("ready"), 0o644); err != nil {
 				os.Exit(3)
 			}
@@ -1287,7 +1287,7 @@ func TestDVAUT006CoreAttemptReceivesDefaultDeadline(t *testing.T) {
 }
 
 func TestDVAUT006EarlierCallerDeadlineWins(t *testing.T) {
-	t.Setenv("FOX_AUTODEV_HELPER", "1")
+	t.Setenv("VULPINE_AUTODEV_HELPER", "1")
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 	started := time.Now()
@@ -1368,7 +1368,7 @@ func (e *issueQueryExec) Run(ctx context.Context, dir, name string, args ...stri
 
 func TestDVAUT007IssueMarkerResolutionAndPagination(t *testing.T) {
 	itemID := ItemID("item-stable")
-	marker := "<!-- fox-autodev-item-id:item-stable -->"
+	marker := "<!-- vulpine-autodev-item-id:item-stable -->"
 	cases := []struct {
 		name      string
 		recorded  int
@@ -1404,7 +1404,7 @@ func TestDVAUT007IssueMarkerResolutionAndPagination(t *testing.T) {
 			if tc.recorded != 0 && !strings.Contains(joined, "issue view 404") {
 				t.Fatalf("recorded issue query = %q, want issue view", joined)
 			}
-			if tc.recorded == 0 && (!strings.Contains(joined, "api --paginate --slurp") || !strings.Contains(joined, "fox-autodev-item-id%3Aitem-stable")) {
+			if tc.recorded == 0 && (!strings.Contains(joined, "api --paginate --slurp") || !strings.Contains(joined, "vulpine-autodev-item-id%3Aitem-stable")) {
 				t.Fatalf("unbound issue query = %q, want complete marker pagination", joined)
 			}
 		})
@@ -1418,7 +1418,7 @@ func TestDVAUT007IssueCreationPromptCarriesExactItemMarker(t *testing.T) {
 			continue
 		}
 		prompt := stage.Prompt(&StageContext{ItemID: "item-stable", Item: Item{Title: "Mutable title"}})
-		if !strings.Contains(prompt, "<!-- fox-autodev-item-id:item-stable -->") {
+		if !strings.Contains(prompt, "<!-- vulpine-autodev-item-id:item-stable -->") {
 			t.Fatalf("issue prompt missing exact durable marker: %q", prompt)
 		}
 		return

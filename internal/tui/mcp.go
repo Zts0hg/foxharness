@@ -2,8 +2,8 @@ package tui
 
 import (
 	"context"
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/mcpcmd"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/mcpcmd"
 	tea "github.com/charmbracelet/bubbletea"
 	"strings"
 )

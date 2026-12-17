@@ -96,7 +96,7 @@ func TestPlanPrivateState(t *testing.T) {
 			if err := history.SnapshotBeforeMessage(1); err != nil {
 				t.Fatal(err)
 			}
-			db := filepath.Join(dir, ".foxharness", "chatgpt", "accounts.json")
+			db := filepath.Join(dir, ".vulpine", "chatgpt", "accounts.json")
 			if err := os.MkdirAll(filepath.Dir(db), 0700); err != nil {
 				t.Fatal(err)
 			}

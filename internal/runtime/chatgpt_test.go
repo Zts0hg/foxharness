@@ -9,10 +9,10 @@ import (
 
 /* TestPlanPrivatePrompt uses the actual instruction, skill and working memory loaders. */
 func TestPlanPrivatePrompt(t *testing.T) {
-	for _, name := range []string{"AGENTS.md", ".foxharness/skills/demo/SKILL.md", "memory.md"} {
+	for _, name := range []string{"AGENTS.md", ".vulpine/skills/demo/SKILL.md", "memory.md"} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			db := filepath.Join(dir, ".foxharness", "chatgpt", "accounts.json")
+			db := filepath.Join(dir, ".vulpine", "chatgpt", "accounts.json")
 			link := filepath.Join(dir, name)
 			for _, p := range []string{link, db} {
 				if err := os.MkdirAll(filepath.Dir(p), 0700); err != nil {

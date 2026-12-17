@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/provider"
 )
 
 func TestConfiguredLLMProviderUsesSettingsProfileWithoutLegacyZhipu(t *testing.T) {
@@ -25,7 +25,7 @@ func TestConfiguredLLMProviderUsesSettingsProfileWithoutLegacyZhipu(t *testing.T
 
 func TestConfiguredLLMProviderMissingConfigDoesNotMentionLegacyDefaults(t *testing.T) {
 	_, err := newConfiguredLLMProvider(t.TempDir(), mapEnv{
-		"FOX_MODEL":     "legacy-model",
+		"VULPINE_MODEL": "legacy-model",
 		"ZHIPU_API_KEY": "legacy-key",
 	}.Lookup)
 	if err == nil {
@@ -44,7 +44,7 @@ func (m mapEnv) Lookup(name string) string {
 
 func writeLLMSettings(t *testing.T, home string) {
 	t.Helper()
-	dir := filepath.Join(home, ".foxharness")
+	dir := filepath.Join(home, ".vulpine")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

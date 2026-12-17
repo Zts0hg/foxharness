@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="foxharness" width="100%">
+  <img src="assets/banner.png" alt="vulpine" width="100%">
 </p>
 
 <p align="center">
@@ -11,20 +11,20 @@
   <a href="https://opensource.org/licenses/AGPL-3.0"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge" alt="License"></a>
 </p>
 
-foxharness 是一个基于 Go 语言的 AI 编程助手。它可在终端中运行，能够读取当前项目、调用本地工具、在多次运行中保留会话历史记录，并提供丰富的交互式终端用户界面（TUI）体验。
+vulpine 是一个基于 Go 语言的 AI 编程助手。它可在终端中运行，能够读取当前项目、调用本地工具、在多次运行中保留会话历史记录，并提供丰富的交互式终端用户界面（TUI）体验。
 
-默认命令为 `fox`。
+默认命令为 `vulpine`。
 
 ## 功能特性
 
-- 交互式 TUI：在项目目录下运行 `fox` 即可进入持续对话模式。
-- 单次命令行模式：使用 `fox exec` 或 `fox -p` 快速执行单个任务。
+- 交互式 TUI：在项目目录下运行 `vulpine` 即可进入持续对话模式。
+- 单次命令行模式：使用 `vulpine exec` 或 `vulpine -p` 快速执行单个任务。
 - 会话连续性：多次运行共享同一个会话和完整的消息历史记录。
 - 项目指令：自动加载当前工作区中的 `AGENTS.md` 作为项目指引。
-- 技能与斜杠命令：支持加载 `.foxharness/` 目录下的原生命令，也兼容 `.claude/` 目录下的 Claude Code 格式。
+- 技能与斜杠命令：支持加载 `.vulpine/` 目录下的原生命令，也兼容 `.claude/` 目录下的 Claude Code 格式。
 - 正式计划模式：在实施前显式生成、修订并审批方案，计划与执行清单仅保存在当前会话中。
 - 工具执行：支持文件读写、模糊编辑、Bash 命令执行，以及委托子 Agent 任务。
-- 本地追踪数据：在 `~/.foxharness` 目录下保存会话记录、性能指标、调用链追踪和运行元数据。
+- 本地追踪数据：在 `~/.vulpine` 目录下保存会话记录、性能指标、调用链追踪和运行元数据。
 
 ## 安装
 
@@ -33,92 +33,92 @@ foxharness 是一个基于 Go 语言的 AI 编程助手。它可在终端中运�
 在 macOS 或 Linux 上，可使用以下命令安装最新版本：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh
 ```
 
 安装脚本会自动检测操作系统与架构、校验下载的压缩包，并在无需 `sudo` 的
-情况下将 `fox` 安装到 `~/.local/bin/fox`。如有需要，它还会将该目录添加到
+情况下将 `vulpine` 安装到 `~/.local/bin/vulpine`。如有需要，它还会将该目录添加到
 Shell 的 `PATH` 中。
 
 安装指定版本：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | sh -s -- --version v0.1.30
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version v0.1.30
 ```
 
 安装到自定义目录：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | sh -s -- --install-dir "$HOME/bin"
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --install-dir "$HOME/bin"
 ```
 
 安装但不修改 Shell 配置文件中的 `PATH`：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | sh -s -- --no-modify-path
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --no-modify-path
 ```
 
 在管道中使用环境变量时，必须将变量绑定到右侧的 `sh` 进程。把变量写在
 `curl` 前只会传递给 `curl`，安装脚本无法读取：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | FOX_VERSION=v0.1.30 FOX_INSTALL_DIR="$HOME/bin" FOX_NO_MODIFY_PATH=1 sh
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION=v0.1.30 VULPINE_INSTALL_DIR="$HOME/bin" VULPINE_NO_MODIFY_PATH=1 sh
 ```
 
-对应的环境变量为 `FOX_VERSION`、`FOX_INSTALL_DIR` 和
-`FOX_NO_MODIFY_PATH`。命令行参数的优先级高于环境变量。
+对应的环境变量为 `VULPINE_VERSION`、`VULPINE_INSTALL_DIR` 和
+`VULPINE_NO_MODIFY_PATH`。命令行参数的优先级高于环境变量。
 
 ### 手工安装 Release 二进制文件
 
 从以下地址下载适用于你平台的二进制文件：
 
 ```text
-https://github.com/Zts0hg/foxharness/releases
+https://github.com/Zts0hg/vulpine/releases
 ```
 
 macOS Apple Silicon：
 
 ```bash
-curl -fL https://github.com/Zts0hg/foxharness/releases/latest/download/fox_darwin_arm64.tar.gz | tar xz
-chmod +x fox
-sudo mv fox /usr/local/bin/fox
+curl -fL https://github.com/Zts0hg/vulpine/releases/latest/download/vulpine_darwin_arm64.tar.gz | tar xz
+chmod +x vulpine
+sudo mv vulpine /usr/local/bin/vulpine
 ```
 
 macOS Intel：
 
 ```bash
-curl -fL https://github.com/Zts0hg/foxharness/releases/latest/download/fox_darwin_amd64.tar.gz | tar xz
-chmod +x fox
-sudo mv fox /usr/local/bin/fox
+curl -fL https://github.com/Zts0hg/vulpine/releases/latest/download/vulpine_darwin_amd64.tar.gz | tar xz
+chmod +x vulpine
+sudo mv vulpine /usr/local/bin/vulpine
 ```
 
 Linux amd64：
 
 ```bash
-curl -fL https://github.com/Zts0hg/foxharness/releases/latest/download/fox_linux_amd64.tar.gz | tar xz
-chmod +x fox
-sudo mv fox /usr/local/bin/fox
+curl -fL https://github.com/Zts0hg/vulpine/releases/latest/download/vulpine_linux_amd64.tar.gz | tar xz
+chmod +x vulpine
+sudo mv vulpine /usr/local/bin/vulpine
 ```
 
 Linux arm64：
 
 ```bash
-curl -fL https://github.com/Zts0hg/foxharness/releases/latest/download/fox_linux_arm64.tar.gz | tar xz
-chmod +x fox
-sudo mv fox /usr/local/bin/fox
+curl -fL https://github.com/Zts0hg/vulpine/releases/latest/download/vulpine_linux_arm64.tar.gz | tar xz
+chmod +x vulpine
+sudo mv vulpine /usr/local/bin/vulpine
 ```
 
 Windows 用户可以从发布页面下载以下压缩包：
 
-- `fox_windows_amd64.zip`
-- `fox_windows_arm64.zip`
+- `vulpine_windows_amd64.zip`
+- `vulpine_windows_arm64.zip`
 
-解压后将 `fox.exe` 所在目录添加到 `PATH` 环境变量中。
+解压后将 `vulpine.exe` 所在目录添加到 `PATH` 环境变量中。
 
 在 macOS 上，如果 Gatekeeper 阻止了下载的二进制文件运行，可以移除隔离标记：
 
 ```bash
-xattr -d com.apple.quarantine /usr/local/bin/fox
+xattr -d com.apple.quarantine /usr/local/bin/vulpine
 ```
 
 ### 从源码编译安装
@@ -126,7 +126,7 @@ xattr -d com.apple.quarantine /usr/local/bin/fox
 需要 Go 1.25 或更高版本。
 
 ```bash
-go install github.com/Zts0hg/foxharness/cmd/fox@latest
+go install github.com/Zts0hg/vulpine/cmd/vulpine@latest
 ```
 
 确保 `$GOPATH/bin` 已加入 `PATH` 环境变量。
@@ -135,37 +135,37 @@ go install github.com/Zts0hg/foxharness/cmd/fox@latest
 
 ### 使用 ChatGPT 套餐
 
-在本机交互终端运行 `fox config login`，在同一台电脑上打开登录链接，允许 Fox Harness 使用套餐额度，然后选择模型和配置名称。可跳过连接测试，执行测试会发送一次真实的模型请求。如果保留建议的配置名，可以这样启动：
+在本机交互终端运行 `vulpine config login`，在同一台电脑上打开登录链接，允许 Vulpine Harness 使用套餐额度，然后选择模型和配置名称。可跳过连接测试，执行测试会发送一次真实的模型请求。如果保留建议的配置名，可以这样启动：
 
 ```bash
-fox -llm-provider chatgpt
-fox exec -llm-provider chatgpt "概括这个项目的结构"
+vulpine -llm-provider chatgpt
+vulpine exec -llm-provider chatgpt "概括这个项目的结构"
 ```
 
-Fox 使用 [OpenAI 官方开源授权](https://developers.openai.com/siwc/token-sharing-open-source)和公开的 Responses API。账号需要具备相应权限，无需 API Key 或安装 Codex。请移除与订阅配置冲突的地址、认证和密钥覆盖项。Fox 不会自动切换计费方式。请求可能消耗套餐额度或已获准使用的积分，详见 [ChatGPT 用量设置](https://chatgpt.com/settings/usage)。将它设为默认配置后，自动化、基准测试、远程任务和后台模型请求也可能使用额度。只想用于特定任务时，启动时显式选择配置即可。
+Vulpine 使用 [OpenAI 官方开源授权](https://developers.openai.com/siwc/token-sharing-open-source)和公开的 Responses API。账号需要具备相应权限，无需 API Key 或安装 Codex。请移除与订阅配置冲突的地址、认证和密钥覆盖项。Vulpine 不会自动切换计费方式。请求可能消耗套餐额度或已获准使用的积分，详见 [ChatGPT 用量设置](https://chatgpt.com/settings/usage)。将它设为默认配置后，自动化、基准测试、远程任务和后台模型请求也可能使用额度。只想用于特定任务时，启动时显式选择配置即可。
 
 - `/model` 拉取最新目录，`/model <ID>` 切换模型。可用模型由官方接口决定，可能与 Codex 不同。`-model <ID>` 只覆盖本次启动。
-- 用 `fox config status` 查看账号 ID，`fox config login <账号 ID>` 重新授权，`fox config logout <账号 ID>` 退出。使用订阅配置的会话支持 `/login`、`/login cancel`、`/status` 和 `/logout`。不同账号可以分别保存配置，启动时选择。
+- 用 `vulpine config status` 查看账号 ID，`vulpine config login <账号 ID>` 重新授权，`vulpine config logout <账号 ID>` 退出。使用订阅配置的会话支持 `/login`、`/login cancel`、`/status` 和 `/logout`。不同账号可以分别保存配置，启动时选择。
 - Go 宿主使用 `agent.ProviderResponses` 和 `agent.AuthChatGPT`，把注册 ID 填入 `ChatGPTAccount`，将模型 ID 填入 `Model`，使用相同的 `Config.UserHome`。保持 `APIKey` 与 `BaseURL` 为空。
-- 请像保护密码一样保护 `~/.foxharness/chatgpt/`，避免其他用户和不可信进程访问。设置文件只记录订阅配置及引用。Fox 会阻止内置文件工具直接读取凭据文件，也会在命令输出和日志搜索结果中拦截整份凭据文件。同一系统用户运行的程序仍可读取凭据。Fox 不检查你粘贴的文本或扩展自行提供的消息，请勿将凭据放入提示词、日志或扩展数据。若本地退出时无法确认远程撤销，请在 ChatGPT 设置中断开连接。
+- 请像保护密码一样保护 `~/.vulpine/chatgpt/`，避免其他用户和不可信进程访问。设置文件只记录订阅配置及引用。Vulpine 会阻止内置文件工具直接读取凭据文件，也会在命令输出和日志搜索结果中拦截整份凭据文件。同一系统用户运行的程序仍可读取凭据。Vulpine 不检查你粘贴的文本或扩展自行提供的消息，请勿将凭据放入提示词、日志或扩展数据。若本地退出时无法确认远程撤销，请在 ChatGPT 设置中断开连接。
 
 ### 其他提供商
 
-foxharness 不再内置默认 LLM 提供商。运行 `fox` 前，请在
-`~/.foxharness/settings.json` 中配置用户级 provider profile。
+vulpine 不再内置默认 LLM 提供商。运行 `vulpine` 前，请在
+`~/.vulpine/settings.json` 中配置用户级 provider profile。
 
 最便捷的方式是使用交互式向导，它会自动写入该 profile：
 
 ```bash
-fox config
+vulpine config
 ```
 
-`fox config` 会引导你从内置预设（OpenAI、Anthropic、Zhipu、DeepSeek、
+`vulpine config` 会引导你从内置预设（OpenAI、Anthropic、Zhipu、DeepSeek、
 Moonshot、Qwen、MiniMax、Groq、Mistral、xAI、OpenRouter，或本地 Ollama）
 中选择，或填写完全自定义的字段；它会校验 API Key 环境变量是否已设置，
-可选地测试连接，并持久化 profile。用 `fox config list` 查看已配置的
-profile，用 `fox config default <名称>` 切换默认 provider。若未配置任何
-provider 直接启动 `fox`，报错信息会指向 `fox config`。
+可选地测试连接，并持久化 profile。用 `vulpine config list` 查看已配置的
+profile，用 `vulpine config default <名称>` 切换默认 provider。若未配置任何
+provider 直接启动 `vulpine`，报错信息会指向 `vulpine config`。
 
 你也可以直接编辑该文件：
 
@@ -199,8 +199,8 @@ provider 直接启动 `fox`，报错信息会指向 `fox config`。
 }
 ```
 
-配置优先级为：CLI flags、`FOXHARNESS_LLM_*` 环境变量、
-`~/.foxharness/settings.json`，最后没有内置默认值。缺少必要 LLM 配置时会直接报出可操作的配置错误。
+配置优先级为：CLI flags、`VULPINE_LLM_*` 环境变量、
+`~/.vulpine/settings.json`，最后没有内置默认值。缺少必要 LLM 配置时会直接报出可操作的配置错误。
 
 常规使用建议通过 `api_key_env` 引用密钥，避免把密钥写入项目文件：
 
@@ -211,10 +211,10 @@ export OPENAI_API_KEY="your-api-key"
 可选的重试与超时配置：
 
 ```bash
-export FOXHARNESS_LLM_MAX_ATTEMPTS=4
-export FOXHARNESS_LLM_RETRY_INITIAL_DELAY=750ms
-export FOXHARNESS_LLM_RETRY_MAX_DELAY=8s
-export FOXHARNESS_LLM_REQUEST_TIMEOUT=60s
+export VULPINE_LLM_MAX_ATTEMPTS=4
+export VULPINE_LLM_RETRY_INITIAL_DELAY=750ms
+export VULPINE_LLM_RETRY_MAX_DELAY=8s
+export VULPINE_LLM_REQUEST_TIMEOUT=60s
 ```
 
 ### Provider Profile 与协议
@@ -222,16 +222,16 @@ export FOXHARNESS_LLM_REQUEST_TIMEOUT=60s
 使用 `-llm-provider` 在已命名的 profile 之间切换：
 
 ```bash
-fox exec -llm-provider local "检查这个项目有没有潜在的 bug"
+vulpine exec -llm-provider local "检查这个项目有没有潜在的 bug"
 ```
 
 使用 `-protocol` 仅覆盖本次运行使用的 OpenAI/Claude 兼容协议：
 
 ```bash
-fox exec -protocol claude -base-url https://api.anthropic.com -model claude-sonnet-4-20250514 -api-key-env ANTHROPIC_API_KEY "检查这个项目有没有潜在的 bug"
+vulpine exec -protocol claude -base-url https://api.anthropic.com -model claude-sonnet-4-20250514 -api-key-env ANTHROPIC_API_KEY "检查这个项目有没有潜在的 bug"
 ```
 
-foxharness 没有 `-provider` 参数。它出现在 flag 位置时会被当作未知 flag；
+vulpine 没有 `-provider` 参数。它出现在 flag 位置时会被当作未知 flag；
 请选择 `-llm-provider` 切换 provider profile，或用 `-protocol` 指定
 OpenAI/Claude 兼容协议。
 
@@ -242,7 +242,7 @@ OpenAI/Claude 兼容协议。
 | 系统提示词 | 以 `system` 角色消息的形式发送。 | 通过顶层的 `system` 字段发送。 |
 | 工具调用 | 助手消息中包含 `tool_calls` 字段；工具结果以 `tool` 角色消息返回。 | 助手消息内容中包含 `tool_use` 块；工具结果以用户消息中的 `tool_result` 块返回。 |
 | 工具 Schema | 函数参数嵌套在 `tools[].function.parameters` 中。 | 输入 Schema 通过 `tools[].input_schema` 字段发送。 |
-| 响应内容 | 文本和工具调用分属助手消息的不同字段。 | 文本和工具调用混合在内容块中，再由框架统一转换为 foxharness 消息格式。 |
+| 响应内容 | 文本和工具调用分属助手消息的不同字段。 | 文本和工具调用混合在内容块中，再由框架统一转换为 vulpine 消息格式。 |
 
 ## 快速开始
 
@@ -250,31 +250,31 @@ OpenAI/Claude 兼容协议。
 
 ```bash
 cd /path/to/your/project
-fox
+vulpine
 ```
 
 也可以直接指定项目路径：
 
 ```bash
-fox -C /path/to/your/project
+vulpine -C /path/to/your/project
 ```
 
 执行单次任务并输出结果：
 
 ```bash
-fox exec "检查当前项目是否存在潜在问题"
+vulpine exec "检查当前项目是否存在潜在问题"
 ```
 
 也支持无交互的打印模式，方便在脚本中使用：
 
 ```bash
-fox -p "总结一下这个项目的架构"
+vulpine -p "总结一下这个项目的架构"
 ```
 
 从标准输入读取任务：
 
 ```bash
-echo "跑一下测试，说明哪些用例失败了" | fox exec -
+echo "跑一下测试，说明哪些用例失败了" | vulpine exec -
 ```
 
 ## TUI 操作指南
@@ -307,12 +307,12 @@ TUI 中的快捷键与操作：
 ## 命令行用法
 
 ```bash
-fox [选项] [提示词]       # 启动交互式 TUI
-fox exec [选项] [提示词]  # 执行单次任务并输出结果
-fox -p [选项] [提示词]    # 执行单次任务并输出结果
-fox config login [account-id]   # 创建 ChatGPT 配置或重新授权指定账号
-fox config status               # 查看本地 ChatGPT 账号及 ID
-fox config logout <account-id>  # 退出指定账号
+vulpine [选项] [提示词]       # 启动交互式 TUI
+vulpine exec [选项] [提示词]  # 执行单次任务并输出结果
+vulpine -p [选项] [提示词]    # 执行单次任务并输出结果
+vulpine config login [account-id]   # 创建 ChatGPT 配置或重新授权指定账号
+vulpine config status               # 查看本地 ChatGPT 账号及 ID
+vulpine config logout <account-id>  # 退出指定账号
 ```
 
 常用选项：
@@ -321,7 +321,7 @@ fox config logout <account-id>  # 退出指定账号
 | --- | --- |
 | `-C`、`-workdir` | 工作目录，默认为当前目录（`.`）。 |
 | `-llm-provider` | 从 `llm.providers` 中选择命名 provider profile。 |
-| `-protocol` | 可选 `openai`、`claude` 或 `openai-responses`。使用 ChatGPT 时，先运行 `fox config login`，再用 `-llm-provider` 选择保存的配置。 |
+| `-protocol` | 可选 `openai`、`claude` 或 `openai-responses`。使用 ChatGPT 时，先运行 `vulpine config login`，再用 `-llm-provider` 选择保存的配置。 |
 | `-base-url` | API base URL 覆盖。 |
 | `-model` | 模型 id 覆盖。 |
 | `-auth` | 可选 `api-key`、`none` 或 `chatgpt`。使用 `chatgpt` 需要已绑定账号的 `openai-responses` 配置。 |
@@ -337,16 +337,16 @@ fox config logout <account-id>  # 退出指定账号
 示例：
 
 ```bash
-fox exec "只检查代码，不要修改文件"
-fox exec -continue "修复上一轮发现的问题"
-fox exec -session 20260517-192517-a504c5 "继续这个会话，总结一下当前进展"
-fox exec -llm-provider local "给这个项目补充测试"
-fox exec -llm-provider primary -model gpt-4.1 "总结一下这个项目的架构"
+vulpine exec "只检查代码，不要修改文件"
+vulpine exec -continue "修复上一轮发现的问题"
+vulpine exec -session 20260517-192517-a504c5 "继续这个会话，总结一下当前进展"
+vulpine exec -llm-provider local "给这个项目补充测试"
+vulpine exec -llm-provider primary -model gpt-4.1 "总结一下这个项目的架构"
 ```
 
 ## 项目指令
 
-foxharness 会从项目根目录的以下文件中加载项目级指令：
+vulpine 会从项目根目录的以下文件中加载项目级指令：
 
 ```text
 AGENTS.md
@@ -372,25 +372,25 @@ AGENTS.md
 
 ## 斜杠命令与技能
 
-foxharness 会从 foxharness 原生目录和 Claude Code 兼容目录中加载项目级与用户级的斜杠命令：
+vulpine 会从 vulpine 原生目录和 Claude Code 兼容目录中加载项目级与用户级的斜杠命令：
 
 ```text
-.foxharness/commands/<command>.md
-.foxharness/skills/<skill-name>/SKILL.md
+.vulpine/commands/<command>.md
+.vulpine/skills/<skill-name>/SKILL.md
 .claude/commands/<command>.md
 .claude/skills/<skill-name>/SKILL.md
-~/.foxharness/commands/<command>.md
-~/.foxharness/skills/<skill-name>/SKILL.md
+~/.vulpine/commands/<command>.md
+~/.vulpine/skills/<skill-name>/SKILL.md
 ~/.claude/commands/<command>.md
 ~/.claude/skills/<skill-name>/SKILL.md
 ```
 
-项目级命令优先于用户级命令。在同一级别下，`.foxharness` 中的命令优先于同名 `.claude` 命令。
+项目级命令优先于用户级命令。在同一级别下，`.vulpine` 中的命令优先于同名 `.claude` 命令。
 
 在提示词中通过 `$技能名` 来引用技能：
 
 ```bash
-fox exec "Use $go-refactor to refactor internal/session"
+vulpine exec "Use $go-refactor to refactor internal/session"
 ```
 
 `SKILL.md` 支持在开头添加可选的 frontmatter 元数据：
@@ -409,7 +409,7 @@ Follow the existing package boundaries and preserve public APIs unless asked.
 会话数据保存在项目目录之外：
 
 ```text
-~/.foxharness/projects/<encoded-workdir>/sessions/<session-id>/
+~/.vulpine/projects/<encoded-workdir>/sessions/<session-id>/
 ```
 
 每个会话可以包含多次运行记录：
@@ -435,8 +435,8 @@ runs/<run-id>/trace.jsonl
 克隆仓库：
 
 ```bash
-git clone https://github.com/Zts0hg/foxharness.git
-cd foxharness
+git clone https://github.com/Zts0hg/vulpine.git
+cd vulpine
 ```
 
 运行测试：
@@ -454,34 +454,34 @@ gofmt -w ./cmd ./internal
 从源码直接运行：
 
 ```bash
-go run ./cmd/fox
-go run ./cmd/fox exec "检查一下当前项目"
+go run ./cmd/vulpine
+go run ./cmd/vulpine exec "检查一下当前项目"
 ```
 
-`fox/` 目录存放公开的 Go 包。在仓库根目录运行以下命令，将命令行程序编译到 `bin/` 目录并启动交互会话。
+`vulpine/` 目录存放公开的 Go 包。在仓库根目录运行以下命令，将命令行程序编译到 `bin/` 目录并启动交互会话。
 
 ```bash
 mkdir -p ./bin
-go build -trimpath -ldflags="-s -w" -o ./bin/fox ./cmd/fox
-./bin/fox
+go build -trimpath -ldflags="-s -w" -o ./bin/vulpine ./cmd/vulpine
+./bin/vulpine
 ```
 
-安装开发版（`foxdev`）：
+安装开发版（`vulpinedev`）：
 
-把当前分支编译成一个全局可用的 `foxdev` 二进制，与正式发布的 `fox` 并存，这样就能在任意项目目录中运行开发中的 foxharness 进行测试：
+把当前分支编译成一个全局可用的 `vulpinedev` 二进制，与正式发布的 `vulpine` 并存，这样就能在任意项目目录中运行开发中的 vulpine 进行测试：
 
 ```bash
-./scripts/install-foxdev.sh                  # 安装到 /usr/local/bin（可能需要 sudo）
-sudo ./scripts/install-foxdev.sh             # 写入 /usr/local/bin，避免权限错误
-PREFIX=~/go/bin ./scripts/install-foxdev.sh  # 免 sudo 安装（需要 ~/go/bin 在 PATH 中）
-./scripts/install-foxdev.sh --check          # 编译前先运行 `go test ./...`
+./scripts/install-vulpinedev.sh                  # 安装到 /usr/local/bin（可能需要 sudo）
+sudo ./scripts/install-vulpinedev.sh             # 写入 /usr/local/bin，避免权限错误
+PREFIX=~/go/bin ./scripts/install-vulpinedev.sh  # 免 sudo 安装（需要 ~/go/bin 在 PATH 中）
+./scripts/install-vulpinedev.sh --check          # 编译前先运行 `go test ./...`
 ```
 
-`fox` 仍是正式发布版；`foxdev` 跟随你最近编译的分支 —— `git switch feat/x && ./scripts/install-foxdev.sh` 即可刷新。`foxdev` 同样需要设置 `ZHIPU_API_KEY`。
+`vulpine` 仍是正式发布版；`vulpinedev` 跟随你最近编译的分支 —— `git switch feat/x && ./scripts/install-vulpinedev.sh` 即可刷新。`vulpinedev` 同样需要设置 `ZHIPU_API_KEY`。
 
 ## 许可证
 
-foxharness 采用 GNU Affero General Public License v3.0 或更高版本（`AGPL-3.0-or-later`）授权。
+vulpine 采用 GNU Affero General Public License v3.0 或更高版本（`AGPL-3.0-or-later`）授权。
 
 允许商业使用，但如果以网络服务的形式分发或提供修改版本，必须在相同许可证下开源。
 
@@ -496,7 +496,7 @@ GitHub Actions 发布工作流会为以下平台构建二进制文件：
 - Windows amd64
 - Windows arm64
 
-每次发布会同时上传带版本号的压缩包（如 `fox_vX.Y.Z_linux_amd64.tar.gz`）和固定名称的最新版压缩包（如 `fox_linux_amd64.tar.gz`）。
+每次发布会同时上传带版本号的压缩包（如 `vulpine_vX.Y.Z_linux_amd64.tar.gz`）和固定名称的最新版压缩包（如 `vulpine_linux_amd64.tar.gz`）。
 
 如果要基于最新的远程 `main` 分支发布下一个补丁版本：
 

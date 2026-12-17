@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/slash"
 )
 
 // Budgeting constants modeled after Claude Code's skill list formatter.

@@ -5,12 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/testsupport/hermetic"
+	"github.com/Zts0hg/vulpine/internal/testsupport/hermetic"
 )
 
 func TestPrivatePaths(t *testing.T) {
 	h := t.TempDir()
-	dir := filepath.Join(h, ".foxharness", "chatgpt")
+	dir := filepath.Join(h, ".vulpine", "chatgpt")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestPlanStoreBoundary(t *testing.T) {
 
 /* TestPlanSealedStore checks the platform-neutral envelope without needing a Windows key. */
 func TestPlanSealedStore(t *testing.T) {
-	payload := "FoxHarness-ChatGPT-DPAPI-v1\x00\x01\xffsynthetic"
+	payload := "Vulpine-ChatGPT-DPAPI-v1\x00\x01\xffsynthetic"
 	if Output(payload) != ErrPrivate.Error() {
 		t.Error("returned sealed account file")
 	}
@@ -73,7 +73,7 @@ func TestPlanSealedStore(t *testing.T) {
 /* TestMissingLinkRead preserves the missing-file signal without enabling writes. */
 func TestMissingLinkRead(t *testing.T) {
 	dir := t.TempDir()
-	target := filepath.Join(dir, ".foxharness", "chatgpt", "pending")
+	target := filepath.Join(dir, ".vulpine", "chatgpt", "pending")
 	if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
 		t.Fatal(err)
 	}

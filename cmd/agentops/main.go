@@ -27,13 +27,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/agentops"
-	"github.com/Zts0hg/foxharness/internal/approval"
-	"github.com/Zts0hg/foxharness/internal/feishu"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/llmresolve"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/agentops"
+	"github.com/Zts0hg/vulpine/internal/approval"
+	"github.com/Zts0hg/vulpine/internal/feishu"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmresolve"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 const defaultShutdownTimeout = 30 * time.Second
@@ -242,7 +242,7 @@ func waitForCompletion(ctx context.Context, name string, done <-chan struct{}) e
 }
 
 func newDeliveryStore(homeDir string) (feishu.DeliveryStore, error) {
-	return feishu.NewFileDeliveryStore(homeDir, filepath.Join(".foxharness", "feishu", "deliveries.json"))
+	return feishu.NewFileDeliveryStore(homeDir, filepath.Join(".vulpine", "feishu", "deliveries.json"))
 }
 
 func newConfiguredLLMProvider(homeDir string, lookup llmconfig.EnvLookup) (provider.LLMProvider, error) {

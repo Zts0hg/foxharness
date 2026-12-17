@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/privatefile"
-	"github.com/Zts0hg/foxharness/internal/processtree"
-	"github.com/Zts0hg/foxharness/internal/toolresult"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/processtree"
+	"github.com/Zts0hg/vulpine/internal/toolresult"
 )
 
 const (

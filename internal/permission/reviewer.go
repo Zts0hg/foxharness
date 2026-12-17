@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 const reviewerAttempts = 3

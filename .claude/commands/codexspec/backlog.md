@@ -35,7 +35,7 @@ The single output is one appended backlog entry.
 
 Resolve the file to append to, mirroring `autodev`:
 
-1. If `.foxharness/autodev.yml` exists and sets `backlog_file`, use that path.
+1. If `.vulpine/autodev.yml` exists and sets `backlog_file`, use that path.
 2. Otherwise use `BACKLOG.md` at the repository root.
 3. On any trouble reading/parsing the config, default to `BACKLOG.md` (never fail just because the config is malformed).
 4. If the target file does not exist, create it with a single `# Backlog` header line followed by a blank line before appending.

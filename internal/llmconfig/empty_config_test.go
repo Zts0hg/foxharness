@@ -7,7 +7,7 @@ import (
 
 // TestResolveEmptyInputReturnsNoProviderConfigured verifies that completely
 // empty resolution inputs produce the onboarding sentinel rather than the bare
-// field error, so the CLI can guide the user to `fox config`.
+// field error, so the CLI can guide the user to `vulpine config`.
 func TestResolveEmptyInputReturnsNoProviderConfigured(t *testing.T) {
 	_, err := Resolve(Settings{}, EnvOverrides{}, CLIOverrides{}, mapEnv{}.Lookup)
 	if !errors.Is(err, ErrNoProviderConfigured) {

@@ -184,7 +184,7 @@ func TestExecuteEmbeddedShell_NilCtxStillWorks(t *testing.T) {
 }
 
 func TestExecuteEmbeddedShellRejectsOverflow(t *testing.T) {
-	t.Setenv("FOX_SLASH_SHELL_OVERFLOW_HELPER", "1")
+	t.Setenv("VULPINE_SLASH_SHELL_OVERFLOW_HELPER", "1")
 	command := fmt.Sprintf("%q -test.run '^TestSlashShellOverflowHelper$'", os.Args[0])
 
 	got, err := ExecuteEmbeddedShell(context.Background(), "output="+"!`"+command+"`", t.TempDir(), 5*time.Second)
@@ -204,7 +204,7 @@ func TestExecuteEmbeddedShellRejectsOverflow(t *testing.T) {
 }
 
 func TestSlashShellOverflowHelper(t *testing.T) {
-	if os.Getenv("FOX_SLASH_SHELL_OVERFLOW_HELPER") != "1" {
+	if os.Getenv("VULPINE_SLASH_SHELL_OVERFLOW_HELPER") != "1" {
 		return
 	}
 	_, _ = os.Stdout.WriteString(strings.Repeat("x", (1<<20)+1))

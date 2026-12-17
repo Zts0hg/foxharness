@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 )
 
 func TestRegistryExecutionCarriesRunAndExactToolCallIdentity(t *testing.T) {

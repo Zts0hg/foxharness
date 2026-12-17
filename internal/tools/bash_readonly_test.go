@@ -135,7 +135,7 @@ func TestReadOnlyBashNeverFallsBackWhenSandboxIsUnavailable(t *testing.T) {
 }
 
 func TestReadOnlyBashEnvironmentIsFixedAndIsolated(t *testing.T) {
-	t.Setenv("FOX_SECRET", "must-not-leak")
+	t.Setenv("VULPINE_SECRET", "must-not-leak")
 	t.Setenv("HTTPS_PROXY", "must-not-leak")
 
 	environment := readOnlyBashEnvironment()

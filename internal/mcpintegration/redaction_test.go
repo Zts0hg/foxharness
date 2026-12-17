@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/mcpcmd"
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/mcpcmd"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
 )
 
 func TestListRedactsSecretsEvenWhenConfigurationIsInvalid(t *testing.T) {
@@ -20,7 +20,7 @@ func TestListRedactsSecretsEvenWhenConfigurationIsInvalid(t *testing.T) {
 			if scope == "project" {
 				dir = work
 			}
-			dir = filepath.Join(dir, ".foxharness")
+			dir = filepath.Join(dir, ".vulpine")
 			if err := os.MkdirAll(dir, 0700); err != nil {
 				t.Fatal(err)
 			}

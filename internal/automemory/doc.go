@@ -1,11 +1,11 @@
 // Package automemory implements the cross-session persistent memory layer for
-// the foxharness agent.
+// the vulpine agent.
 //
 // Memories are typed Markdown files with YAML frontmatter, stored in two tiers
 // under the user home directory:
 //
-//   - user-global  ~/.foxharness/memory/                 (type "user")
-//   - project      ~/.foxharness/projects/{key}/memory/  (types "project", "feedback", "reference")
+//   - user-global  ~/.vulpine/memory/                 (type "user")
+//   - project      ~/.vulpine/projects/{key}/memory/  (types "project", "feedback", "reference")
 //
 // Each scope owns a system-generated MEMORY.md index of one-line pointers to its
 // memory files. The index is always regenerated from the files on disk, so it can

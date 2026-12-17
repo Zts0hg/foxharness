@@ -5,20 +5,20 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/childruntime"
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
-	"github.com/Zts0hg/foxharness/internal/mcpintegration"
-	"github.com/Zts0hg/foxharness/internal/media"
-	"github.com/Zts0hg/foxharness/internal/modelinvoke"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/registryexec"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/subagent"
-	"github.com/Zts0hg/foxharness/internal/toolresult"
-	"github.com/Zts0hg/foxharness/internal/toolruntime"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/childruntime"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/mcpintegration"
+	"github.com/Zts0hg/vulpine/internal/media"
+	"github.com/Zts0hg/vulpine/internal/modelinvoke"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/registryexec"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/subagent"
+	"github.com/Zts0hg/vulpine/internal/toolresult"
+	"github.com/Zts0hg/vulpine/internal/toolruntime"
+	"github.com/Zts0hg/vulpine/internal/tools"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -31,8 +31,8 @@ import (
 )
 
 func TestPlaywrightAcceptance(t *testing.T) {
-	if os.Getenv("FOX_MCP_PLAYWRIGHT") != "1" {
-		t.Skip("not run: set FOX_MCP_PLAYWRIGHT=1; requires Node >=18 and Chrome")
+	if os.Getenv("VULPINE_MCP_PLAYWRIGHT") != "1" {
+		t.Skip("not run: set VULPINE_MCP_PLAYWRIGHT=1; requires Node >=18 and Chrome")
 	}
 	if _, err := exec.LookPath("npx"); err != nil {
 		t.Fatal("requested Playwright acceptance requires npx")
@@ -156,10 +156,10 @@ func TestPlaywrightAcceptance(t *testing.T) {
 		}
 	}
 	t.Run("live-model", func(t *testing.T) {
-		if os.Getenv("FOX_MCP_LIVE_MODEL") == "" {
-			t.Skip("not run: FOX_MCP_LIVE_MODEL and explicit endpoint/auth credentials were not provided")
+		if os.Getenv("VULPINE_MCP_LIVE_MODEL") == "" {
+			t.Skip("not run: VULPINE_MCP_LIVE_MODEL and explicit endpoint/auth credentials were not provided")
 		}
-		cfg := llmconfig.ResolvedConfig{Protocol: os.Getenv("FOX_MCP_LIVE_PROTOCOL"), BaseURL: os.Getenv("FOX_MCP_LIVE_BASE_URL"), Model: os.Getenv("FOX_MCP_LIVE_MODEL"), Auth: llmconfig.AuthAPIKey, APIKey: os.Getenv("FOX_MCP_LIVE_API_KEY"), ImageInput: "enabled"}
+		cfg := llmconfig.ResolvedConfig{Protocol: os.Getenv("VULPINE_MCP_LIVE_PROTOCOL"), BaseURL: os.Getenv("VULPINE_MCP_LIVE_BASE_URL"), Model: os.Getenv("VULPINE_MCP_LIVE_MODEL"), Auth: llmconfig.AuthAPIKey, APIKey: os.Getenv("VULPINE_MCP_LIVE_API_KEY"), ImageInput: "enabled"}
 		p, err := provider.NewProvider(cfg)
 		if err != nil {
 			t.Fatal(err)

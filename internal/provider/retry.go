@@ -191,10 +191,10 @@ func (c RetryConfig) delay(attempt int) time.Duration {
 
 func retryConfigFromEnv() RetryConfig {
 	return RetryConfig{
-		MaxAttempts:    intFromEnv("FOXHARNESS_LLM_MAX_ATTEMPTS", defaultLLMMaxAttempts),
-		InitialDelay:   durationFromEnv("FOXHARNESS_LLM_RETRY_INITIAL_DELAY", defaultLLMInitialDelay),
-		MaxDelay:       durationFromEnv("FOXHARNESS_LLM_RETRY_MAX_DELAY", defaultLLMMaxDelay),
-		RequestTimeout: durationFromEnv("FOXHARNESS_LLM_REQUEST_TIMEOUT", defaultLLMRequestTimeout),
+		MaxAttempts:    intFromEnv("VULPINE_LLM_MAX_ATTEMPTS", defaultLLMMaxAttempts),
+		InitialDelay:   durationFromEnv("VULPINE_LLM_RETRY_INITIAL_DELAY", defaultLLMInitialDelay),
+		MaxDelay:       durationFromEnv("VULPINE_LLM_RETRY_MAX_DELAY", defaultLLMMaxDelay),
+		RequestTimeout: durationFromEnv("VULPINE_LLM_REQUEST_TIMEOUT", defaultLLMRequestTimeout),
 	}
 }
 

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -112,7 +112,7 @@ func (s *channelNotificationSink) Notify(ctx context.Context, notification app.N
 		s.streaming = false
 		s.mu.Unlock()
 		event.role = "assistant"
-		event.title = "foxharness"
+		event.title = "vulpine"
 		event.body = content
 		event.status = "Assistant responded"
 		event.streamFinal = streaming

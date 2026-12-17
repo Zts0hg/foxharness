@@ -10,9 +10,9 @@ moves on to the next item by priority until the backlog is empty.
 
 ```bash
 # Terminal: stream the full interaction to stdout
-fox autodev                 # uses backlog_file from .foxharness/autodev.yml (default BACKLOG.md)
-fox autodev WORK.md         # override the backlog path
-fox autodev -C /path/repo   # run against another repository
+vulpine autodev                 # uses backlog_file from .vulpine/autodev.yml (default BACKLOG.md)
+vulpine autodev WORK.md         # override the backlog path
+vulpine autodev -C /path/repo   # run against another repository
 ```
 
 Inside the TUI, the builtin command `/autodev [backlog-path]` runs the same
@@ -31,7 +31,7 @@ repository, or `gh` missing/unauthenticated) · `1` unexpected error.
   `Verify` predicate observes the artifact on disk / in git / via `gh` —
   the LLM's claim of "done" is never trusted, and the LLM can never skip a
   step or stop the pipeline early.
-- **Execution plane (LLM).** The core Agent (the normal foxharness engine,
+- **Execution plane (LLM).** The core Agent (the normal vulpine engine,
   scoped to the item's worktree) performs all development work and all repo
   mutations — implement, `git add`, commit, `git push`, `gh issue create`,
   `gh pr create`. An engineer Agent (an LLM with a senior-engineer persona,
@@ -66,13 +66,13 @@ The completion gate runs inside the worktree: `go build ./...`,
 and gofmt may be toggled but disabling them warns prominently. PRs are
 **never auto-merged** — review stays with humans/CI.
 
-## Configuration — `.foxharness/autodev.yml`
+## Configuration — `.vulpine/autodev.yml`
 
 The file is optional; every key has a sensible default.
 
 ```yaml
 backlog_file: BACKLOG.md                  # requirements list (path configurable)
-worktree_dir: ../foxharness-go-worktrees  # sibling dir, one isolated worktree per item
+worktree_dir: ../vulpine-go-worktrees  # sibling dir, one isolated worktree per item
 base_branch: main
 remote: origin
 concurrency: serial                       # v1 serial; parallel reserved
@@ -108,7 +108,7 @@ is treated as confirmed input for the generated requirements.md)
   authoritative processing status. Editing it never overrides recorded
   progress.
 
-## State ledger — `.foxharness/autodev-state.json`
+## State ledger — `.vulpine/autodev-state.json`
 
 The ledger is the authoritative progress source. Per item it records the
 slug, status (`pending`/`in-progress`/`done`), branch, current stage, issue

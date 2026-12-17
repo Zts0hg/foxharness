@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 type runtimeCoreSessionFake struct {

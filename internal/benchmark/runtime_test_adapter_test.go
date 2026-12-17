@@ -5,17 +5,17 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/modelinvoke"
-	"github.com/Zts0hg/foxharness/internal/prompt"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/toolexec"
-	"github.com/Zts0hg/foxharness/internal/toolresult"
-	"github.com/Zts0hg/foxharness/internal/toolruntime"
-	"github.com/Zts0hg/foxharness/internal/tools"
-	"github.com/Zts0hg/foxharness/internal/turnpolicy"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/modelinvoke"
+	"github.com/Zts0hg/vulpine/internal/prompt"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/session"
+	"github.com/Zts0hg/vulpine/internal/toolexec"
+	"github.com/Zts0hg/vulpine/internal/toolresult"
+	"github.com/Zts0hg/vulpine/internal/toolruntime"
+	"github.com/Zts0hg/vulpine/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/turnpolicy"
 )
 
 func NewRuntimeSpec(protocol, model string, maxTurns int, toolNames []string) BenchmarkRuntimeSpec {

@@ -6,9 +6,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/approval"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/approval"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"image"
 	"image/png"
@@ -47,7 +47,7 @@ func Start(t testing.TB, work string) *Fixture {
 	f.Server = httptest.NewServer(handler)
 	t.Cleanup(f.Server.Close)
 	data, _ := json.Marshal(map[string]any{"mcpServers": map[string]any{"browser": map[string]any{"transport": "streamable-http", "url": f.Server.URL}}})
-	dir := filepath.Join(work, ".foxharness")
+	dir := filepath.Join(work, ".vulpine")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

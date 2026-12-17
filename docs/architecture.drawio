@@ -6,7 +6,7 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
 
-        <mxCell id="p1_title" value="foxharness System Architecture" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=28;fontStyle=1;fontColor=#233142;" vertex="1" parent="1">
+        <mxCell id="p1_title" value="vulpine System Architecture" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=28;fontStyle=1;fontColor=#233142;" vertex="1" parent="1">
           <mxGeometry x="40" y="20" width="1520" height="40" as="geometry" />
         </mxCell>
         <mxCell id="p1_entry_bg" value="Entry Points" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E9F3FF;strokeColor=#6AA3D8;align=center;verticalAlign=top;fontSize=16;fontStyle=1;fontColor=#1F5E94;spacingTop=12;arcSize=6;" vertex="1" parent="1">

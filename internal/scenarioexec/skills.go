@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/slash"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/slash"
 )
 
 /* skillArguments rejects non-string values, including JSON null, before preparation. */

@@ -130,7 +130,7 @@ func requestFailure(status int, detail string, catalog bool) error {
 	advice := "request failed, retry later"
 	switch {
 	case status == 401:
-		advice = "authorization rejected, run fox config status and fox config login <account-id>"
+		advice = "authorization rejected, run vulpine config status and vulpine config login <account-id>"
 	case has("usage_limit") || has("usage limit") || has("quota") || has("credits") || status == 402:
 		advice = "plan or workspace limit reached, check " + usage + " or contact your workspace administrator"
 	case status == 429 || has("rate_limit"):

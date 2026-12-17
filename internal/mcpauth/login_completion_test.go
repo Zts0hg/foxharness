@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
 )
 
 func TestExplicitLoginDoesNotClaimSuccessOnPlainForbidden(t *testing.T) {
@@ -66,8 +66,8 @@ func TestConfidentialLoginBindsConfiguredIssuer(t *testing.T) {
 			if mode == "mismatch" {
 				issuer = "https://intended.example"
 			}
-			t.Setenv("FOX_TEST_CLIENT_SECRET", "fixture-only-secret")
-			raw, _ := json.Marshal(map[string]any{"type": "oauth", "client_id": "client", "client_secret_env": "FOX_TEST_CLIENT_SECRET", "issuer": issuer})
+			t.Setenv("VULPINE_TEST_CLIENT_SECRET", "fixture-only-secret")
+			raw, _ := json.Marshal(map[string]any{"type": "oauth", "client_id": "client", "client_secret_env": "VULPINE_TEST_CLIENT_SECRET", "issuer": issuer})
 			var a mcpconfig.Auth
 			if err := json.Unmarshal(raw, &a); err != nil {
 				t.Fatal(err)
@@ -113,7 +113,7 @@ func TestConfidentialLoginBindsConfiguredIssuer(t *testing.T) {
 			if token, err := m.Token(context.Background(), server); err != nil || token != "fixture-token" {
 				t.Fatalf("saved login: %q %v", token, err)
 			}
-			raw, _ = json.Marshal(map[string]any{"type": "oauth", "client_id": "client", "client_secret_env": "FOX_TEST_CLIENT_SECRET", "issuer": "https://other.example"})
+			raw, _ = json.Marshal(map[string]any{"type": "oauth", "client_id": "client", "client_secret_env": "VULPINE_TEST_CLIENT_SECRET", "issuer": "https://other.example"})
 			json.Unmarshal(raw, &server.Definition.Auth)
 			if _, err := m.Token(context.Background(), server); err == nil {
 				t.Fatal("changed issuer reused credentials")

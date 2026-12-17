@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/session"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 func TestM14RuntimeFidelityDerivesFromResolvedBenchmarkProfile(t *testing.T) {

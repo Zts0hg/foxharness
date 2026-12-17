@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/privatefile"
-	"github.com/Zts0hg/foxharness/internal/testsupport/hermetic"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/testsupport/hermetic"
 )
 
 type failOnSecondReadCloser struct {
@@ -71,7 +71,7 @@ func TestPlanLogAlias(t *testing.T) {
 	home, logs := t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	path := filepath.Join(home, ".foxharness", "chatgpt", "accounts.json")
+	path := filepath.Join(home, ".vulpine", "chatgpt", "accounts.json")
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		t.Fatal(err)
 	}

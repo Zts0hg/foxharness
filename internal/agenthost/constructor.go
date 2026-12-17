@@ -3,7 +3,7 @@ package agenthost
 import (
 	"context"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* New returns only the public host contract and never a typed nil interface. */

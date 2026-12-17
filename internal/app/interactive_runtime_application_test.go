@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 type interactiveRuntimeSessionStub struct {

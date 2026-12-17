@@ -16,10 +16,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
-	"github.com/Zts0hg/foxharness/internal/processtree"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/processtree"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -27,7 +27,7 @@ import (
 const MaxFrameBytes = 32 * 1024 * 1024
 
 /* ErrAuthorizationRequired identifies credential failures without exposing remote diagnostics. */
-var ErrAuthorizationRequired = errors.New("MCP authorization required; run fox mcp login for this server")
+var ErrAuthorizationRequired = errors.New("MCP authorization required; run vulpine mcp login for this server")
 
 /* Options selects a supported handshake version; empty negotiates from the latest SDK version. */
 type Options struct{ ProtocolVersion string }
@@ -74,7 +74,7 @@ func Connect(ctx context.Context, server mcpconfig.Server, httpClient *http.Clie
 			s.Close()
 		}
 	}()
-	client := mcp.NewClient(&mcp.Implementation{Name: "foxharness", Version: "1"}, &mcp.ClientOptions{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Capabilities: &mcp.ClientCapabilities{}})
+	client := mcp.NewClient(&mcp.Implementation{Name: "vulpine", Version: "1"}, &mcp.ClientOptions{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Capabilities: &mcp.ClientCapabilities{}})
 	version := options.ProtocolVersion
 	if version == "" {
 		version = "2026-07-28"

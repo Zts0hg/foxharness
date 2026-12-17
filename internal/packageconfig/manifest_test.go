@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /*
@@ -178,7 +178,7 @@ func TestManifestInvalidDeclarations(t *testing.T) {
 		{"unsupported_manifest", func(d map[string]any) { d["manifestVersion"] = 2 }},
 		{"unknown_execution_field", func(d map[string]any) { d["install"] = "run a script" }},
 		{"invalid_name", func(d map[string]any) { d["name"] = "Sample" }},
-		{"reserved_name", func(d map[string]any) { d["name"] = "fox" }},
+		{"reserved_name", func(d map[string]any) { d["name"] = "vulpine" }},
 		{"long_name", func(d map[string]any) { d["name"] = strings.Repeat("p", 25) }},
 		{"duplicate_entries", func(d map[string]any) { d["entries"] = []any{d["entries"].([]any)[0], d["entries"].([]any)[0]} }},
 		{"duplicate_tools", func(d map[string]any) {

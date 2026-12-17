@@ -99,7 +99,7 @@ func openDirectory(root *os.Root, name string, create bool) (*os.Root, error) {
 		if err != nil && !errors.Is(err, os.ErrExist) {
 			return nil, err
 		}
-		createdConfig = err == nil && name == ".foxharness"
+		createdConfig = err == nil && name == ".vulpine"
 	}
 	before, err := root.Lstat(name)
 	if err != nil {

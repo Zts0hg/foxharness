@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/testsupport/hermetic"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/testsupport/hermetic"
 )
 
 /* declareWorker converts a source fixture into a package requiring startup probing. */
@@ -101,7 +101,7 @@ func TestManagerRetainsStagingWhenProcessOwnershipUnresolved(t *testing.T) {
 	if selectedFixture(t, m) != first.Record {
 		t.Fatal("cancelled update replaced selection")
 	}
-	staging := filepath.Join(project, ".foxharness", "package-staging")
+	staging := filepath.Join(project, ".vulpine", "package-staging")
 	entries, err := os.ReadDir(staging)
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("unsafe staging cleanup: %v %v", entries, err)
@@ -129,7 +129,7 @@ func TestManagerRetainsExternalProbeCleanupFailure(t *testing.T) {
 	if err == nil || result.Selected || !result.CleanupPending {
 		t.Fatalf("cleanup ownership lost: %+v %v", result, err)
 	}
-	entries, err := os.ReadDir(filepath.Join(project, ".foxharness", "package-staging"))
+	entries, err := os.ReadDir(filepath.Join(project, ".vulpine", "package-staging"))
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("unresolved staging removed: %v %v", entries, err)
 	}
@@ -185,7 +185,7 @@ func TestManagerGitUpdateRevisionAndCancellation(t *testing.T) {
 	if selectedFixture(t, m) != next.Record {
 		t.Fatal("cancelled Git acquisition replaced selection")
 	}
-	entries, err := os.ReadDir(filepath.Join(project, ".foxharness", "package-staging"))
+	entries, err := os.ReadDir(filepath.Join(project, ".vulpine", "package-staging"))
 	if err != nil || len(entries) != 0 {
 		t.Fatalf("owned staging not cleaned: %v %v", entries, err)
 	}
@@ -199,7 +199,7 @@ func TestManagerDoesNotReplaceExistingCorruptGeneration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(project, ".foxharness", "package-cache", "sample", first.Record.Generation, "worker")
+	path := filepath.Join(project, ".vulpine", "package-cache", "sample", first.Record.Generation, "worker")
 	if err := os.WriteFile(path, []byte("externally changed"), 0750); err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +231,7 @@ func TestManagerCanInstallItsProjectRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer snapshot.Close()
-	if _, err := snapshot.Selections[0].Root.Stat(".foxharness"); !errors.Is(err, os.ErrNotExist) {
+	if _, err := snapshot.Selections[0].Root.Stat(".vulpine"); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("copied live host storage: %v", err)
 	}
 }
@@ -249,7 +249,7 @@ func TestManagerExcludesBothStores(t *testing.T) {
 				}
 			}
 			sourceFixture(t, project)
-			resource := filepath.Join(project, "example", ".foxharness", "keep")
+			resource := filepath.Join(project, "example", ".vulpine", "keep")
 			if err := os.MkdirAll(filepath.Dir(resource), 0700); err != nil {
 				t.Fatal(err)
 			}

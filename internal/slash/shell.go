@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 	"io"
 	"os"
 	"os/exec"
@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/processtree"
+	"github.com/Zts0hg/vulpine/internal/processtree"
 )
 
 // DefaultShellTimeout is the default upper bound on shell embedding

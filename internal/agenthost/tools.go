@@ -5,16 +5,16 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/childruntime"
-	"github.com/Zts0hg/foxharness/internal/mcpintegration"
-	"github.com/Zts0hg/foxharness/internal/packageloader"
-	"github.com/Zts0hg/foxharness/internal/permission"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/slash"
-	"github.com/Zts0hg/foxharness/internal/slash/skilltool"
-	"github.com/Zts0hg/foxharness/internal/subagent"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/childruntime"
+	"github.com/Zts0hg/vulpine/internal/mcpintegration"
+	"github.com/Zts0hg/vulpine/internal/packageloader"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/slash/skilltool"
+	"github.com/Zts0hg/vulpine/internal/subagent"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 /* toolRegistry mounts all capabilities before policy decoration and the core's frozen execution snapshot. */

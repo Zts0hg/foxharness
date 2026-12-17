@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/settings"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/settings"
 )
 
 func seedSettings(t *testing.T, home string, providers map[string]llmconfig.Profile, def string) {

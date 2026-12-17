@@ -2,7 +2,7 @@ package mcpauth
 
 import (
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
 	"net/http"
 	"net/url"
 	"time"

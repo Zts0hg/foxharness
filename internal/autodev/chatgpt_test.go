@@ -8,7 +8,7 @@ import (
 
 func TestPlanGuardPrompt(t *testing.T) {
 	h := t.TempDir()
-	p := filepath.Join(h, ".foxharness", "chatgpt", "accounts.json")
+	p := filepath.Join(h, ".vulpine", "chatgpt", "accounts.json")
 	if err := os.MkdirAll(filepath.Dir(p), 0700); err != nil {
 		t.Fatal(err)
 	}

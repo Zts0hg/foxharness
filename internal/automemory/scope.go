@@ -6,17 +6,17 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 // Scope identifies one of the two storage tiers.
 type Scope int
 
 const (
-	// ScopeUserGlobal is the cross-project tier under ~/.foxharness/memory/.
+	// ScopeUserGlobal is the cross-project tier under ~/.vulpine/memory/.
 	ScopeUserGlobal Scope = iota
 	// ScopeProject is the per-project tier under
-	// ~/.foxharness/projects/{key}/memory/.
+	// ~/.vulpine/projects/{key}/memory/.
 	ScopeProject
 )
 
@@ -67,10 +67,10 @@ func absWorkDir(workDir string) string {
 // Dir returns the absolute directory for the given scope.
 func (d Dirs) Dir(scope Scope) string {
 	if scope == ScopeUserGlobal {
-		return filepath.Join(d.homeDir, ".foxharness", "memory")
+		return filepath.Join(d.homeDir, ".vulpine", "memory")
 	}
 	key := session.EncodeProjectPath(d.workDir)
-	return filepath.Join(d.homeDir, ".foxharness", "projects", key, "memory")
+	return filepath.Join(d.homeDir, ".vulpine", "projects", key, "memory")
 }
 
 // DirForType returns the absolute directory a memory of type t is stored in.

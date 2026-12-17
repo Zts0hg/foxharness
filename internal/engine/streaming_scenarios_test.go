@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"github.com/Zts0hg/foxharness/internal/testsupport/runtimecontract"
+	"github.com/Zts0hg/vulpine/internal/testsupport/runtimecontract"
 )
 
 func streamingScenarios() []runtimeTurnTestCase {

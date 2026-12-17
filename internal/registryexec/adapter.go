@@ -3,11 +3,11 @@ package registryexec
 import (
 	"context"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolexec"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolexec"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 /* ResultHook observes one completed concrete registry execution. */

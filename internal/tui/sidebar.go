@@ -2,7 +2,7 @@ package tui
 
 import (
 	"errors"
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,7 +41,7 @@ type sidebarDocument struct {
 // loadSidebarDocuments builds the sidebar panels. The Memory panel reflects the
 // cross-session persistent memory via memoryIndex (the merged two-tier index);
 // it no longer reads the legacy <workDir>/MEMORY.md, which is orphaned now that
-// persistent memory lives under ~/.foxharness. Plan and Todo remain
+// persistent memory lives under ~/.vulpine. Plan and Todo remain
 // session-scoped files.
 func loadSidebarDocuments(workDir string, sessionDir string, memoryIndex string) []sidebarDocument {
 	workDir = strings.TrimSpace(workDir)

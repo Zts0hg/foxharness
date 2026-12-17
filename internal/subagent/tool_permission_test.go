@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
 )
 
 func TestDelegateTaskPermissionAssessmentUsesExecutionDefaults(t *testing.T) {

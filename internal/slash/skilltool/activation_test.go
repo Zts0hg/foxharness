@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/slash"
 )
 
 func TestFormatActivationReminderPreservesSkillMetadata(t *testing.T) {

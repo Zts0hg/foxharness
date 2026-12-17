@@ -8,7 +8,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /*

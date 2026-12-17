@@ -56,7 +56,7 @@ func (c *Client) Login(ctx context.Context, id string, present func(string)) (ac
 	q := url.Values{"client_id": {id}, "ext_agent_host_id": {d.Host}, "redirect_uri": {redirect}, "response_type": {"code"}, "resource": {resource}, "scope": {"openid profile email offline_access resource.invoke " + planScope}, "state": {state}, "nonce": {nonce}, "code_challenge_method": {"S256"}, "code_challenge": {oauth2.S256ChallengeFromVerifier(verifier)}}
 	if !found {
 		q.Set("client_id", dynamic)
-		q.Set("agent_name_hint", "Fox Harness")
+		q.Set("agent_name_hint", "Vulpine Harness")
 	}
 	result := make(chan url.Values, 1)
 	var once sync.Once
@@ -67,7 +67,7 @@ func (c *Client) Login(ctx context.Context, id string, present func(string)) (ac
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		io.WriteString(w, "Return to Fox Harness to check sign-in. You can close this page.")
+		io.WriteString(w, "Return to Vulpine Harness to check sign-in. You can close this page.")
 		once.Do(func() { result <- r.URL.Query() })
 	})}
 	go func() {
@@ -101,7 +101,7 @@ func (c *Client) Login(ctx context.Context, id string, present func(string)) (ac
 		return Account{}, err
 	}
 	if !allowed(grant.Scope) || grant.Refresh == "" {
-		return Account{}, errors.New("ChatGPT plan permission missing, run fox config login and allow plan use")
+		return Account{}, errors.New("ChatGPT plan permission missing, run vulpine config login and allow plan use")
 	}
 	ident, err := c.verify(ctx, grant.Identity, id, nonce)
 	if err != nil {

@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
 )
 
 /* sourceControlMetadata excludes repository administrative state at any depth. */

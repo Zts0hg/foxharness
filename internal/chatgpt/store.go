@@ -96,7 +96,7 @@ func (c *Client) privateRoot() (*os.Root, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, name := range []string{".foxharness", "chatgpt"} {
+	for _, name := range []string{".vulpine", "chatgpt"} {
 		if err := root.Mkdir(name, 0700); err != nil && !errors.Is(err, os.ErrExist) {
 			root.Close()
 			return nil, err
@@ -210,7 +210,7 @@ func (c *Client) transaction(ctx context.Context, fn func(*database) (bool, erro
 	if err != nil || (!fresh && !changed) {
 		return err
 	}
-	d.Format = "FoxHarness-ChatGPT-Store-v1"
+	d.Format = "Vulpine-ChatGPT-Store-v1"
 	data, err := json.Marshal(d)
 	if err != nil {
 		return err

@@ -9,13 +9,13 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/memory"
-	"github.com/Zts0hg/foxharness/internal/prompt"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/memory"
+	"github.com/Zts0hg/vulpine/internal/prompt"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 func TestPFBEN001CurrentProfileSnapshotIsImmutableAndFlat(t *testing.T) {
@@ -134,7 +134,7 @@ func TestPFBEN008And009ContextIsFixtureAndSessionLocal(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(workDir, "AGENTS.md"), []byte("BENCHMARK_PROJECT_INSTRUCTION\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	skillDir := filepath.Join(workDir, ".foxharness", "skills", "fixture-skill")
+	skillDir := filepath.Join(workDir, ".vulpine", "skills", "fixture-skill")
 	if err := os.MkdirAll(skillDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func TestPFBEN008And009ContextIsFixtureAndSessionLocal(t *testing.T) {
 func TestPFBEN012And016HeadlessControlPlaneOwnership(t *testing.T) {
 	for _, name := range []string{"runner.go", "runtime_spec.go", "case.go", "validate.go", "report.go"} {
 		source := readBenchmarkSource(t, name)
-		for _, forbidden := range []string{"internal/app", "internal/tui", "cmd/fox", "engine.NewLegacyEngine"} {
+		for _, forbidden := range []string{"internal/app", "internal/tui", "cmd/vulpine", "engine.NewLegacyEngine"} {
 			if strings.Contains(source, forbidden) {
 				t.Fatalf("benchmark control file %s contains adapter/construction token %q", name, forbidden)
 			}

@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 type fakeClient struct {
@@ -49,7 +49,7 @@ func (f *fakeClient) Close() error { f.closed.Add(1); return nil }
 
 func hostConfig(t *testing.T, work string, command string) {
 	t.Helper()
-	dir := filepath.Join(work, ".foxharness")
+	dir := filepath.Join(work, ".vulpine")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

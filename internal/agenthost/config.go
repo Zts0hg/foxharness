@@ -8,11 +8,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/effort"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/effort"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* resolveConfig freezes explicit configuration without consulting provider environment or settings. */

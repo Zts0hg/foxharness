@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/slash"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -70,7 +70,7 @@ func TestScenarioLauncherEmptyAndCancelled(t *testing.T) {
 	m, _ = update(t, m, keyRunes("/scenario"))
 	m, cmd := update(t, m, keyEnter())
 	view := stripANSI(m.View())
-	if cmd != nil || m.running || !strings.Contains(view, "No scenario entries") || !strings.Contains(view, "fox package list") || strings.Contains(view, "ERROR") {
+	if cmd != nil || m.running || !strings.Contains(view, "No scenario entries") || !strings.Contains(view, "vulpine package list") || strings.Contains(view, "ERROR") {
 		t.Fatalf("empty catalog did not explain the next step:\n%s", view)
 	}
 }

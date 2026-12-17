@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/chatgpt"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/chatgpt"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 	"strings"
 )
 
@@ -40,7 +40,7 @@ func (w *Wizard) signIn(id string) (chatgpt.Account, error) {
 	ctx, cancel := context.WithCancel(w.context())
 	defer cancel()
 	a, err := w.client().Login(ctx, id, func(link string) {
-		fmt.Fprintln(w.Out, "Open this link on this computer to authorize Fox Harness:", link)
+		fmt.Fprintln(w.Out, "Open this link on this computer to authorize Vulpine Harness:", link)
 		chatgpt.OpenBrowser(ctx, link)
 	})
 	if err == nil {
@@ -60,7 +60,7 @@ func (w *Wizard) accountAction(action, id string) error {
 		}
 		fmt.Fprintln(w.Out, planNotice)
 		if len(accounts) == 0 {
-			fmt.Fprintln(w.Out, "No ChatGPT accounts. Run fox config login.")
+			fmt.Fprintln(w.Out, "No ChatGPT accounts. Run vulpine config login.")
 		}
 		for _, a := range accounts {
 			fmt.Fprintf(w.Out, "%s  signed in: %t\n", a.Label, a.SignedIn)
@@ -68,7 +68,7 @@ func (w *Wizard) accountAction(action, id string) error {
 		return w.ListProfiles()
 	case "logout":
 		if id == "" {
-			return errors.New("use fox config logout <account-id> from fox config status")
+			return errors.New("use vulpine config logout <account-id> from vulpine config status")
 		}
 		if err := w.client().Logout(w.context(), id); err != nil {
 			return err
@@ -150,7 +150,7 @@ func (w *Wizard) setupPlan() error {
 func (w *Wizard) planModels(ctx context.Context, id string) ([]chatgpt.Model, error) {
 	models, err := w.client().Models(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("%w. Run fox config login to retry model selection", err)
+		return nil, fmt.Errorf("%w. Run vulpine config login to retry model selection", err)
 	}
 	return models, nil
 }

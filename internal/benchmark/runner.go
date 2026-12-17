@@ -1,5 +1,5 @@
 // Package benchmark provides a framework for running automated benchmark cases
-// against the foxharness agent engine. Each case defines a prompt, a fixture
+// against the vulpine agent engine. Each case defines a prompt, a fixture
 // directory, and a set of validations that determine success. Results are
 // collected into structured reports suitable for JSON serialization and
 // human-readable summaries.
@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"time"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* HarnessFactory creates a benchmark runtime harness for one immutable case. */
@@ -319,7 +319,7 @@ func (r *Runner) createWorkspaceOrDefault() (string, error) {
 	if r.createWorkspace != nil {
 		return r.createWorkspace()
 	}
-	return os.MkdirTemp("", "foxharness-benchmark-*")
+	return os.MkdirTemp("", "vulpine-benchmark-*")
 }
 
 func (r *Runner) removeWorkspaceWithContext(ctx context.Context, workspace string) error {

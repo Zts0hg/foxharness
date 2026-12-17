@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // PersistenceThreshold is the strict-greater-than character threshold at

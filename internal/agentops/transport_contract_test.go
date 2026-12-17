@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 func TestUIAOP004ExactDefaultAndFailurePresentation(t *testing.T) {

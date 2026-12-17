@@ -19,13 +19,13 @@ func TestPublicPackageImportPolicies(t *testing.T) {
 	}{
 		{"extension standard library", "extension", "context", false},
 		{"extension public contracts", "extension", modulePath + "/agent", false},
-		{"extension default constructor", "extension", modulePath + "/fox", true},
+		{"extension default constructor", "extension", modulePath + "/vulpine", true},
 		{"extension default assembly", "extension", modulePath + "/internal/agenthost", true},
 		{"extension third party", "extension", "example.invalid/contracts", true},
-		{"fox public contracts", "fox", modulePath + "/agent", false},
-		{"fox default assembly", "fox", modulePath + "/internal/agenthost", false},
-		{"fox runtime mechanism", "fox", modulePath + "/internal/runtime", true},
-		{"fox third party", "fox", "example.invalid/contracts", true},
+		{"vulpine public contracts", "vulpine", modulePath + "/agent", false},
+		{"vulpine default assembly", "vulpine", modulePath + "/internal/agenthost", false},
+		{"vulpine runtime mechanism", "vulpine", modulePath + "/internal/runtime", true},
+		{"vulpine third party", "vulpine", "example.invalid/contracts", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -49,7 +49,7 @@ TestForthcomingPublicPackageImports checks the real import boundary automaticall
 when each package is introduced; missing packages remain explicitly unverified.
 */
 func TestForthcomingPublicPackageImports(t *testing.T) {
-	for _, name := range []string{"extension", "fox"} {
+	for _, name := range []string{"extension", "vulpine"} {
 		t.Run(name, func(t *testing.T) {
 			dir := filepath.Join(moduleRoot(t), name)
 			if _, err := os.Stat(dir); os.IsNotExist(err) {
@@ -76,7 +76,7 @@ func publicPackageImportViolations(name, dir string) ([]string, error) {
 	switch name {
 	case "extension":
 		return nonStandardProductionImports(dir, modulePath+"/agent")
-	case "fox":
+	case "vulpine":
 		return nonStandardProductionImports(dir, modulePath+"/agent", modulePath+"/internal/agenthost")
 	default:
 		return nonStandardProductionImports(dir)

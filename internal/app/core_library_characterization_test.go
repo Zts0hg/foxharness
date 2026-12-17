@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/session"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 type coreLibraryBaselineSession func(context.Context, foxruntime.RunSpec) (foxruntime.RunResult, error)

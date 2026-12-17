@@ -10,9 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/runtimejournal"
+	"github.com/Zts0hg/vulpine/agent"
+	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/runtimejournal"
 )
 
 /* modelObservation retains each immutable HTTP request by direct user input. */

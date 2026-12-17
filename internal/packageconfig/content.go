@@ -15,7 +15,7 @@ import (
 )
 
 /* ManifestFile names the root declaration shared by installation and loading. */
-const ManifestFile = "fox-package.json"
+const ManifestFile = "vulpine-package.json"
 
 /* ReadResource returns bounded regular-file bytes from an opened generation. */
 func ReadResource(root *os.Root, name string, maximum int64) ([]byte, error) {

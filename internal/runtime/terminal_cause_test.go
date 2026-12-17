@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/engine"
 )
 
 /* TestRuntimeTerminalFactsRetainCanonicalCause preserves local errors across detached terminal delivery without changing serialized facts. */

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
 )
 
 /* fixtureManifest reads a test-owned declaration for explicit mutation. */
@@ -132,7 +132,7 @@ func TestStaticValidationSkipsWorkerStartup(t *testing.T) {
 	manager.Acquirer.Probe = acceptingProbe{}
 	source := packageFixture(t, "fixture", "skill")
 	manifest := fixtureManifest(t, source)
-	manifest.Worker = &packageconfig.Worker{Command: []string{"fox-missing-runtime-7cb641"}}
+	manifest.Worker = &packageconfig.Worker{Command: []string{"vulpine-missing-runtime-7cb641"}}
 	manifest.Entries = append(manifest.Entries, packageconfig.Entry{Name: "run", Kind: "worker", ArgumentsSchema: json.RawMessage(`{"type":"object"}`)})
 	writeFixtureManifest(t, source, manifest)
 	installFixture(t, manager, agent.ScopeProject, source)
@@ -242,12 +242,12 @@ func TestLoaderRechecksStartupAndReleasesRejectedLease(t *testing.T) {
 				manifest.Tools[0].Name = "changed"
 			}
 			if mode == "prerequisite" {
-				manifest.Worker.Command = []string{"fox-missing-runtime-7cb641"}
+				manifest.Worker.Command = []string{"vulpine-missing-runtime-7cb641"}
 			}
 			writeFixtureManifest(t, source, manifest)
 			installed := installFixture(t, manager, agent.ScopeProject, source)
 			if mode == "resource" {
-				if err := os.Remove(filepath.Join(project, ".foxharness", "package-cache", "fixture", installed.Record.Generation, "skills", "guide", "SKILL.md")); err != nil {
+				if err := os.Remove(filepath.Join(project, ".vulpine", "package-cache", "fixture", installed.Record.Generation, "skills", "guide", "SKILL.md")); err != nil {
 					t.Fatal(err)
 				}
 			}

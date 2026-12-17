@@ -3,7 +3,7 @@ package agentops
 import (
 	"context"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 /* TaskApplication is one prepared AgentOps run plus its bounded cleanup capability. */
