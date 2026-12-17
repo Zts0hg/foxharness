@@ -506,7 +506,8 @@ test_argument_errors_and_help() {
   run_installer --help
   assert_status 0 || return 1
   assert_contains "$RUN_OUT" "VULPINE_VERSION" "help environment documentation" || return 1
-  assert_contains "$RUN_OUT" "sh -s -- --version" "pipe-safe help example" || return 1
+  assert_contains "$RUN_OUT" 'sh -s -- --version "$tag"' "pipe-safe version example" || return 1
+  assert_contains "$RUN_OUT" 'VULPINE_VERSION="$tag"' "environment version example" || return 1
   assert_no_download
 }
 

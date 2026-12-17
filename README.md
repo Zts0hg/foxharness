@@ -42,10 +42,11 @@ The installer detects your OS and architecture, verifies the downloaded archive,
 and installs `vulpine` to `~/.local/bin/vulpine` without `sudo`. If needed, it also adds
 that directory to your shell `PATH`.
 
-Install an exact version:
+To install a specific version, choose a tag from [Releases](https://github.com/Zts0hg/vulpine/releases) that provides the `vulpine_*` archive and `.sha256` file for your platform. Replace `vX.Y.Z` in the examples below with that tag.
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version v0.1.30
+tag=vX.Y.Z
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version "$tag"
 ```
 
 Install to a custom directory:
@@ -65,7 +66,8 @@ When using environment variables in a pipeline, attach them to the right-hand
 not to the installer:
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION=v0.1.30 VULPINE_INSTALL_DIR="$HOME/bin" VULPINE_NO_MODIFY_PATH=1 sh
+tag=vX.Y.Z
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION="$tag" VULPINE_INSTALL_DIR="$HOME/bin" VULPINE_NO_MODIFY_PATH=1 sh
 ```
 
 The corresponding environment variables are `VULPINE_VERSION`,
@@ -139,7 +141,7 @@ Make sure `$GOPATH/bin` is in your `PATH`.
 
 ### Use a ChatGPT plan
 
-Run `vulpine config login` in a local interactive terminal. Open the sign-in link on the same machine, authorize Vulpine Harness to use your plan and select a model and profile name. The optional connection test makes a real model request. If you keep the suggested name, try:
+Run `vulpine config login` in a local interactive terminal. Open the sign-in link on the same machine, authorize Vulpine to use your plan and select a model and profile name. The optional connection test makes a real model request. If you keep the suggested name, try:
 
 ```bash
 vulpine -llm-provider chatgpt

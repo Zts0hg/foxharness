@@ -162,7 +162,7 @@ func (p *responsesProvider) request(messages []schema.Message, tools []schema.To
 		for _, tool := range tools {
 			funcs = append(funcs, map[string]any{"type": "function", "name": tool.Name, "description": tool.Description, "parameters": tool.InputSchema, "strict": false})
 		}
-		body["tools"] = []any{map[string]any{"type": "namespace", "name": "vulpine", "description": "Tools executed by Vulpine Harness", "tools": funcs}}
+		body["tools"] = []any{map[string]any{"type": "namespace", "name": "vulpine", "description": "Tools executed by Vulpine", "tools": funcs}}
 	}
 	level, err := effort.ExplicitForProvider(p.config.Protocol, options.Effort)
 	if err != nil {

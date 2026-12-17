@@ -41,10 +41,11 @@ curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh
 インストールします。必要に応じて、このディレクトリをシェルの `PATH` に
 追加します。
 
-バージョンを固定してインストールする場合：
+バージョンを指定するには、[リリース一覧](https://github.com/Zts0hg/vulpine/releases)でお使いの環境向けの `vulpine_*` アーカイブと対応する `.sha256` ファイルがあるリリースを選び、以下の例の `vX.Y.Z` をそのタグに置き換えてください。
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version v0.1.30
+tag=vX.Y.Z
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version "$tag"
 ```
 
 インストール先を指定する場合：
@@ -64,7 +65,8 @@ curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh
 インストーラーからは参照できません：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION=v0.1.30 VULPINE_INSTALL_DIR="$HOME/bin" VULPINE_NO_MODIFY_PATH=1 sh
+tag=vX.Y.Z
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION="$tag" VULPINE_INSTALL_DIR="$HOME/bin" VULPINE_NO_MODIFY_PATH=1 sh
 ```
 
 対応する環境変数は `VULPINE_VERSION`、`VULPINE_INSTALL_DIR`、

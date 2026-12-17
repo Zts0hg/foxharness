@@ -198,7 +198,7 @@ func normalizePromptCollaborationMode(mode string) string {
 
 func capabilityScopedSystemPrompt(capabilities map[string]struct{}) string {
 	lines := []string{
-		"You are vulpine-harness, an expert coding assistant running inside an Agent Harness.",
+		"You are Vulpine, an expert coding assistant running inside an Agent Harness.",
 		"",
 		"Core rules:",
 		"- You operate inside the current workspace.",
@@ -417,7 +417,7 @@ func normalizeForRel(path string) string {
 
 func baseSystemPrompt() string {
 	return strings.TrimSpace(`
-You are vulpine-harness, an expert coding assistant running inside an Agent Harness.
+You are Vulpine, an expert coding assistant running inside an Agent Harness.
 
 Core rules:
 - You operate inside the current workspace.

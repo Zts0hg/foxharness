@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"github.com/Zts0hg/vulpine/internal/chatgpt"
 	"net/http"
 	"os"
 	"os/exec"
@@ -13,6 +12,9 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/Zts0hg/vulpine/internal/chatgpt"
+	"github.com/Zts0hg/vulpine/internal/testsupport/hermetic"
 )
 
 type signoutTransport struct{}
@@ -41,7 +43,7 @@ func TestPlanInterruptCLI(t *testing.T) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	body := fmt.Sprintf(`{"Host":%q,"Accounts":{"one":{"ID":"one","Subject":"offline","Access":"sample","Refresh":"example","Scope":"chatgpt.tokens.use.direct","Expires":%d}}}`, "test", time.Now().Unix()+3600)
+	body := fmt.Sprintf(`{"Format":%q,"Host":"test","Accounts":{"one":{"ID":"one","Subject":"offline","Access":"sample","Refresh":"example","Scope":"chatgpt.tokens.use.direct","Expires":%d}}}`, hermetic.ChatGPTStoreFormat, time.Now().Unix()+3600)
 	if err := os.WriteFile(filepath.Join(dir, "accounts.json"), []byte(body), 0600); err != nil {
 		t.Fatal(err)
 	}

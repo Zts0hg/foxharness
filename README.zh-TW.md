@@ -40,10 +40,11 @@ curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh
 的情況下將 `vulpine` 安裝至 `~/.local/bin/vulpine`。如有需要，它也會將該目錄加入
 Shell 的 `PATH`。
 
-安裝指定版本：
+若要安裝指定版本，請在[發行頁面](https://github.com/Zts0hg/vulpine/releases)選擇包含目前平台 `vulpine_*` 壓縮檔和對應 `.sha256` 檢查碼檔案的版本，並將下方範例中的 `vX.Y.Z` 替換為該版本的標籤。
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version v0.1.30
+tag=vX.Y.Z
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version "$tag"
 ```
 
 安裝至自訂目錄：
@@ -62,7 +63,8 @@ curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh
 `curl` 前只會傳遞給 `curl`，安裝腳本無法讀取：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION=v0.1.30 VULPINE_INSTALL_DIR="$HOME/bin" VULPINE_NO_MODIFY_PATH=1 sh
+tag=vX.Y.Z
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION="$tag" VULPINE_INSTALL_DIR="$HOME/bin" VULPINE_NO_MODIFY_PATH=1 sh
 ```
 
 對應的環境變數為 `VULPINE_VERSION`、`VULPINE_INSTALL_DIR` 和

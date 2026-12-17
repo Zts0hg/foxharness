@@ -40,10 +40,11 @@ curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh
 情况下将 `vulpine` 安装到 `~/.local/bin/vulpine`。如有需要，它还会将该目录添加到
 Shell 的 `PATH` 中。
 
-安装指定版本：
+如需安装指定版本，请在[发布页](https://github.com/Zts0hg/vulpine/releases)选择包含当前平台 `vulpine_*` 压缩包及对应 `.sha256` 校验文件的版本，将下方示例中的 `vX.Y.Z` 替换为该版本的标签。
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version v0.1.30
+tag=vX.Y.Z
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version "$tag"
 ```
 
 安装到自定义目录：
@@ -62,7 +63,8 @@ curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh
 `curl` 前只会传递给 `curl`，安装脚本无法读取：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION=v0.1.30 VULPINE_INSTALL_DIR="$HOME/bin" VULPINE_NO_MODIFY_PATH=1 sh
+tag=vX.Y.Z
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION="$tag" VULPINE_INSTALL_DIR="$HOME/bin" VULPINE_NO_MODIFY_PATH=1 sh
 ```
 
 对应的环境变量为 `VULPINE_VERSION`、`VULPINE_INSTALL_DIR` 和
@@ -135,7 +137,7 @@ go install github.com/Zts0hg/vulpine/cmd/vulpine@latest
 
 ### 使用 ChatGPT 套餐
 
-在本机交互终端运行 `vulpine config login`，在同一台电脑上打开登录链接，允许 Vulpine Harness 使用套餐额度，然后选择模型和配置名称。可跳过连接测试，执行测试会发送一次真实的模型请求。如果保留建议的配置名，可以这样启动：
+在本机交互终端运行 `vulpine config login`，在同一台电脑上打开登录链接，允许 Vulpine 使用套餐额度，然后选择模型和配置名称。可跳过连接测试，执行测试会发送一次真实的模型请求。如果保留建议的配置名，可以这样启动：
 
 ```bash
 vulpine -llm-provider chatgpt

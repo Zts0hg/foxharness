@@ -40,7 +40,7 @@ func (w *Wizard) signIn(id string) (chatgpt.Account, error) {
 	ctx, cancel := context.WithCancel(w.context())
 	defer cancel()
 	a, err := w.client().Login(ctx, id, func(link string) {
-		fmt.Fprintln(w.Out, "Open this link on this computer to authorize Vulpine Harness:", link)
+		fmt.Fprintln(w.Out, "Open this link on this computer to authorize Vulpine:", link)
 		chatgpt.OpenBrowser(ctx, link)
 	})
 	if err == nil {

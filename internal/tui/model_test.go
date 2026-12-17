@@ -2088,6 +2088,9 @@ func TestSlashCommandsOpenRewindSelector(t *testing.T) {
 		t.Fatalf("/rewind did not open selector")
 	}
 	plain := stripANSI(m.View())
+	if header := strings.TrimSpace(plain); !strings.HasPrefix(header, "VULPINE ") {
+		t.Errorf("unexpected product label in rewind header: %q", strings.SplitN(header, "\n", 2)[0])
+	}
 	if !strings.Contains(plain, "restore this") {
 		t.Fatalf("selector view missing user message:\n%s", plain)
 	}

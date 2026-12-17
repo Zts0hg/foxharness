@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/install-vulpinedev.sh [--check]
 
-Build the current branch of vulpine-go into a `vulpinedev` binary and install
+Build the current branch of Vulpine into a `vulpinedev` binary and install
 it alongside the released `vulpine`, so the latest in-development vulpine can be
 run in any project directory for testing.
 
@@ -48,7 +48,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-# Locate the vulpine-go root by walking up to its go.mod.
+# Locate the Vulpine root by walking up to its go.mod.
 root=""
 dir="$(pwd)"
 while [ "$dir" != "/" ]; do
@@ -59,7 +59,7 @@ while [ "$dir" != "/" ]; do
   dir="$(dirname "$dir")"
 done
 if [ -z "$root" ]; then
-  echo "could not locate vulpine-go root (no go.mod for module github.com/Zts0hg/vulpine upward from $(pwd))" >&2
+  echo "could not locate the Vulpine root (no go.mod for module github.com/Zts0hg/vulpine upward from $(pwd))" >&2
   exit 1
 fi
 

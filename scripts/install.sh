@@ -64,14 +64,18 @@ Environment:
                           1, true, or yes means true (case-insensitive).
 
 Command-line options override environment variables, which override defaults.
-When piping the installer, attach environment variables to the sh process:
+For a specific version, replace vX.Y.Z with a tag that includes your platform's
+vulpine_* archive and .sha256 file at https://github.com/Zts0hg/vulpine/releases.
+When piping the installer, attach environment variables to the sh process.
 
-  curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION=v0.1.30 sh
+  tag=vX.Y.Z
+  curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION="$tag" sh
   curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_INSTALL_DIR="$HOME/bin" sh
 
-Pass command-line options to a piped script with sh -s --:
+Pass command-line options to a piped script with sh -s --.
 
-  curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version v0.1.30
+  tag=vX.Y.Z
+  curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version "$tag"
 EOF
 }
 

@@ -416,7 +416,7 @@ func (m Model) sidebarWidth() int {
 }
 
 func (m Model) renderHeader(width int) string {
-	name := headerStyle.Render("VULPINE-HARNESS")
+	name := headerStyle.Render("VULPINE")
 	badge := statusModelStyle.Render("[ ESTABLISHED ]")
 	subText := "// expert coding assistant // agent harness"
 	nameW := lipgloss.Width(name)

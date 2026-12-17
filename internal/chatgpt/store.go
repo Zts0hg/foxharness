@@ -2,6 +2,7 @@
 package chatgpt
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -17,7 +18,11 @@ import (
 	"time"
 )
 
-const maxStore = 4 << 20
+const (
+	maxStore    = 4 << 20
+	storeFormat = "Vulpine-ChatGPT-Store-v1"
+	storePrefix = `{"Format":"` + storeFormat + `",`
+)
 
 /* Client keeps account credentials private to the current user. */
 type Client struct {
@@ -197,7 +202,15 @@ func (c *Client) transaction(ctx context.Context, fn func(*database) (bool, erro
 			return errors.New("cannot read ChatGPT account store")
 		}
 		data, err = protectStore(data, false)
-		if err != nil || json.Unmarshal(data, &d) != nil || d.Accounts == nil || d.Host == "" {
+		/* Only use stores with the exact prefix recognized by the output guard.
+		   A read-only transaction can leave the original bytes in use indefinitely. */
+		if err != nil {
+			return errors.New("cannot open the protected ChatGPT account store")
+		}
+		if !bytes.HasPrefix(data, []byte(storePrefix)) {
+			return errors.New("unsupported ChatGPT account store. Move the accounts.json file to a secure location and run vulpine config login")
+		}
+		if json.Unmarshal(data, &d) != nil || d.Format != storeFormat || d.Accounts == nil || d.Host == "" {
 			return errors.New("invalid ChatGPT account store")
 		}
 		for id, a := range d.Accounts {
@@ -210,7 +223,7 @@ func (c *Client) transaction(ctx context.Context, fn func(*database) (bool, erro
 	if err != nil || (!fresh && !changed) {
 		return err
 	}
-	d.Format = "Vulpine-ChatGPT-Store-v1"
+	d.Format = storeFormat
 	data, err := json.Marshal(d)
 	if err != nil {
 		return err
