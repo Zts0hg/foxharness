@@ -26,7 +26,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/modelinvoke"
 	"github.com/Zts0hg/vulpine/internal/provider"
 	"github.com/Zts0hg/vulpine/internal/registryexec"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/runtimecompaction"
 	"github.com/Zts0hg/vulpine/internal/runtimejournal"
 	"github.com/Zts0hg/vulpine/internal/schema"
@@ -41,7 +41,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/turnpolicy"
 )
 
-func newCLIApplication(ctx context.Context, config foxConfig) (*app.RuntimeApplication, error) {
+func newCLIApplication(ctx context.Context, config vulpineConfig) (*app.RuntimeApplication, error) {
 	workDir, err := filepath.Abs(config.WorkDir)
 	if err != nil {
 		return nil, err
@@ -66,7 +66,7 @@ func newCLIApplication(ctx context.Context, config foxConfig) (*app.RuntimeAppli
 
 /* newCLIApplicationWithProvider composes the CLI application and selects its
  * session, for callers that already hold a constructed provider. */
-func newCLIApplicationWithProvider(ctx context.Context, config foxConfig, modelProvider provider.LLMProvider) (*app.RuntimeApplication, error) {
+func newCLIApplicationWithProvider(ctx context.Context, config vulpineConfig, modelProvider provider.LLMProvider) (*app.RuntimeApplication, error) {
 	if err := validateCLILLM(config); err != nil {
 		return nil, err
 	}
@@ -84,7 +84,7 @@ func newCLIApplicationWithProvider(ctx context.Context, config foxConfig, modelP
 
 /* newCLIApplicationWithSession composes the CLI application around one
  * already selected session. */
-func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelProvider provider.LLMProvider, stored *session.StoredSession) (*app.RuntimeApplication, error) {
+func newCLIApplicationWithSession(ctx context.Context, config vulpineConfig, modelProvider provider.LLMProvider, stored *session.StoredSession) (*app.RuntimeApplication, error) {
 	workDir, err := filepath.Abs(config.WorkDir)
 	if err != nil {
 		return nil, err
@@ -125,15 +125,15 @@ func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelPr
 
 	messageID := &runtimeMessageID{}
 	journals := &cliJournalSet{}
-	dependencies := foxruntime.HarnessDependencies{
+	dependencies := vulpineruntime.HarnessDependencies{
 		NewSessionServices: mcpintegration.Factory(store.HomeDir()),
-		NewArtifactJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.SessionArtifactJournal, error) {
+		NewArtifactJournal: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.SessionArtifactJournal, error) {
 			return journals.get(assembly)
 		},
-		NewTelemetryJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.TelemetryJournal, error) {
+		NewTelemetryJournal: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.TelemetryJournal, error) {
 			return journals.get(assembly)
 		},
-		NewModel: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ModelInvoker, error) {
+		NewModel: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ModelInvoker, error) {
 			journal, err := journals.get(assembly)
 			if err != nil {
 				return nil, err
@@ -143,7 +143,7 @@ func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelPr
 			base := modelinvoke.New(modelProvider, modelinvoke.Config{ResolveImage: media.NewStore(assembly.Session.RootDir).Resolve, OnSuccess: compactor.ResetCircuitBreaker})
 			return journal.WrapModel(base), nil
 		},
-		NewTools: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+		NewTools: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ToolExecutor, error) {
 			journal, err := journals.get(assembly)
 			if err != nil {
 				return nil, err
@@ -163,7 +163,7 @@ func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelPr
 			base := toolruntime.New(capabilities, toolresult.OSFileSystem{}, filepath.Join(assembly.Session.RootDir, "tool-results")).WithImageStore(media.NewStore(assembly.Session.RootDir))
 			return journal.WrapTools(base), nil
 		},
-		NewPolicy: func(context.Context, foxruntime.RunAssembly) (engine.TurnPolicy, error) {
+		NewPolicy: func(context.Context, vulpineruntime.RunAssembly) (engine.TurnPolicy, error) {
 			return turnpolicy.New(turnpolicy.Config{Bind: func(context.Context, engine.RunInput) (turnpolicy.Bindings, error) {
 				return turnpolicy.Bindings{
 					NextTurn: func(context.Context, int) ([]string, error) { return activations.drain(), nil },
@@ -173,8 +173,8 @@ func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelPr
 				}, nil
 			}}), nil
 		},
-		NewContext: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.ContextCollector, foxruntime.ContextCompactor, error) {
-			collector := foxruntime.NewPromptCollector(workDir).
+		NewContext: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.ContextCollector, vulpineruntime.ContextCompactor, error) {
+			collector := vulpineruntime.NewPromptCollector(workDir).
 				WithInteractiveAsk(false).
 				WithMemory(memoryStore.WorkingMemoryPath()).
 				WithAutoMemory(autoMemory, automemory.MainMemoryGuidance).
@@ -185,11 +185,11 @@ func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelPr
 			return collector, runtimecompaction.New(compactor), nil
 		},
 	}
-	harness, err := foxruntime.NewRuntimeHarness(store, dependencies)
+	harness, err := vulpineruntime.NewRuntimeHarness(store, dependencies)
 	if err != nil {
 		return nil, err
 	}
-	agentSession, err := harness.OpenSession(ctx, foxruntime.CLIExec, stored.ID)
+	agentSession, err := harness.OpenSession(ctx, vulpineruntime.CLIExec, stored.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +204,7 @@ func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelPr
 	var extraction sync.WaitGroup
 	maxTurns := config.MaxTurns
 	thinking := config.EnableThinking
-	runSpec := foxruntime.RunSpec{
+	runSpec := vulpineruntime.RunSpec{
 		SessionID: string(stored.ID), ProviderProtocol: strings.ToLower(strings.TrimSpace(config.ResolvedLLM.Protocol)),
 		Model: config.Model, Effort: config.EffortOverride, WorkDir: workDir,
 		MaxTurns: &maxTurns, Thinking: &thinking,
@@ -228,7 +228,7 @@ func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelPr
 			}
 			return nil
 		},
-		AfterRun: func(_ context.Context, result foxruntime.RunResult, _ error) {
+		AfterRun: func(_ context.Context, result vulpineruntime.RunResult, _ error) {
 			if !runArmsMemoryExtraction(result) {
 				return
 			}
@@ -254,7 +254,7 @@ func newCLIApplicationWithSession(ctx context.Context, config foxConfig, modelPr
 	return application, nil
 }
 
-func validateCLILLM(config foxConfig) error {
+func validateCLILLM(config vulpineConfig) error {
 	if config.ResolvedLLM.Protocol == llmconfig.ProtocolResponses {
 		return config.ResolvedLLM.ValidatePlan()
 	}
@@ -264,7 +264,7 @@ func validateCLILLM(config foxConfig) error {
 	return nil
 }
 
-func selectCLIStoredSession(store *session.FileStore, workDir string, config foxConfig) (*session.StoredSession, error) {
+func selectCLIStoredSession(store *session.FileStore, workDir string, config vulpineConfig) (*session.StoredSession, error) {
 	if config.NewSession && (config.SessionID != "" || config.ContinueSession) {
 		return nil, errors.New("-new 不能和 -session 或 -continue 同时使用")
 	}
@@ -293,7 +293,7 @@ func selectCLIStoredSession(store *session.FileStore, workDir string, config fox
 }
 
 func buildCLIToolRegistry(
-	config foxConfig,
+	config vulpineConfig,
 	workDir string,
 	homeDir string,
 	stored *session.StoredSession,
@@ -301,9 +301,9 @@ func buildCLIToolRegistry(
 	checkpointer checkpoint.Checkpointer,
 	messageID *runtimeMessageID,
 	skillRegistry *slash.Registry,
-	assemblies ...foxruntime.RunAssembly,
+	assemblies ...vulpineruntime.RunAssembly,
 ) tools.Registry {
-	var assembly foxruntime.RunAssembly
+	var assembly vulpineruntime.RunAssembly
 	if len(assemblies) > 0 {
 		assembly = assemblies[0]
 	}
@@ -319,7 +319,7 @@ func buildCLIToolRegistry(
 	var child subagent.Runner
 	if config.NewChildRunner != nil {
 		child = config.NewChildRunner(childruntime.Config{
-			Services: assembly.Services, ParentTools: assembly.AllowedTools, Provider: modelProvider, WorkDir: workDir, HomeDir: homeDir, ParentProfile: childruntime.ParentProfile(foxruntime.CLIExec),
+			Services: assembly.Services, ParentTools: assembly.AllowedTools, Provider: modelProvider, WorkDir: workDir, HomeDir: homeDir, ParentProfile: childruntime.ParentProfile(vulpineruntime.CLIExec),
 			ProviderProtocol: strings.ToLower(strings.TrimSpace(config.ResolvedLLM.Protocol)),
 			Model:            config.Model, Effort: config.EffortOverride,
 		})
@@ -338,7 +338,7 @@ type cliJournalSet struct {
 	runID   session.RunID
 }
 
-func (s *cliJournalSet) get(assembly foxruntime.RunAssembly) (*runtimejournal.Journal, error) {
+func (s *cliJournalSet) get(assembly vulpineruntime.RunAssembly) (*runtimejournal.Journal, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.journal != nil {

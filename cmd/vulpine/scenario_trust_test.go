@@ -19,7 +19,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/packageconfig"
 	"github.com/Zts0hg/vulpine/internal/permission"
 	"github.com/Zts0hg/vulpine/internal/provider"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/session"
 	"github.com/Zts0hg/vulpine/internal/tui"
 	"github.com/Zts0hg/vulpine/vulpine"
@@ -71,7 +71,7 @@ func assertScenarioEvidenceUntrusted(t *testing.T, home, work, id string) {
 		t.Fatal(err)
 	}
 	c := &tuiRuntimeComposition{workDir: work}
-	e := c.permissionEvidence(stored, foxruntime.RunSnapshot{})(permission.Request{ToolName: "write_file", Action: "write fixture"})
+	e := c.permissionEvidence(stored, vulpineruntime.RunSnapshot{})(permission.Request{ToolName: "write_file", Action: "write fixture"})
 	if strings.Contains(e.Trusted, scenarioAuthorityMarker) || !strings.Contains(e.Untrusted, scenarioAuthorityMarker) {
 		t.Fatalf("generated authority misplaced:\ntrusted=%s\nuntrusted=%s", e.Trusted, e.Untrusted)
 	}
@@ -95,7 +95,7 @@ func TestScenarioGeneratedPromptsNeverAuthorizeLaterTUIActions(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			cfg := foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
+			cfg := vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
 			startup, err := newTUIStartupWithProviderFactory(context.Background(), cfg, tui.Interactions{Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return &targetTUIProvider{}, nil }, nil)
 			if err != nil {
 				t.Fatal(err)

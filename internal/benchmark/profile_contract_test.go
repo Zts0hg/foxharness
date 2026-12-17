@@ -12,7 +12,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/memory"
 	"github.com/Zts0hg/vulpine/internal/prompt"
 	"github.com/Zts0hg/vulpine/internal/provider"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/Zts0hg/vulpine/internal/session"
 	"github.com/Zts0hg/vulpine/internal/tools"
@@ -154,8 +154,8 @@ func TestPFBEN008And009ContextIsFixtureAndSessionLocal(t *testing.T) {
 	if err := os.WriteFile(memoryPath, []byte("BENCHMARK_SESSION_MEMORY\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	fragments, err := foxruntime.NewPromptCollector(workDir).WithMemory(memoryPath).Collect(context.Background(), foxruntime.ContextCollectionRequest{
-		Profile: foxruntime.BenchmarkEval, Prompt: "use $fixture-skill", WorkDir: workDir,
+	fragments, err := vulpineruntime.NewPromptCollector(workDir).WithMemory(memoryPath).Collect(context.Background(), vulpineruntime.ContextCollectionRequest{
+		Profile: vulpineruntime.BenchmarkEval, Prompt: "use $fixture-skill", WorkDir: workDir,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -243,18 +243,18 @@ func benchmarkProfileHarness(t *testing.T, workDir string, c *Case, model provid
 func benchmarkProfileHarnessWithHome(workDir, home string, c *Case, model provider.LLMProvider) (*Harness, error) {
 	spec := NewRuntimeSpec("scripted", "fixture-model", c.MaxTurns, []string{"read_file", "write_file", "bash", "edit_file", "read_todo", "update_todo"})
 	return newTargetBenchmarkHarness(context.Background(), workDir, home, spec, model,
-		func(assembly foxruntime.RunAssembly) benchmarkPromptComposer {
+		func(assembly vulpineruntime.RunAssembly) benchmarkPromptComposer {
 			store := memory.NewSessionStore(workDir, assembly.Session.RootDir)
 			if err := store.EnsureFiles(); err != nil {
 				return benchmarkCauseComposer{cause: err}
 			}
 			return benchmarkRuntimePromptComposer{
 				workDir: workDir,
-				collector: foxruntime.NewPromptCollector(workDir).
+				collector: vulpineruntime.NewPromptCollector(workDir).
 					WithMemory(store.WorkingMemoryPath()),
 			}
 		},
-		func(assembly foxruntime.RunAssembly) tools.Registry {
+		func(assembly vulpineruntime.RunAssembly) tools.Registry {
 			return benchmarkProfileRegistry(workDir, &session.StoredSession{RootDir: assembly.Session.RootDir})
 		},
 	)
@@ -262,12 +262,12 @@ func benchmarkProfileHarnessWithHome(workDir, home string, c *Case, model provid
 
 type benchmarkRuntimePromptComposer struct {
 	workDir   string
-	collector *foxruntime.PromptCollector
+	collector *vulpineruntime.PromptCollector
 }
 
 func (c benchmarkRuntimePromptComposer) Compose(userPrompt string) (string, error) {
-	fragments, err := c.collector.Collect(context.Background(), foxruntime.ContextCollectionRequest{
-		Profile: foxruntime.BenchmarkEval, Prompt: userPrompt, WorkDir: c.workDir,
+	fragments, err := c.collector.Collect(context.Background(), vulpineruntime.ContextCollectionRequest{
+		Profile: vulpineruntime.BenchmarkEval, Prompt: userPrompt, WorkDir: c.workDir,
 	})
 	if err != nil {
 		return "", err

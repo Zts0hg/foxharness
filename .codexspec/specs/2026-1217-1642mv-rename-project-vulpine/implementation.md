@@ -1,6 +1,6 @@
 # Implementation Record: Vulpine Project Identity
 
-**Delivery status:** Local implementation and verification complete; GitHub repository renamed; feature branch pushed and [draft PR #73](https://github.com/Zts0hg/vulpine/pull/73) opened. The latest public release still contains `fox_*` assets. A formal CodexSpec defect-gate code review has not been performed.
+The renamed repository hosts [draft PR #73](https://github.com/Zts0hg/vulpine/pull/73). The initial review identified remaining internal names and two intermittent CI failures. The latest public release still contains `fox_*` assets.
 
 ## E001 — Identity changes
 
@@ -26,6 +26,18 @@ Under the user's explicit authorization, renamed `Zts0hg/foxharness` to `Zts0hg/
 
 Commit `be8a54e` was pushed to `2026-1217-1642mv-rename-project-vulpine`, and draft PR #73 was opened against `main`. The first push failed because the GitHub OAuth token lacked `workflow` scope; after the user authorized a scope refresh, the push succeeded. The GitHub connector could not create the PR because its identity was not a collaborator, so the authenticated `gh` CLI created it.
 
+## E006 — Internal names and review findings
+
+The review of `f96c4b5` identified `foxConfig` as a remaining private name. A case-insensitive scan also found import aliases, command source constants, test identifiers and a diagram identifier. These now use Vulpine names. The only remaining text match for `fox` outside historical specs, profile records and vendored files is part of a dependency checksum in `go.sum`. No tracked path contains the old name.
+
+## E007 — Race test failures
+
+Two attempts of [CI run 50032182126](https://github.com/Zts0hg/vulpine/actions/runs/50032182126) failed on distinct assertions. Neither attempt reported a data race.
+
+- The TUI test sometimes counted background memory extraction as a fourth plan turn. A regression test reproduces that order with identical tool lists. The test provider records foreground calls through `GenerateWithOptions` and responds separately to extraction through `Generate`. The plan test still checks all three stages.
+- The snapshot test could retain version 1 for both edits when the filesystem timestamp preceded the first backup. Setting an earlier timestamp reproduced this outcome. The test now dates the second edit after the first backup and still requires versions 1 and 2. The production timestamp check and its existing test remain unchanged.
+- A local race run also hit worker startup deadlines. With the original deadlines, all 82 tested packages passed both `go test -race -p 2 -count=1 ./...` and `go test -race -count=1 ./...`. The focused TUI and checkpoint tests passed ten race-enabled repetitions. The full ordinary Go suite, the original CI race command, vet, formatting and package coverage checks passed locally.
+
 ## Remaining delivery work
 
-The user will decide when to merge and publish a new release. A formal CodexSpec defect-gate review remains unperformed; this record does not claim its verdict.
+The user will decide when to merge and publish a new release. The initial review could not establish a passing verdict because verification failed on the reviewed revision.

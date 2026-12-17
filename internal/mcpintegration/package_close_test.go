@@ -12,7 +12,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/packageconfig"
 	"github.com/Zts0hg/vulpine/internal/packageinstall"
 	"github.com/Zts0hg/vulpine/internal/packageloader"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/session"
 )
 
@@ -83,11 +83,11 @@ func TestSessionMCPFailureReleasesPackageOwnership(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer services.Close(ctx)
-			harness, err := foxruntime.NewRuntimeHarness(session.NewFileStoreWithHome(work, home), foxruntime.HarnessDependencies{})
+			harness, err := vulpineruntime.NewRuntimeHarness(session.NewFileStoreWithHome(work, home), vulpineruntime.HarnessDependencies{})
 			if err != nil {
 				t.Fatal(err)
 			}
-			core, err := harness.CreateSession(ctx, foxruntime.CLIExec, foxruntime.SessionOptions{WorkDir: work, Services: services})
+			core, err := harness.CreateSession(ctx, vulpineruntime.CLIExec, vulpineruntime.SessionOptions{WorkDir: work, Services: services})
 			if err != nil {
 				t.Fatal(err)
 			}

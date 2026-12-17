@@ -7,19 +7,19 @@ import (
 
 	"github.com/Zts0hg/vulpine/internal/compaction"
 	"github.com/Zts0hg/vulpine/internal/engine"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* stubTUIContextCompactor answers one fixed compaction proposal. */
 type stubTUIContextCompactor struct {
-	proposal foxruntime.ContextCompactionProposal
+	proposal vulpineruntime.ContextCompactionProposal
 }
 
-func (s *stubTUIContextCompactor) Compact(context.Context, foxruntime.ContextCompactionRequest) (foxruntime.ContextCompactionProposal, error) {
+func (s *stubTUIContextCompactor) Compact(context.Context, vulpineruntime.ContextCompactionRequest) (vulpineruntime.ContextCompactionProposal, error) {
 	return s.proposal, nil
 }
 
-func (s *stubTUIContextCompactor) CheckContext(context.Context, foxruntime.ContextBudgetRequest) error {
+func (s *stubTUIContextCompactor) CheckContext(context.Context, vulpineruntime.ContextBudgetRequest) error {
 	return nil
 }
 
@@ -37,11 +37,11 @@ func TestContextEstimatePublisherPublishesPostCompactionProjection(t *testing.T)
 	compact := []engine.Message{{Role: engine.RoleUser, Content: "summary"}}
 	published := make([][2]int, 0, 2)
 	publisher := &contextEstimatePublisher{
-		inner:     &stubTUIContextCompactor{proposal: foxruntime.ContextCompactionProposal{Changed: true, Messages: compact}},
+		inner:     &stubTUIContextCompactor{proposal: vulpineruntime.ContextCompactionProposal{Changed: true, Messages: compact}},
 		mechanism: mechanism,
 		publish:   func(used int, window int) { published = append(published, [2]int{used, window}) },
 	}
-	if _, err := publisher.Compact(context.Background(), foxruntime.ContextCompactionRequest{Messages: large}); err != nil {
+	if _, err := publisher.Compact(context.Background(), vulpineruntime.ContextCompactionRequest{Messages: large}); err != nil {
 		t.Fatal(err)
 	}
 	if len(published) == 0 {

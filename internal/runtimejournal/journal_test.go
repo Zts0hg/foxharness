@@ -11,7 +11,7 @@ import (
 
 	"github.com/Zts0hg/vulpine/internal/engine"
 	"github.com/Zts0hg/vulpine/internal/metrics"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/Zts0hg/vulpine/internal/session"
 	"github.com/Zts0hg/vulpine/internal/tracing"
@@ -190,10 +190,10 @@ func TestJournalPreservesRunArtifactsAcrossRuntimeFactsAndMechanisms(t *testing.
 	if err := os.MkdirAll(runRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	assembly := foxruntime.RunAssembly{
-		Session: foxruntime.AgentSessionSnapshot{ID: "session-1", Source: session.SOURCECLI, WorkDir: "/workspace", RootDir: root},
-		Run:     foxruntime.RunScopeSnapshot{RunID: "run-1", RootDir: runRoot, Model: "model-a"},
-		Spec:    foxruntime.RunSnapshot{Prompt: "model prompt", DisplayPrompt: "display prompt", ProviderProtocol: "openai"},
+	assembly := vulpineruntime.RunAssembly{
+		Session: vulpineruntime.AgentSessionSnapshot{ID: "session-1", Source: session.SOURCECLI, WorkDir: "/workspace", RootDir: root},
+		Run:     vulpineruntime.RunScopeSnapshot{RunID: "run-1", RootDir: runRoot, Model: "model-a"},
+		Spec:    vulpineruntime.RunSnapshot{Prompt: "model prompt", DisplayPrompt: "display prompt", ProviderProtocol: "openai"},
 	}
 	journal, err := New(assembly)
 	if err != nil {
@@ -284,10 +284,10 @@ func TestJournalRecordsCompactionTranscriptScope(t *testing.T) {
 	if err := os.MkdirAll(runRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	assembly := foxruntime.RunAssembly{
-		Session: foxruntime.AgentSessionSnapshot{ID: "session-1", RootDir: root},
-		Run:     foxruntime.RunScopeSnapshot{RunID: "run-1", RootDir: runRoot},
-		Spec:    foxruntime.RunSnapshot{Prompt: "task"},
+	assembly := vulpineruntime.RunAssembly{
+		Session: vulpineruntime.AgentSessionSnapshot{ID: "session-1", RootDir: root},
+		Run:     vulpineruntime.RunScopeSnapshot{RunID: "run-1", RootDir: runRoot},
+		Spec:    vulpineruntime.RunSnapshot{Prompt: "task"},
 	}
 	journal, _ := New(assembly)
 	for sequence, scope := range []string{"session_history", "turn_context", "reactive"} {
@@ -322,8 +322,8 @@ func TestJournalRecordsCompactionTranscriptScope(t *testing.T) {
 	}
 }
 
-func runtimeFact(assembly foxruntime.RunAssembly, fact engine.Fact) foxruntime.RuntimeFact {
-	return foxruntime.RuntimeFact{SessionID: assembly.Session.ID, RunID: assembly.Run.RunID, Fact: fact}
+func runtimeFact(assembly vulpineruntime.RunAssembly, fact engine.Fact) vulpineruntime.RuntimeFact {
+	return vulpineruntime.RuntimeFact{SessionID: assembly.Session.ID, RunID: assembly.Run.RunID, Fact: fact}
 }
 
 type staticModel struct{}
@@ -401,10 +401,10 @@ func TestJournalRecordsReminderAndRecoveryTranscriptEvents(t *testing.T) {
 	if err := os.MkdirAll(runRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	assembly := foxruntime.RunAssembly{
-		Session: foxruntime.AgentSessionSnapshot{ID: "session-1", RootDir: root},
-		Run:     foxruntime.RunScopeSnapshot{RunID: "run-1", RootDir: runRoot},
-		Spec:    foxruntime.RunSnapshot{Prompt: "task"},
+	assembly := vulpineruntime.RunAssembly{
+		Session: vulpineruntime.AgentSessionSnapshot{ID: "session-1", RootDir: root},
+		Run:     vulpineruntime.RunScopeSnapshot{RunID: "run-1", RootDir: runRoot},
+		Spec:    vulpineruntime.RunSnapshot{Prompt: "task"},
 	}
 	journal, err := New(assembly)
 	if err != nil {

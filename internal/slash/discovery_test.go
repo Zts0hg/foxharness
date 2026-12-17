@@ -156,7 +156,7 @@ func TestDiscoverCommands_ClaudeSkillDirectoryLoadedByDefault(t *testing.T) {
 	}
 }
 
-func TestDiscoverCommands_FoxOverridesClaudeAtSameScope(t *testing.T) {
+func TestDiscoverCommands_VulpineOverridesClaudeAtSameScope(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
 	writeFile(t, filepath.Join(userHome, ".claude", "commands", "same.md"), "claude user")
@@ -173,19 +173,19 @@ func TestDiscoverCommands_FoxOverridesClaudeAtSameScope(t *testing.T) {
 	if !ok {
 		t.Fatal("same not loaded")
 	}
-	if same.Source != SourceFoxUser || !strings.Contains(same.Content, "vulpine user") {
+	if same.Source != SourceVulpineUser || !strings.Contains(same.Content, "vulpine user") {
 		t.Fatalf("same = source %v content %q", same.Source, same.Content)
 	}
 	local, ok := r.Lookup("local")
 	if !ok {
 		t.Fatal("local not loaded")
 	}
-	if local.Source != SourceFoxProject || !strings.Contains(local.Content, "vulpine project") {
+	if local.Source != SourceVulpineProject || !strings.Contains(local.Content, "vulpine project") {
 		t.Fatalf("local = source %v content %q", local.Source, local.Content)
 	}
 }
 
-func TestDiscoverCommands_ProjectClaudeOverridesUserFox(t *testing.T) {
+func TestDiscoverCommands_ProjectClaudeOverridesUserVulpine(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
 	writeFile(t, filepath.Join(userHome, ".vulpine", "commands", "same.md"), "vulpine user")

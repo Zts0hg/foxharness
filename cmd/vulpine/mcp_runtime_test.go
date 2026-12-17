@@ -24,7 +24,7 @@ func TestCLIMCPCompositionCallsAndHydratesScreenshot(t *testing.T) {
 	t.Setenv("HOME", home)
 	f := mcpfixture.Start(t, work)
 	model := &mcpfixture.Model{}
-	a, err := newCLIApplicationWithProvider(context.Background(), foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "http://fixture", Model: "fixture"}}, model)
+	a, err := newCLIApplicationWithProvider(context.Background(), vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "http://fixture", Model: "fixture"}}, model)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestTUIMCPDenialPreservesStateAcrossTurns(t *testing.T) {
 	t.Setenv("HOME", home)
 	f := mcpfixture.Start(t, work)
 	model := &mcpfixture.Model{}
-	startup, err := newTUIStartupWithProviderFactory(context.Background(), foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "http://fixture", Model: "fixture"}}, tui.Interactions{Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return model, nil }, nil)
+	startup, err := newTUIStartupWithProviderFactory(context.Background(), vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "http://fixture", Model: "fixture"}}, tui.Interactions{Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return model, nil }, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestTUIMCPReconnectAndNewSessionPreserveOwnership(t *testing.T) {
 	t.Setenv("HOME", home)
 	f := mcpfixture.Start(t, work)
 	model := &mcpfixture.Model{}
-	startup, err := newTUIStartupWithProviderFactory(context.Background(), foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "http://fixture", Model: "fixture"}}, tui.Interactions{Permissions: allowMCPPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return model, nil }, nil)
+	startup, err := newTUIStartupWithProviderFactory(context.Background(), vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "http://fixture", Model: "fixture"}}, tui.Interactions{Permissions: allowMCPPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return model, nil }, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestCLIActualProvidersReceiveMCPImagesAndTextFallback(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				a, err := newCLIApplicationWithProvider(context.Background(), foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: cfg}, p)
+				a, err := newCLIApplicationWithProvider(context.Background(), vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: cfg}, p)
 				if err != nil {
 					t.Fatal(err)
 				}

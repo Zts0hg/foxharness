@@ -17,7 +17,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/packageloader"
 	"github.com/Zts0hg/vulpine/internal/provider"
 	"github.com/Zts0hg/vulpine/internal/registryexec"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/runtimecompaction"
 	"github.com/Zts0hg/vulpine/internal/runtimejournal"
 	"github.com/Zts0hg/vulpine/internal/scenarioexec"
@@ -52,7 +52,7 @@ func runResourcesFrom(ctx context.Context) *runResources {
 }
 
 /* prepareResources constructs one bundle shared only by factories for the same run. */
-func prepareResources(ctx context.Context, assembly foxruntime.RunAssembly) (*runResources, error) {
+func prepareResources(ctx context.Context, assembly vulpineruntime.RunAssembly) (*runResources, error) {
 	r := runResourcesFrom(ctx)
 	if r == nil {
 		return nil, fmt.Errorf("embedded run dependency binding is missing")
@@ -76,31 +76,31 @@ func prepareResources(ctx context.Context, assembly foxruntime.RunAssembly) (*ru
 }
 
 /* dependencies reuses core mechanisms with per-run ownership instead of single-run CLI state. */
-func (c *composition) dependencies() foxruntime.HarnessDependencies {
-	return foxruntime.HarnessDependencies{
+func (c *composition) dependencies() vulpineruntime.HarnessDependencies {
+	return vulpineruntime.HarnessDependencies{
 		NewSessionServices: c.newServices,
-		NewArtifactJournal: func(ctx context.Context, a foxruntime.RunAssembly) (foxruntime.SessionArtifactJournal, error) {
+		NewArtifactJournal: func(ctx context.Context, a vulpineruntime.RunAssembly) (vulpineruntime.SessionArtifactJournal, error) {
 			r, err := prepareResources(ctx, a)
 			if err != nil {
 				return nil, err
 			}
 			return r.journal, nil
 		},
-		NewTelemetryJournal: func(ctx context.Context, a foxruntime.RunAssembly) (foxruntime.TelemetryJournal, error) {
+		NewTelemetryJournal: func(ctx context.Context, a vulpineruntime.RunAssembly) (vulpineruntime.TelemetryJournal, error) {
 			r, err := prepareResources(ctx, a)
 			if err != nil {
 				return nil, err
 			}
 			return r.journal, nil
 		},
-		NewModel: func(ctx context.Context, a foxruntime.RunAssembly) (engine.ModelInvoker, error) {
+		NewModel: func(ctx context.Context, a vulpineruntime.RunAssembly) (engine.ModelInvoker, error) {
 			r, err := prepareResources(ctx, a)
 			if err != nil {
 				return nil, err
 			}
 			return r.journal.WrapModel(modelinvoke.New(r.provider, modelinvoke.Config{ResolveImage: media.NewStore(a.Session.RootDir).Resolve, OnSuccess: r.compactor.ResetCircuitBreaker, Streaming: true})), nil
 		},
-		NewTools: func(ctx context.Context, a foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+		NewTools: func(ctx context.Context, a vulpineruntime.RunAssembly) (engine.ToolExecutor, error) {
 			r, err := prepareResources(ctx, a)
 			if err != nil {
 				return nil, err
@@ -118,7 +118,7 @@ func (c *composition) dependencies() foxruntime.HarnessDependencies {
 			}, services.activateSkills)
 			return r.journal.WrapTools(toolruntime.New(capabilities, toolresult.OSFileSystem{}, filepath.Join(a.Session.RootDir, "tool-results")).WithImageStore(media.NewStore(a.Session.RootDir))), nil
 		},
-		NewPolicy: func(_ context.Context, a foxruntime.RunAssembly) (engine.TurnPolicy, error) {
+		NewPolicy: func(_ context.Context, a vulpineruntime.RunAssembly) (engine.TurnPolicy, error) {
 			services, ok := a.Services.(*sessionResources)
 			if !ok {
 				return nil, fmt.Errorf("embedded session resources are unavailable")
@@ -135,7 +135,7 @@ func (c *composition) dependencies() foxruntime.HarnessDependencies {
 				}}, nil
 			}}), nil
 		},
-		NewContext: func(ctx context.Context, a foxruntime.RunAssembly) (foxruntime.ContextCollector, foxruntime.ContextCompactor, error) {
+		NewContext: func(ctx context.Context, a vulpineruntime.RunAssembly) (vulpineruntime.ContextCollector, vulpineruntime.ContextCompactor, error) {
 			r, err := prepareResources(ctx, a)
 			if err != nil {
 				return nil, nil, err
@@ -144,7 +144,7 @@ func (c *composition) dependencies() foxruntime.HarnessDependencies {
 			if !ok {
 				return nil, nil, fmt.Errorf("embedded session resources are unavailable")
 			}
-			collector := foxruntime.NewPromptCollector(c.config.WorkDir).WithInteractiveAsk(false).WithToolCapabilities(a.AllowedTools).WithSkillList(func() string {
+			collector := vulpineruntime.NewPromptCollector(c.config.WorkDir).WithInteractiveAsk(false).WithToolCapabilities(a.AllowedTools).WithSkillList(func() string {
 				return skilltool.FormatSkillsWithinBudget(services.skills.ModelInvocable(), r.compactor.ContextWindow())
 			})
 			memoryPath := memory.NewSessionStore(c.config.WorkDir, a.Session.RootDir).WorkingMemoryPath()

@@ -22,6 +22,14 @@ Change product-specific variable names from `FOXHARNESS_*` to `VULPINE_*` at the
 
 Update terminal strings, documentation in maintained languages, examples, install instructions, and branded assets that contain the old identity. Historical decision records remain historical evidence; documentation describing current operation uses Vulpine. **Covers: REQ-001, REQ-002, REQ-003, REQ-004.**
 
+### Internal identifier consistency
+
+Rename private types, import aliases, constants, test names, and diagram identifiers whose names still carry the old product identity. Preserve their existing behavior and package boundaries. **Covers: REQ-006, NFR-001.**
+
+### Race verification reliability
+
+The TUI plan test records the foreground model calls separately from background memory extraction. The snapshot test gives the second edit an explicit modification time after the first backup. Both tests still check the original lifecycle and version expectations. Preserve the existing checkpoint timestamp policy and worker startup deadlines. **Covers: REQ-007, NFR-001.**
+
 ## Key Design Decisions
 
 ### Keep existing component boundaries
@@ -58,3 +66,5 @@ Identity literals occur in code, tests, scripts, release automation, and docs. S
 | REQ-004 | Runtime configuration and storage; documentation |
 | REQ-005 | Runtime configuration and storage; existing boundaries decision |
 | NFR-001 | All components; existing boundaries decision; verification risk |
+| REQ-006 | Internal identifier consistency |
+| REQ-007 | Race verification reliability |

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/Zts0hg/vulpine/internal/engine"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/Zts0hg/vulpine/internal/session"
 )
@@ -20,8 +20,8 @@ func TestAdapterProposesDurableInitialHistoryCompaction(t *testing.T) {
 		{Seq: 1, Message: schema.Message{Role: schema.RoleAssistant, Content: "old answer"}},
 		{Seq: 2, Message: schema.Message{Role: schema.RoleUser, Content: "current"}},
 	}
-	proposal, err := adapter.Compact(context.Background(), foxruntime.ContextCompactionRequest{
-		Trigger:  foxruntime.ContextCompactionInitialHistory,
+	proposal, err := adapter.Compact(context.Background(), vulpineruntime.ContextCompactionRequest{
+		Trigger:  vulpineruntime.ContextCompactionInitialHistory,
 		Messages: []engine.Message{{Role: engine.RoleSystem, Content: "system"}, {Role: engine.RoleUser, Content: "old user"}, {Role: engine.RoleAssistant, Content: "old answer"}, {Role: engine.RoleUser, Content: "current"}},
 		Records:  records, TranscriptPath: "/session/transcript.jsonl",
 	})
@@ -44,14 +44,14 @@ func TestAdapterUsesRunLocalAutomaticAndReactiveCompaction(t *testing.T) {
 	adapter := New(mechanism)
 	definitions := []engine.ToolDefinition{{Name: "read_file"}}
 
-	automatic, err := adapter.Compact(context.Background(), foxruntime.ContextCompactionRequest{
-		Trigger: foxruntime.ContextCompactionPreTurn, Messages: original, ToolDefinitions: definitions,
+	automatic, err := adapter.Compact(context.Background(), vulpineruntime.ContextCompactionRequest{
+		Trigger: vulpineruntime.ContextCompactionPreTurn, Messages: original, ToolDefinitions: definitions,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	reactive, err := adapter.Compact(context.Background(), foxruntime.ContextCompactionRequest{
-		Trigger: foxruntime.ContextCompactionReactive, Messages: original, ToolDefinitions: definitions,
+	reactive, err := adapter.Compact(context.Background(), vulpineruntime.ContextCompactionRequest{
+		Trigger: vulpineruntime.ContextCompactionReactive, Messages: original, ToolDefinitions: definitions,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -70,8 +70,8 @@ func TestAdapterUsesRunLocalAutomaticAndReactiveCompaction(t *testing.T) {
 func TestAdapterManualCompactionCoversPersistedRecords(t *testing.T) {
 	mechanism := &stubMechanism{summary: "manual summary"}
 	adapter := New(mechanism)
-	proposal, err := adapter.Compact(context.Background(), foxruntime.ContextCompactionRequest{
-		Trigger:      foxruntime.ContextCompactionManual,
+	proposal, err := adapter.Compact(context.Background(), vulpineruntime.ContextCompactionRequest{
+		Trigger:      vulpineruntime.ContextCompactionManual,
 		Messages:     []engine.Message{{Role: engine.RoleUser, Content: "history"}},
 		Records:      []session.MessageRecord{{Seq: 4, Message: schema.Message{Role: schema.RoleUser, Content: "history"}}},
 		Instructions: "retain decisions",
@@ -87,11 +87,11 @@ func TestAdapterManualCompactionCoversPersistedRecords(t *testing.T) {
 func TestAdapterChecksBlockingBudgetAfterToolOverhead(t *testing.T) {
 	mechanism := &stubMechanism{estimate: 9, blocking: 9}
 	adapter := New(mechanism)
-	err := adapter.CheckContext(context.Background(), foxruntime.ContextBudgetRequest{
+	err := adapter.CheckContext(context.Background(), vulpineruntime.ContextBudgetRequest{
 		Messages:        []engine.Message{{Role: engine.RoleUser, Content: "request"}},
 		ToolDefinitions: []engine.ToolDefinition{{Name: "read_file"}},
 	})
-	var blocked *foxruntime.ContextBlockedError
+	var blocked *vulpineruntime.ContextBlockedError
 	if !errors.As(err, &blocked) || blocked.UsedTokens != 9 || blocked.Limit >= 9 || mechanism.toolOverhead <= 0 {
 		t.Fatalf("budget error = %#v, overhead = %d", err, mechanism.toolOverhead)
 	}
@@ -99,10 +99,10 @@ func TestAdapterChecksBlockingBudgetAfterToolOverhead(t *testing.T) {
 
 func TestAdapterRejectsMissingMechanismWithoutPanic(t *testing.T) {
 	adapter := New(nil)
-	if _, err := adapter.Compact(context.Background(), foxruntime.ContextCompactionRequest{Trigger: foxruntime.ContextCompactionPreTurn}); err == nil {
+	if _, err := adapter.Compact(context.Background(), vulpineruntime.ContextCompactionRequest{Trigger: vulpineruntime.ContextCompactionPreTurn}); err == nil {
 		t.Fatal("Compact() error = nil")
 	}
-	if err := adapter.CheckContext(context.Background(), foxruntime.ContextBudgetRequest{}); err == nil {
+	if err := adapter.CheckContext(context.Background(), vulpineruntime.ContextBudgetRequest{}); err == nil {
 		t.Fatal("CheckContext() error = nil")
 	}
 }
@@ -151,8 +151,8 @@ func (m *stubMechanism) ForceCompact(context.Context, []schema.Message) ([]schem
 func TestAdapterWrapsInitialSummarizationFailure(t *testing.T) {
 	mechanism := &stubMechanism{estimate: 2, threshold: 1, recentKeep: 1, summarizeErr: errors.New("provider unavailable")}
 	adapter := New(mechanism)
-	_, err := adapter.Compact(context.Background(), foxruntime.ContextCompactionRequest{
-		Trigger: foxruntime.ContextCompactionInitialHistory,
+	_, err := adapter.Compact(context.Background(), vulpineruntime.ContextCompactionRequest{
+		Trigger: vulpineruntime.ContextCompactionInitialHistory,
 		Records: []session.MessageRecord{
 			{Seq: 0, Message: schema.Message{Role: schema.RoleUser, Content: "old user"}},
 			{Seq: 1, Message: schema.Message{Role: schema.RoleAssistant, Content: "old answer"}},

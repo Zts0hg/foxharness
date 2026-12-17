@@ -51,9 +51,9 @@ func TestIndependentPublicConsumer(t *testing.T) {
 		Keep the pinned requirements so an offline build can prune dependencies
 		whose go.mod files a fresh repository test run never downloads.
 	*/
-	const foxModule = "github.com/Zts0hg/vulpine"
+	const vulpineModule = "github.com/Zts0hg/vulpine"
 	if output, err := command("mod", "edit", "-module=example.org/vulpine-consumer",
-		"-require="+foxModule+"@v0.0.0", "-replace="+foxModule+"="+root).CombinedOutput(); err != nil {
+		"-require="+vulpineModule+"@v0.0.0", "-replace="+vulpineModule+"="+root).CombinedOutput(); err != nil {
 		t.Fatalf("external consumer module setup: %v\n%s", err, output)
 	}
 	if output, err := command("build", "-mod=readonly", "-o", filepath.Join(source, "worker"), "./worker").CombinedOutput(); err != nil {

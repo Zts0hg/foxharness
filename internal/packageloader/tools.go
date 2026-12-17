@@ -12,7 +12,7 @@ import (
 	"github.com/Zts0hg/vulpine/agent"
 	"github.com/Zts0hg/vulpine/extension"
 	"github.com/Zts0hg/vulpine/internal/packageconfig"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/Zts0hg/vulpine/internal/toolpolicy"
 	"github.com/Zts0hg/vulpine/internal/toolprotocol"
@@ -28,7 +28,7 @@ func WithInvocation(ctx context.Context, id string) context.Context {
 }
 
 /* Mount adds package tools only when session services explicitly provide them. */
-func Mount(registry tools.Registry, services foxruntime.SessionServices) error {
+func Mount(registry tools.Registry, services vulpineruntime.SessionServices) error {
 	if provider, ok := services.(interface{ MountPackageTools(tools.Registry) error }); ok {
 		return provider.MountPackageTools(registry)
 	}
@@ -36,7 +36,7 @@ func Mount(registry tools.Registry, services foxruntime.SessionServices) error {
 }
 
 /* MountForRun binds new tool callbacks to the actual owning runtime assembly. */
-func MountForRun(registry tools.Registry, services foxruntime.SessionServices, sessionID, runID string) error {
+func MountForRun(registry tools.Registry, services vulpineruntime.SessionServices, sessionID, runID string) error {
 	if provider, ok := services.(interface {
 		MountPackageToolsForRun(tools.Registry, string, string) error
 	}); ok {

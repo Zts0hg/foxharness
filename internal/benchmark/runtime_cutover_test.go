@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 func TestM14RuntimeFidelityDerivesFromResolvedBenchmarkProfile(t *testing.T) {
 	maxTurns := 17
-	runSpec := foxruntime.RunSpec{
+	runSpec := vulpineruntime.RunSpec{
 		Prompt: "evaluate", ProviderProtocol: "openai", Model: "model-a", MaxTurns: &maxTurns,
 		AllowedTools: []string{"read_file", "read_todo"},
 	}
@@ -55,7 +55,7 @@ func TestM14RuntimeCleanupFailureRetainsStartedRuntimeEvidence(t *testing.T) {
 		spec := NewRuntimeSpec("scripted", "fixture-model", 1, nil)
 		return newTargetBenchmarkHarnessWithStore(
 			ctx, workDir, store, spec, benchmarkFinalProvider{},
-			func(foxruntime.RunAssembly) benchmarkPromptComposer { return benchmarkComposer{} }, nil,
+			func(vulpineruntime.RunAssembly) benchmarkPromptComposer { return benchmarkComposer{} }, nil,
 		)
 	})
 	result, err := runner.RunCase(context.Background(), &Case{ID: "cleanup", Fixture: fixture, Prompt: "run", MaxTurns: 1})

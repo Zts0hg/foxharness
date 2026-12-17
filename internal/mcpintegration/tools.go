@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/Zts0hg/vulpine/internal/toolpolicy"
 	"github.com/Zts0hg/vulpine/internal/toolprotocol"
@@ -37,9 +37,9 @@ func nameFor(kind, server, remote string) string {
 }
 
 /* Mount validates all identities before registering one immutable tool generation. */
-func Mount(registry tools.Registry, services foxruntime.SessionServices) error {
+func Mount(registry tools.Registry, services vulpineruntime.SessionServices) error {
 	if provider, ok := services.(interface {
-		MCPServices() (foxruntime.SessionServices, error)
+		MCPServices() (vulpineruntime.SessionServices, error)
 	}); ok {
 		var err error
 		services, err = provider.MCPServices()

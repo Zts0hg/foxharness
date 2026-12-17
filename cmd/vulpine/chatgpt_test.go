@@ -17,12 +17,12 @@ func TestChatGPTSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := validateCLILLM(foxConfig{ResolvedLLM: cfg}); err != nil {
+	if err := validateCLILLM(vulpineConfig{ResolvedLLM: cfg}); err != nil {
 		t.Fatal("exec refused a resolved plan", err)
 	}
 	mixed := cfg
 	mixed.BaseURL = "https://example.org"
-	if err := validateCLILLM(foxConfig{ResolvedLLM: mixed}); err == nil {
+	if err := validateCLILLM(vulpineConfig{ResolvedLLM: mixed}); err == nil {
 		t.Fatal("exec accepted a custom plan endpoint")
 	}
 	p, err := provider.NewProvider(cfg)
@@ -30,7 +30,7 @@ func TestChatGPTSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	entryfixture.CheckMissingPlan(t, p)
-	c := tuiRuntimeComposition{config: foxConfig{ResolvedLLM: cfg}, providers: map[string]provider.LLMProvider{}, providerFactory: func(v llmconfig.ResolvedConfig) (provider.LLMProvider, error) {
+	c := tuiRuntimeComposition{config: vulpineConfig{ResolvedLLM: cfg}, providers: map[string]provider.LLMProvider{}, providerFactory: func(v llmconfig.ResolvedConfig) (provider.LLMProvider, error) {
 		if v.ChatGPTAccount != "saved" || v.Model != "new-model" {
 			t.Fatal("lost scenario account")
 		}

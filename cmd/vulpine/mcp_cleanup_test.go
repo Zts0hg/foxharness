@@ -52,7 +52,7 @@ func TestCLIReportsMCPCleanupFailure(t *testing.T) {
 	if err := mcpconfig.Add(home, work, mcpconfig.ProjectScope, "cleanup", mcpconfig.Definition{Transport: "streamable-http", URL: srv.URL}); err != nil {
 		t.Fatal(err)
 	}
-	a, err := newCLIApplicationWithProvider(context.Background(), foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "http://fixture", Model: "fixture"}}, &targetCLIProvider{})
+	a, err := newCLIApplicationWithProvider(context.Background(), vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "http://fixture", Model: "fixture"}}, &targetCLIProvider{})
 	if err != nil {
 		t.Fatal(err)
 	}

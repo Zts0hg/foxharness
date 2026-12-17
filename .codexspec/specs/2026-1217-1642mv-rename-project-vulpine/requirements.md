@@ -36,6 +36,18 @@
 - **Statement**: Runtime environment variables currently prefixed `FOXHARNESS_` MUST use `VULPINE_`. User-level configuration, session, memory, credential, and related data currently rooted at `~/.foxharness/` MUST use `~/.vulpine/`. Project-level commands, skills, and configuration currently rooted at `.foxharness/` MUST use `.vulpine/`. Related documentation and tests MUST reflect these paths.
 - **User Evidence**: The user confirmed the full-rename summary covering runtime variables and both directory roots.
 
+### NEED-005: Internal identity names
+
+- **Status**: confirmed
+- **Statement**: Internal identifiers that retain the previous product name, including `foxConfig`, MUST be renamed consistently to Vulpine equivalents. Scan current code, tests, scripts, and maintained documentation for analogous old-name identifiers; historical decision records need not be rewritten.
+- **User Evidence**: The user explicitly requested "foxConfig 也要一并更新，并且全面扫描是否还有类似的情况。"
+
+### NEED-006: Stable race verification before merge
+
+- **Status**: confirmed
+- **Statement**: Investigate and correct the race-suite failures found while reviewing the Vulpine PR, so the full CI verification can finish reliably without hiding a product defect or simply suppressing failing tests.
+- **User Evidence**: The user selected "调查并修复 race 测试不稳定的问题" as the next task.
+
 ## Constraints
 
 ### CON-001: Fresh identity without legacy compatibility
@@ -102,3 +114,15 @@ None. The user's initial preference for automatic migration was revised before i
 - **Summary Presented**: The new module and release URLs require a GitHub repository settings rename after code and tests are ready.
 - **User Confirmation**: The user authorized the agent to perform the GitHub repository rename and verification at that point.
 - **Entries Confirmed**: DEC-003.
+
+### Follow-up 2026-12-17: Internal identifiers
+
+- **Summary Presented**: A code review identified `foxConfig` and similar private identifiers retaining the prior product name.
+- **User Confirmation**: The user explicitly required updating `foxConfig` and scanning for similar identifiers.
+- **Entries Confirmed**: NEED-005.
+
+### Follow-up 2026-12-17: Race verification
+
+- **Summary Presented**: The PR race job failed on TUI call counts and checkpoint snapshots in separate attempts. A local race run hit worker startup deadlines.
+- **User Confirmation**: The user explicitly requested investigation and repair of race test instability.
+- **Entries Confirmed**: NEED-006.

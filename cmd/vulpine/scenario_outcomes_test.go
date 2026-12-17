@@ -45,7 +45,7 @@ func TestTUIScenarioInlineAndForkKeepCanonicalOutcomeAndOneHook(t *testing.T) {
 				installTUIScenarioFixture(t, home, work, "skill", body)
 				model := &targetTUIProvider{}
 				var children []subagent.Request
-				cfg := foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 4, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}, NewChildRunner: func(config childruntime.Config) subagent.Runner {
+				cfg := vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 4, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}, NewChildRunner: func(config childruntime.Config) subagent.Runner {
 					return scenarioChildRecorder{Runner: newChildRunner(config), requests: &children}
 				}}
 				startup, err := newTUIStartupWithProviderFactory(context.Background(), cfg, tui.Interactions{Permissions: allowMCPPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return model, nil }, nil)

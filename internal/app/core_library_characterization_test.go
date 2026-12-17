@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/session"
 )
 
-type coreLibraryBaselineSession func(context.Context, foxruntime.RunSpec) (foxruntime.RunResult, error)
+type coreLibraryBaselineSession func(context.Context, vulpineruntime.RunSpec) (vulpineruntime.RunResult, error)
 
 /* Run delegates to the controlled baseline runtime session. */
-func (run coreLibraryBaselineSession) Run(ctx context.Context, spec foxruntime.RunSpec) (foxruntime.RunResult, error) {
+func (run coreLibraryBaselineSession) Run(ctx context.Context, spec vulpineruntime.RunSpec) (vulpineruntime.RunResult, error) {
 	return run(ctx, spec)
 }
 
@@ -35,8 +35,8 @@ func TestCoreLibraryBaselineInteractiveRunAdmissionIncludesAfterRun(t *testing.T
 			defer release()
 			entered := make(chan string, 4)
 			permissions := &interactivePermissionStub{state: PermissionState{SessionGrantCount: 2}}
-			firstSession := coreLibraryBaselineSession(func(_ context.Context, spec foxruntime.RunSpec) (foxruntime.RunResult, error) {
-				return foxruntime.RunResult{SessionID: "first", RunID: session.RunID(spec.Prompt)}, nil
+			firstSession := coreLibraryBaselineSession(func(_ context.Context, spec vulpineruntime.RunSpec) (vulpineruntime.RunResult, error) {
+				return vulpineruntime.RunResult{SessionID: "first", RunID: session.RunID(spec.Prompt)}, nil
 			})
 			next := InteractiveRuntimeBinding{
 				Session: firstSession,
@@ -56,7 +56,7 @@ func TestCoreLibraryBaselineInteractiveRunAdmissionIncludesAfterRun(t *testing.T
 						}
 						return nil
 					},
-					AfterRun: func(runCtx context.Context, result foxruntime.RunResult, _ error) {
+					AfterRun: func(runCtx context.Context, result vulpineruntime.RunResult, _ error) {
 						if result.RunID == "first" {
 							close(afterEntered)
 							select {
@@ -159,17 +159,17 @@ func TestCoreLibraryBaselineInteractiveFutureSelectionsStayFrozenDuringRun(t *te
 	var releaseOnce sync.Once
 	release := func() { releaseOnce.Do(func() { close(releaseFirst) }) }
 	defer release()
-	specs := make(chan foxruntime.RunSpec, 2)
-	runner := coreLibraryBaselineSession(func(runCtx context.Context, spec foxruntime.RunSpec) (foxruntime.RunResult, error) {
+	specs := make(chan vulpineruntime.RunSpec, 2)
+	runner := coreLibraryBaselineSession(func(runCtx context.Context, spec vulpineruntime.RunSpec) (vulpineruntime.RunResult, error) {
 		specs <- spec
 		if spec.Prompt == "first" {
 			select {
 			case <-releaseFirst:
 			case <-runCtx.Done():
-				return foxruntime.RunResult{}, runCtx.Err()
+				return vulpineruntime.RunResult{}, runCtx.Err()
 			}
 		}
-		return foxruntime.RunResult{SessionID: "session", RunID: session.RunID(spec.Prompt)}, nil
+		return vulpineruntime.RunResult{SessionID: "session", RunID: session.RunID(spec.Prompt)}, nil
 	})
 	application, err := NewInteractiveRuntimeApplication(InteractiveRuntimeApplicationConfig{
 		Initial: InteractiveRuntimeBinding{
@@ -178,7 +178,7 @@ func TestCoreLibraryBaselineInteractiveFutureSelectionsStayFrozenDuringRun(t *te
 				return InteractiveSessionState{Session: SessionInfo{ID: "session"}}
 			},
 		},
-		RunSpec: foxruntime.RunSpec{ProviderProtocol: "openai", AllowedTools: []string{"read_file"}},
+		RunSpec: vulpineruntime.RunSpec{ProviderProtocol: "openai", AllowedTools: []string{"read_file"}},
 		Model:   "model-a", Effort: "low", CollaborationMode: "default",
 		NormalizeCollaboration: func(mode string) string { return "resolved:" + mode },
 		Permissions:            &interactivePermissionStub{},

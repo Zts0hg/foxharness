@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/session"
 )
 
@@ -22,7 +22,7 @@ func TestTUIRuntimeBuildsOneCompactorPerRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := composition.initializeSession(context.Background(), foxruntime.AgentSessionSnapshot{ID: stored.ID}); err != nil {
+	if err := composition.initializeSession(context.Background(), vulpineruntime.AgentSessionSnapshot{ID: stored.ID}); err != nil {
 		t.Fatal(err)
 	}
 	resource, err := composition.resource(stored.ID)
@@ -30,8 +30,8 @@ func TestTUIRuntimeBuildsOneCompactorPerRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	modelProvider := &targetTUIProvider{}
-	firstRun := foxruntime.RunAssembly{Run: foxruntime.RunScopeSnapshot{RunID: session.RunID("run-first")}}
-	secondRun := foxruntime.RunAssembly{Run: foxruntime.RunScopeSnapshot{RunID: session.RunID("run-second")}}
+	firstRun := vulpineruntime.RunAssembly{Run: vulpineruntime.RunScopeSnapshot{RunID: session.RunID("run-first")}}
+	secondRun := vulpineruntime.RunAssembly{Run: vulpineruntime.RunScopeSnapshot{RunID: session.RunID("run-second")}}
 
 	first, err := composition.compactor(resource, firstRun, modelProvider)
 	if err != nil {

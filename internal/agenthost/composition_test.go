@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/Zts0hg/vulpine/agent"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/runtimejournal"
 )
 
@@ -86,7 +86,7 @@ func TestCompositionMatchesConfiguredProviderAndCompactor(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.close(context.Background())
-	s, err := c.harness.CreateSession(context.Background(), foxruntime.Embedded, foxruntime.SessionOptions{WorkDir: config.WorkDir})
+	s, err := c.harness.CreateSession(context.Background(), vulpineruntime.Embedded, vulpineruntime.SessionOptions{WorkDir: config.WorkDir})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestCompositionMatchesConfiguredProviderAndCompactor(t *testing.T) {
 	}{{"first", "one", "test-model", 128000}, {"second", "two", "claude-3.5-sonnet", 200000}, {"same-remote", "two", "test-model", 128000}} {
 		var journal *runtimejournal.Journal
 		window := 0
-		observer := foxruntime.RunObserverFunc(func(ctx context.Context, fact foxruntime.RuntimeFact) {
+		observer := vulpineruntime.RunObserverFunc(func(ctx context.Context, fact vulpineruntime.RuntimeFact) {
 			if resources := runResourcesFrom(ctx); resources != nil && resources.compactor != nil {
 				window = resources.compactor.ContextWindow()
 				journal = resources.journal
@@ -135,7 +135,7 @@ func TestCompositionKeepsConcurrentSessionsAndSuccessiveJournalsIndependent(t *t
 	var mu sync.Mutex
 	seen := map[*runtimejournal.Journal]string{}
 	for index := 0; index < 3; index++ {
-		s, err := c.harness.CreateSession(context.Background(), foxruntime.Embedded, foxruntime.SessionOptions{WorkDir: config.WorkDir})
+		s, err := c.harness.CreateSession(context.Background(), vulpineruntime.Embedded, vulpineruntime.SessionOptions{WorkDir: config.WorkDir})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -145,7 +145,7 @@ func TestCompositionKeepsConcurrentSessionsAndSuccessiveJournalsIndependent(t *t
 			defer s.Close(context.Background())
 			for turn := 0; turn < 2; turn++ {
 				var observed *runtimejournal.Journal
-				observer := foxruntime.RunObserverFunc(func(ctx context.Context, fact foxruntime.RuntimeFact) {
+				observer := vulpineruntime.RunObserverFunc(func(ctx context.Context, fact vulpineruntime.RuntimeFact) {
 					if resources := runResourcesFrom(ctx); resources != nil && resources.journal != nil {
 						observed = resources.journal
 					}

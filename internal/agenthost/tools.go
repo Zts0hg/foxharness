@@ -10,7 +10,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/mcpintegration"
 	"github.com/Zts0hg/vulpine/internal/packageloader"
 	"github.com/Zts0hg/vulpine/internal/permission"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/slash"
 	"github.com/Zts0hg/vulpine/internal/slash/skilltool"
 	"github.com/Zts0hg/vulpine/internal/subagent"
@@ -18,7 +18,7 @@ import (
 )
 
 /* toolRegistry mounts all capabilities before policy decoration and the core's frozen execution snapshot. */
-func (c *composition) toolRegistry(ctx context.Context, a foxruntime.RunAssembly, r *runResources) (tools.Registry, error) {
+func (c *composition) toolRegistry(ctx context.Context, a vulpineruntime.RunAssembly, r *runResources) (tools.Registry, error) {
 	services, ok := a.Services.(*sessionResources)
 	if !ok {
 		return nil, fmt.Errorf("embedded session resources are unavailable")
@@ -31,7 +31,7 @@ func (c *composition) toolRegistry(ctx context.Context, a foxruntime.RunAssembly
 	registry.Register(tools.NewEditFileTool(c.config.WorkDir).WithUserHome(c.config.UserHome))
 	registry.Register(tools.NewReadTodoTool(a.Session.RootDir))
 	registry.Register(tools.NewUpdateTodoTool(a.Session.RootDir))
-	childConfig := childruntime.Config{Provider: r.provider, WorkDir: c.config.WorkDir, HomeDir: c.config.UserHome, ParentProfile: childruntime.ParentProfile(foxruntime.Embedded), ProviderProtocol: r.model.Protocol, Model: r.model.Model, Effort: a.Spec.Effort, Services: a.Services, ParentTools: a.AllowedTools, Permission: coordinator, MaxTurns: a.Spec.MaxTurns}
+	childConfig := childruntime.Config{Provider: r.provider, WorkDir: c.config.WorkDir, HomeDir: c.config.UserHome, ParentProfile: childruntime.ParentProfile(vulpineruntime.Embedded), ProviderProtocol: r.model.Protocol, Model: r.model.Model, Effort: a.Spec.Effort, Services: a.Services, ParentTools: a.AllowedTools, Permission: coordinator, MaxTurns: a.Spec.MaxTurns}
 	registry.Register(subagent.NewTool(childruntime.New(childConfig), string(a.Session.ID)))
 	fork := childruntime.NewForkRunner(childConfig, childruntime.ForkBinding{ParentSessionID: string(a.Session.ID), ParentRunID: string(a.Run.RunID)}, childruntime.ChildObservation{})
 	executor := slash.NewExecutor(slash.WithWorkDir(c.config.WorkDir), slash.WithForkRunner(fork))

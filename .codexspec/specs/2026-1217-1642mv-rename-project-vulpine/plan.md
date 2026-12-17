@@ -36,6 +36,8 @@ Implements [design.md](design.md) for the confirmed full identity rename. The re
 4. Update maintained language docs, terminal text, and branded assets; review exact old-name references for current-state versus historical context. **Covers: REQ-001, REQ-002, REQ-003, REQ-004; Design: Presentation and documentation.**
 5. Run `go test ./...`, build the released and development commands, run installer checks, and inspect remaining old-name references. **Covers: REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, NFR-001; Design: All components.**
 6. After code and tests are ready, rename `Zts0hg/foxharness` to `Zts0hg/vulpine` in GitHub settings and verify public repository and release addresses. **Covers: REQ-002; Design: External repository rename as a delivery dependency.**
+7. Scan remaining current-state source and maintained documentation for old-product identifiers, rename them consistently, and verify unchanged behavior. **Covers: REQ-006, NFR-001; Design: Internal identifier consistency.**
+8. Reproduce the extra TUI observation and the snapshot version mismatch, isolate their timing dependencies in the tests and verify worker startup under a full race run. Preserve production behavior and all test assertions. **Covers: REQ-007, NFR-001; Design: Race verification reliability.**
 
 ## Risks and Verification
 
@@ -55,4 +57,6 @@ Implements [design.md](design.md) for the confirmed full identity rename. The re
 | REQ-003 | Module and distribution | Phases 1–3, 5 |
 | REQ-004 | Runtime configuration and storage | Phases 1–2, 4–5 |
 | REQ-005 | Runtime configuration and storage | Phases 1–2, 5 |
-| NFR-001 | All components | Phases 1–5 |
+| NFR-001 | All components | Phases 1–5, 7–8 |
+| REQ-006 | Internal identifier consistency | Phase 7 |
+| REQ-007 | Race verification reliability | Phase 8 |

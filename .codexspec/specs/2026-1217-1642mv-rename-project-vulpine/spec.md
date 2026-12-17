@@ -60,6 +60,22 @@ The new executable MUST operate using Vulpine names and paths without an automat
 
 **Acceptance:** A fresh installation works without old directories. The app does not require or automatically copy data from `~/.foxharness/` or `.foxharness/`.
 
+### REQ-006: Internal identity names
+
+Current code, tests, scripts, and maintained documentation MUST use Vulpine-based names for internal identifiers previously named after Fox or foxharness. Historical decision records remain historical evidence.
+
+**Sources:** NEED-005.
+
+**Acceptance:** A targeted search finds no remaining old-product-name identifiers in current implementation and maintained documentation outside historical records.
+
+### REQ-007: Stable race verification
+
+The full CI race suite MUST finish reliably. Its failing tests and the corresponding runtime paths MUST be investigated, and fixes MUST preserve the verified behavior rather than skipping tests or ignoring errors.
+
+**Sources:** NEED-006, CON-002.
+
+**Acceptance:** The full race test job passes with the repaired code and its regression checks; ordinary Go tests continue to pass.
+
 ## Nonfunctional Requirements
 
 ### NFR-001: Preserve unrelated functionality
@@ -94,6 +110,8 @@ None.
 | NEED-002 | REQ-002 |
 | NEED-003 | REQ-003 |
 | NEED-004 | REQ-004 |
+| NEED-005 | REQ-006 |
+| NEED-006 | REQ-007 |
 | CON-001 | REQ-005; Constraints and Decisions |
 | CON-002 | NFR-001 |
 | DEC-001 | REQ-001 through REQ-004; Constraints and Decisions |

@@ -30,22 +30,22 @@ const (
 	// SourceClaudeUser marks commands loaded from ~/.claude/.
 	SourceClaudeUser
 
-	// SourceFoxUser marks commands loaded from ~/.vulpine/.
-	SourceFoxUser
+	// SourceVulpineUser marks commands loaded from ~/.vulpine/.
+	SourceVulpineUser
 
 	// SourceClaudeProject marks commands loaded from the project's .claude/.
 	SourceClaudeProject
 
-	// SourceFoxProject marks commands loaded from the project's .vulpine/.
-	SourceFoxProject
+	// SourceVulpineProject marks commands loaded from the project's .vulpine/.
+	SourceVulpineProject
 )
 
 const (
 	// SourceUser is retained as the vulpine user-level source alias.
-	SourceUser = SourceFoxUser
+	SourceUser = SourceVulpineUser
 
 	// SourceProject is retained as the vulpine project-level source alias.
-	SourceProject = SourceFoxProject
+	SourceProject = SourceVulpineProject
 )
 
 // Frontmatter holds parsed YAML frontmatter from a .md command file.

@@ -34,7 +34,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/modelinvoke"
 	"github.com/Zts0hg/vulpine/internal/provider"
 	"github.com/Zts0hg/vulpine/internal/registryexec"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/runtimecompaction"
 	"github.com/Zts0hg/vulpine/internal/session"
 	"github.com/Zts0hg/vulpine/internal/todopolicy"
@@ -170,15 +170,15 @@ func buildHarness(ctx context.Context, workDir string, c *benchmark.Case) (*benc
 	store := session.NewFileStore(workDir)
 	var llmProvider provider.LLMProvider
 	var compactor *compaction.Compactor
-	dependencies := foxruntime.HarnessDependencies{
+	dependencies := vulpineruntime.HarnessDependencies{
 		NewSessionServices: mcpintegration.Factory(store.HomeDir()),
-		InitializeSession: func(_ context.Context, snapshot foxruntime.AgentSessionSnapshot) error {
+		InitializeSession: func(_ context.Context, snapshot vulpineruntime.AgentSessionSnapshot) error {
 			return memory.NewSessionStore(workDir, snapshot.RootDir).EnsureFiles()
 		},
-		NewModel: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ModelInvoker, error) {
+		NewModel: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ModelInvoker, error) {
 			return modelinvoke.New(llmProvider, modelinvoke.Config{ResolveImage: media.NewStore(assembly.Session.RootDir).Resolve, OnSuccess: compactor.ResetCircuitBreaker}), nil
 		},
-		NewTools: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+		NewTools: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ToolExecutor, error) {
 			registry := buildBenchmarkRegistry(workDir, &session.StoredSession{RootDir: assembly.Session.RootDir})
 			if err := mcpintegration.Mount(registry, assembly.Services); err != nil {
 				return nil, err
@@ -188,20 +188,20 @@ func buildHarness(ctx context.Context, workDir string, c *benchmark.Case) (*benc
 				toolresult.OSFileSystem{}, filepath.Join(assembly.Session.RootDir, "tool-results"),
 			).WithImageStore(media.NewStore(assembly.Session.RootDir)), nil
 		},
-		NewPolicy: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.TurnPolicy, error) {
+		NewPolicy: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.TurnPolicy, error) {
 			return newBenchmarkTurnPolicy(assembly.Session.RootDir), nil
 		},
-		NewContext: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.ContextCollector, foxruntime.ContextCompactor, error) {
+		NewContext: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.ContextCollector, vulpineruntime.ContextCompactor, error) {
 			workingMemory := memory.NewSessionStore(workDir, assembly.Session.RootDir).WorkingMemoryPath()
-			collector := foxruntime.NewPromptCollector(workDir).WithMemory(workingMemory)
+			collector := vulpineruntime.NewPromptCollector(workDir).WithMemory(workingMemory)
 			return collector, runtimecompaction.New(compactor), nil
 		},
 	}
-	runtimeHarness, err := foxruntime.NewRuntimeHarness(store, dependencies)
+	runtimeHarness, err := vulpineruntime.NewRuntimeHarness(store, dependencies)
 	if err != nil {
 		return nil, err
 	}
-	agentSession, err := runtimeHarness.CreateSession(ctx, foxruntime.BenchmarkEval, foxruntime.SessionOptions{WorkDir: workDir})
+	agentSession, err := runtimeHarness.CreateSession(ctx, vulpineruntime.BenchmarkEval, vulpineruntime.SessionOptions{WorkDir: workDir})
 	if err != nil {
 		return nil, err
 	}
@@ -222,7 +222,7 @@ func buildHarness(ctx context.Context, workDir string, c *benchmark.Case) (*benc
 		return nil, err
 	}
 	maxTurns := c.MaxTurns
-	runSpec := foxruntime.RunSpec{
+	runSpec := vulpineruntime.RunSpec{
 		Prompt: c.Prompt, ProviderProtocol: llmConfig.Protocol, Model: llmConfig.Model,
 		WorkDir: workDir, BenchmarkCase: c.ID, MaxTurns: &maxTurns,
 	}

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestFoxAutodevEntryUsesRuntimeBackedComposition(t *testing.T) {
+func TestVulpineAutodevEntryUsesRuntimeBackedComposition(t *testing.T) {
 	root := moduleRoot(t)
 	mainSource, err := os.ReadFile(filepath.Join(root, "cmd", "vulpine", "main.go"))
 	if err != nil {

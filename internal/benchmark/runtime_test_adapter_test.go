@@ -9,7 +9,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/modelinvoke"
 	"github.com/Zts0hg/vulpine/internal/prompt"
 	"github.com/Zts0hg/vulpine/internal/provider"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/session"
 	"github.com/Zts0hg/vulpine/internal/toolexec"
 	"github.com/Zts0hg/vulpine/internal/toolresult"
@@ -20,7 +20,7 @@ import (
 
 func NewRuntimeSpec(protocol, model string, maxTurns int, toolNames []string) BenchmarkRuntimeSpec {
 	requestedTools := append([]string{}, toolNames...)
-	runSpec := foxruntime.RunSpec{
+	runSpec := vulpineruntime.RunSpec{
 		ProviderProtocol: protocol, Model: model, MaxTurns: &maxTurns, AllowedTools: requestedTools,
 	}
 	spec, err := ResolveRuntimeSpec(runSpec)
@@ -34,8 +34,8 @@ type benchmarkPromptComposer interface {
 	Compose(string) (string, error)
 }
 
-type benchmarkComposerFactory func(foxruntime.RunAssembly) benchmarkPromptComposer
-type benchmarkRegistryFactory func(foxruntime.RunAssembly) tools.Registry
+type benchmarkComposerFactory func(vulpineruntime.RunAssembly) benchmarkPromptComposer
+type benchmarkRegistryFactory func(vulpineruntime.RunAssembly) tools.Registry
 
 func newTargetBenchmarkHarness(
 	ctx context.Context,
@@ -53,39 +53,39 @@ func newTargetBenchmarkHarness(
 func newTargetBenchmarkHarnessWithStore(
 	ctx context.Context,
 	workDir string,
-	store foxruntime.SessionStore,
+	store vulpineruntime.SessionStore,
 	spec BenchmarkRuntimeSpec,
 	model provider.LLMProvider,
 	composerFactory benchmarkComposerFactory,
 	registryFactory benchmarkRegistryFactory,
 ) (*Harness, error) {
-	dependencies := foxruntime.HarnessDependencies{
-		NewModel: func(context.Context, foxruntime.RunAssembly) (engine.ModelInvoker, error) {
+	dependencies := vulpineruntime.HarnessDependencies{
+		NewModel: func(context.Context, vulpineruntime.RunAssembly) (engine.ModelInvoker, error) {
 			return modelinvoke.New(model, modelinvoke.Config{}), nil
 		},
-		NewTools: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+		NewTools: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ToolExecutor, error) {
 			if registryFactory == nil {
 				return toolruntime.New(nil, toolresult.OSFileSystem{}, filepath.Join(assembly.Session.RootDir, "tool-results")), nil
 			}
 			return toolruntime.New(testCapabilities(registryFactory(assembly), assembly.AllowedTools), toolresult.OSFileSystem{}, filepath.Join(assembly.Session.RootDir, "tool-results")), nil
 		},
-		NewPolicy: func(context.Context, foxruntime.RunAssembly) (engine.TurnPolicy, error) {
+		NewPolicy: func(context.Context, vulpineruntime.RunAssembly) (engine.TurnPolicy, error) {
 			return turnpolicy.New(turnpolicy.Config{}), nil
 		},
-		NewContext: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.ContextCollector, foxruntime.ContextCompactor, error) {
+		NewContext: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.ContextCollector, vulpineruntime.ContextCompactor, error) {
 			return benchmarkContextCollector{composer: composerFactory(assembly)}, nil, nil
 		},
 	}
-	runtimeHarness, err := foxruntime.NewRuntimeHarness(store, dependencies)
+	runtimeHarness, err := vulpineruntime.NewRuntimeHarness(store, dependencies)
 	if err != nil {
 		return nil, err
 	}
-	agentSession, err := runtimeHarness.CreateSession(ctx, foxruntime.BenchmarkEval, foxruntime.SessionOptions{WorkDir: workDir})
+	agentSession, err := runtimeHarness.CreateSession(ctx, vulpineruntime.BenchmarkEval, vulpineruntime.SessionOptions{WorkDir: workDir})
 	if err != nil {
 		return nil, err
 	}
 	maxTurns := spec.MaxTurns
-	runSpec := foxruntime.RunSpec{
+	runSpec := vulpineruntime.RunSpec{
 		ProviderProtocol: spec.ProviderProtocol,
 		Model:            spec.Model,
 		MaxTurns:         &maxTurns,
@@ -99,7 +99,7 @@ type benchmarkContextCollector struct {
 	composer benchmarkPromptComposer
 }
 
-func (c benchmarkContextCollector) Collect(_ context.Context, request foxruntime.ContextCollectionRequest) ([]prompt.Fragment, error) {
+func (c benchmarkContextCollector) Collect(_ context.Context, request vulpineruntime.ContextCollectionRequest) ([]prompt.Fragment, error) {
 	text, err := c.composer.Compose(request.Prompt)
 	if err != nil {
 		return nil, fmt.Errorf("组装系统提示词失败: %w", err)

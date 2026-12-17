@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestOnboardingMessageGuidesToFoxConfig(t *testing.T) {
+func TestOnboardingMessageGuidesToVulpineConfig(t *testing.T) {
 	msg := OnboardingMessage()
 	if !strings.Contains(msg, "vulpine config") {
 		t.Errorf("OnboardingMessage() = %q, want to mention `vulpine config`", msg)

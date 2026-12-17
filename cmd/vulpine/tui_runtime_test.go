@@ -17,7 +17,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/llmconfig"
 	"github.com/Zts0hg/vulpine/internal/permission"
 	"github.com/Zts0hg/vulpine/internal/provider"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/runtimejournal"
 	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/Zts0hg/vulpine/internal/session"
@@ -33,7 +33,7 @@ func TestTUIInteractiveTargetCompositionPreservesMultiRunSessionAndCapabilitySur
 		t.Fatal(err)
 	}
 	model := &targetTUIProvider{}
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, Model: "tui-model", EffortOverride: "high", MaxTurns: 4,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 	}
@@ -142,7 +142,7 @@ func TestTUIInteractiveTargetTodoGateStaysOffWithoutVisibleUpdateTodo(t *testing
 	t.Setenv("HOME", t.TempDir())
 	workDir := t.TempDir()
 	model := &targetTUIProvider{}
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, Model: "tui-model", MaxTurns: 4,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 	}
@@ -186,7 +186,7 @@ func TestTUIInteractiveTargetTodoGateStillBlocksWhenUpdateTodoIsVisible(t *testi
 	t.Setenv("HOME", t.TempDir())
 	workDir := t.TempDir()
 	model := &targetTUIProvider{}
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, Model: "tui-model", MaxTurns: 4,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 	}
@@ -222,11 +222,27 @@ func TestTUIInteractiveTargetTodoGateStillBlocksWhenUpdateTodoIsVisible(t *testi
 	}
 }
 
+/* TestFormalPlanProviderIgnoresExtraction exercises a background call that
+ * reaches the shared provider before the test reads the foreground turns. */
+func TestFormalPlanProviderIgnoresExtraction(t *testing.T) {
+	model := &formalPlanTUIProvider{}
+	tools := []schema.ToolDefinition{{Name: "read_file"}, {Name: "edit_file"}, {Name: "write_file"}}
+	if _, err := model.GenerateWithOptions(t.Context(), nil, tools, provider.GenerateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := model.Generate(t.Context(), nil, tools); err != nil {
+		t.Fatal(err)
+	}
+	if got := model.snapshot(); len(got) != 1 {
+		t.Fatalf("foreground calls = %v, want only the direct request", got)
+	}
+}
+
 func TestTUIInteractiveTargetFormalPlanTransitionsThroughReviewedChecklist(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	workDir := t.TempDir()
 	model := &formalPlanTUIProvider{}
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, Model: "tui-model", MaxTurns: 6,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 	}
@@ -268,7 +284,7 @@ func TestTUIInteractiveTargetModelAndEffortChangesAffectOnlyFutureRuns(t *testin
 	var factoryModels []string
 	providers := make(map[string]*modelSnapshotTUIProvider)
 	var savedModel string
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, Model: "model-a", EffortOverride: "high", MaxTurns: 3,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "model-a"},
 	}
@@ -310,7 +326,7 @@ func TestTUIInteractiveTargetModelPersistenceFailureDoesNotUndoValidatedSwitch(t
 	t.Setenv("HOME", t.TempDir())
 	workDir := t.TempDir()
 	providers := make(map[string]*modelSnapshotTUIProvider)
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, Model: "model-a", MaxTurns: 3,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "model-a"},
 	}
@@ -341,7 +357,7 @@ func TestTUIInteractiveTargetCompactionAndRewindUseActiveSessionState(t *testing
 		t.Helper()
 		t.Setenv("HOME", t.TempDir())
 		workDir := t.TempDir()
-		config := foxConfig{
+		config := vulpineConfig{
 			WorkDir: workDir, Model: "tui-model", MaxTurns: 3,
 			ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 		}
@@ -412,7 +428,7 @@ func TestTUIInteractiveTargetForkCarriesParentPermissionEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	var childConfig childruntime.Config
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, Model: "tui-model", MaxTurns: 3,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 		NewChildRunner: func(config childruntime.Config) subagent.Runner {
@@ -460,9 +476,9 @@ func TestTUIRuntimeNonPlanRunDrainsSkillActivationsWithoutSkillTool(t *testing.T
 		runs:        map[session.RunID]tuiRunResources{runID: {skillExposedToModel: false}},
 		activations: runtimeActivations{pending: []string{"activation reminder body"}},
 	}
-	policy, err := composition.newPolicy(context.Background(), foxruntime.RunAssembly{
-		Session: foxruntime.AgentSessionSnapshot{ID: "session-1"},
-		Run:     foxruntime.RunScopeSnapshot{RunID: runID},
+	policy, err := composition.newPolicy(context.Background(), vulpineruntime.RunAssembly{
+		Session: vulpineruntime.AgentSessionSnapshot{ID: "session-1"},
+		Run:     vulpineruntime.RunScopeSnapshot{RunID: runID},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -495,7 +511,7 @@ func TestTUIRuntimeAfterRunReleasesAssemblyResourcesOnEarlyFailure(t *testing.T)
 		}},
 	}
 
-	composition.afterRun(resource, foxruntime.RunResult{RunID: runID}, errors.New("assembly failed"))
+	composition.afterRun(resource, vulpineruntime.RunResult{RunID: runID}, errors.New("assembly failed"))
 
 	if len(composition.runs) != 0 {
 		t.Fatalf("run resources retained after failure: %#v", composition.runs)
@@ -551,8 +567,10 @@ func (p *modelSnapshotTUIProvider) GenerateWithOptions(_ context.Context, messag
 	}}, nil
 }
 
-func (p *formalPlanTUIProvider) Generate(ctx context.Context, messages []schema.Message, definitions []schema.ToolDefinition) (*provider.GenerateResponse, error) {
-	return p.GenerateWithOptions(ctx, messages, definitions, provider.GenerateOptions{})
+/* Generate handles asynchronous memory extraction. The foreground invoker
+ * calls GenerateWithOptions for every plan turn, including checklist updates. */
+func (p *formalPlanTUIProvider) Generate(context.Context, []schema.Message, []schema.ToolDefinition) (*provider.GenerateResponse, error) {
+	return &provider.GenerateResponse{Message: &schema.Message{Role: schema.RoleAssistant, Content: "{}"}}, nil
 }
 
 func (p *formalPlanTUIProvider) GenerateWithOptions(_ context.Context, _ []schema.Message, definitions []schema.ToolDefinition, _ provider.GenerateOptions) (*provider.GenerateResponse, error) {
@@ -668,7 +686,7 @@ func TestTUIInteractiveTargetTodoGateStaysOffForEmptyResolvedSurface(t *testing.
 	t.Setenv("HOME", t.TempDir())
 	workDir := t.TempDir()
 	model := &targetTUIProvider{}
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, Model: "tui-model", MaxTurns: 4,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 	}

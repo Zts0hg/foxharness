@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/Zts0hg/vulpine/agent"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* serviceFixture counts ownership effects independently of borrowed handles. */
@@ -15,8 +15,8 @@ type serviceFixture struct {
 }
 
 /* Capabilities exposes a stable test MCP capability. */
-func (*serviceFixture) Capabilities() []foxruntime.ExternalCapability {
-	return []foxruntime.ExternalCapability{{Name: "mcp_fixture", ReadOnly: true}}
+func (*serviceFixture) Capabilities() []vulpineruntime.ExternalCapability {
+	return []vulpineruntime.ExternalCapability{{Name: "mcp_fixture", ReadOnly: true}}
 }
 
 /* Reconnect counts calls that must remain owner-only. */
@@ -26,7 +26,7 @@ func (s *serviceFixture) Reconnect(context.Context, string) error { s.reconnecte
 func (s *serviceFixture) Close(context.Context) error { s.closed++; return nil }
 
 /* Borrow creates a non-owning handle without closing its parent. */
-func (s *serviceFixture) Borrow() foxruntime.SessionServices {
+func (s *serviceFixture) Borrow() vulpineruntime.SessionServices {
 	s.borrowed++
 	return &serviceFixture{parent: s}
 }

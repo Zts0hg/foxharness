@@ -17,7 +17,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/packageloader"
 	"github.com/Zts0hg/vulpine/internal/permission"
 	"github.com/Zts0hg/vulpine/internal/provider"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/scenarioexec"
 	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/Zts0hg/vulpine/internal/slash/skilltool"
@@ -29,7 +29,7 @@ import (
 /* tuiScenarioAdapter binds the shared dispatcher to one existing interactive core session. */
 type tuiScenarioAdapter struct {
 	composition *tuiRuntimeComposition
-	session     *foxruntime.AgentSession
+	session     *vulpineruntime.AgentSession
 }
 
 /* scenarioPermissionKey carries an invocation's frozen permission view through existing stage factories. */
@@ -62,7 +62,7 @@ func (c *tuiRuntimeComposition) initializePackages(ctx context.Context) error {
 		reserved = append(reserved, command.Name)
 		reserved = append(reserved, command.Aliases...)
 	}
-	profile, _ := foxruntime.ResolveProfile(foxruntime.TUIInteractive)
+	profile, _ := vulpineruntime.ResolveProfile(vulpineruntime.TUIInteractive)
 	owner, err := packageloader.Load(ctx, stores, packageloader.Config{WorkDir: c.workDir, ReservedCommands: reserved, ReservedTools: strings.Split(profile.Snapshot().ToolCeiling, ","), Callbacks: router.Callbacks()})
 	if err != nil {
 		return errors.Join(err, stores.Close())
@@ -84,7 +84,7 @@ func (c *tuiRuntimeComposition) closePackages() error {
 }
 
 /* newSessionServices retains actual MCP ownership and the fixed package generation reference. */
-func (c *tuiRuntimeComposition) newSessionServices(ctx context.Context, snapshot foxruntime.AgentSessionSnapshot) (foxruntime.SessionServices, error) {
+func (c *tuiRuntimeComposition) newSessionServices(ctx context.Context, snapshot vulpineruntime.AgentSessionSnapshot) (vulpineruntime.SessionServices, error) {
 	mcp, err := mcpintegration.Factory(c.store.HomeDir())(ctx, snapshot)
 	if err != nil {
 		return nil, err
@@ -164,14 +164,14 @@ func (a *tuiScenarioAdapter) Invoke(ctx context.Context, command app.ScenarioCom
 				return agent.RunOptions{}, err
 			}
 		}
-		profile, _ := foxruntime.ResolveProfile(foxruntime.TUIInteractive)
+		profile, _ := vulpineruntime.ResolveProfile(vulpineruntime.TUIInteractive)
 		profile = profile.WithExternalCapabilities(a.session.Services().Capabilities())
 		if formal {
-			profile = profile.WithExternalCapabilities([]foxruntime.ExternalCapability{{Name: "submit_plan"}})
+			profile = profile.WithExternalCapabilities([]vulpineruntime.ExternalCapability{{Name: "submit_plan"}})
 		}
 		/* Scenario deadlines are enforced through the invocation and stage
 		 * contexts. Ordinary interactive runs have no profile timeout override. */
-		resolved, err := profile.Resolve(foxruntime.RunSpec{Model: options.Model, Effort: options.Effort, AllowedTools: options.AllowedTools, MaxTurns: options.MaxTurns, CollaborationMode: bound.State.CollaborationMode})
+		resolved, err := profile.Resolve(vulpineruntime.RunSpec{Model: options.Model, Effort: options.Effort, AllowedTools: options.AllowedTools, MaxTurns: options.MaxTurns, CollaborationMode: bound.State.CollaborationMode})
 		if err != nil {
 			return agent.RunOptions{}, err
 		}
@@ -212,7 +212,7 @@ func (a *tuiScenarioAdapter) Invoke(ctx context.Context, command app.ScenarioCom
 		if err != nil {
 			return err
 		}
-		evidence := c.permissionEvidence(resource.stored, foxruntime.RunSnapshot{})
+		evidence := c.permissionEvidence(resource.stored, vulpineruntime.RunSnapshot{})
 		call := schema.ToolCall{ID: scenarioexec.InvocationID(ctx), Name: "skill", Arguments: arguments}
 		return permissions.WithSource(permission.SourceSkill).AuthorizeWithEvidence(tools.WithRunContext(ctx, bound.State.Session.ID, ""), call, evidence, assessment)
 	}, Run: func(ctx context.Context, request agent.RunRequest, observer agent.Observer) (agent.RunResult, error) {
@@ -268,9 +268,9 @@ func (a *tuiScenarioAdapter) fork(ctx context.Context, request scenarioexec.Fork
 	if request.Options.MaxTurns != nil {
 		maxTurns = *request.Options.MaxTurns
 	}
-	child := c.config.NewChildRunner(childruntime.Config{Services: a.session.Services(), ParentTools: request.Options.AllowedTools, Provider: model, WorkDir: c.workDir, HomeDir: c.store.HomeDir(), ParentProfile: childruntime.ParentProfile(foxruntime.TUIInteractive), ProviderProtocol: c.config.ResolvedLLM.Protocol, Model: request.Options.Model, Effort: request.Options.Effort, Permission: permissions, ParentEvidence: c.permissionEvidence(resource.stored, foxruntime.RunSnapshot{}), MaxTurns: maxTurns})
+	child := c.config.NewChildRunner(childruntime.Config{Services: a.session.Services(), ParentTools: request.Options.AllowedTools, Provider: model, WorkDir: c.workDir, HomeDir: c.store.HomeDir(), ParentProfile: childruntime.ParentProfile(vulpineruntime.TUIInteractive), ProviderProtocol: c.config.ResolvedLLM.Protocol, Model: request.Options.Model, Effort: request.Options.Effort, Permission: permissions, ParentEvidence: c.permissionEvidence(resource.stored, vulpineruntime.RunSnapshot{}), MaxTurns: maxTurns})
 	result := scenarioexec.ForkResult{}
-	ctx = childruntime.WithChildObservation(ctx, childruntime.ChildObservation{Observer: app.NewRuntimeNotificationObserver(scenarioNotificationSink{observer: observer}), Completed: func(core foxruntime.ChildRunResult, outer error) {
+	ctx = childruntime.WithChildObservation(ctx, childruntime.ChildObservation{Observer: app.NewRuntimeNotificationObserver(scenarioNotificationSink{observer: observer}), Completed: func(core vulpineruntime.ChildRunResult, outer error) {
 		result.Executed = core.RunID != ""
 		result.Run, _ = scenarioRunResult(app.MapRuntimeRunResult(core.Runtime), outer)
 	}})

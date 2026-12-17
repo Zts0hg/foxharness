@@ -6,24 +6,24 @@ import (
 	"reflect"
 	"sync"
 
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 // RuntimeCoreSession is the runtime capability required by one item-scoped core runner.
 type RuntimeCoreSession interface {
-	Run(context.Context, foxruntime.RunSpec) (foxruntime.RunResult, error)
+	Run(context.Context, vulpineruntime.RunSpec) (vulpineruntime.RunResult, error)
 }
 
 // RuntimeCoreRunnerConfig binds an item-scoped runtime session to Autodev control ports.
 type RuntimeCoreRunnerConfig struct {
 	Session          RuntimeCoreSession
-	BaseSpec         foxruntime.RunSpec
+	BaseSpec         vulpineruntime.RunSpec
 	WorkDir          string
 	SetQuestionAsker func(QuestionAsker)
 	SetModel         func(string) error
 	StagePrompt      func(context.Context, string, string) (string, error)
 	BeforeRun        func(context.Context, CoreAttempt) error
-	AfterRun         func(context.Context, foxruntime.RunResult, error)
+	AfterRun         func(context.Context, vulpineruntime.RunResult, error)
 	Drain            func(context.Context) error
 	Close            func(context.Context) error
 }
@@ -33,7 +33,7 @@ type RuntimeCoreRunner struct {
 	session RuntimeCoreSession
 	config  RuntimeCoreRunnerConfig
 	mu      sync.Mutex
-	spec    foxruntime.RunSpec
+	spec    vulpineruntime.RunSpec
 }
 
 // NewRuntimeCoreRunner validates and freezes one runtime-backed core adapter.
@@ -57,7 +57,7 @@ func (r *RuntimeCoreRunner) Run(ctx context.Context, attempt CoreAttempt, report
 	spec := r.spec
 	r.mu.Unlock()
 	spec.Prompt = attempt.Prompt
-	spec.Observer = foxruntime.RunObserverFunc(func(ctx context.Context, fact foxruntime.RuntimeFact) {
+	spec.Observer = vulpineruntime.RunObserverFunc(func(ctx context.Context, fact vulpineruntime.RuntimeFact) {
 		forwardRuntimeCoreFact(ctx, reporter, fact)
 	})
 
@@ -90,7 +90,7 @@ func (r *RuntimeCoreRunner) Run(ctx context.Context, attempt CoreAttempt, report
 	}
 }
 
-func forwardRuntimeCoreFact(ctx context.Context, reporter CoreReporter, fact foxruntime.RuntimeFact) {
+func forwardRuntimeCoreFact(ctx context.Context, reporter CoreReporter, fact vulpineruntime.RuntimeFact) {
 	if reporter == nil {
 		return
 	}
@@ -186,7 +186,7 @@ func isNilRuntimeCoreSession(value RuntimeCoreSession) bool {
 	}
 }
 
-func cloneRuntimeCoreSpec(spec foxruntime.RunSpec) foxruntime.RunSpec {
+func cloneRuntimeCoreSpec(spec vulpineruntime.RunSpec) vulpineruntime.RunSpec {
 	spec.AllowedTools = cloneToolNames(spec.AllowedTools)
 	if spec.MaxTurns != nil {
 		value := *spec.MaxTurns

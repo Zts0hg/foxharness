@@ -42,13 +42,13 @@ skips unreadable files.
 */
 func DiscoverCommands(workDir, userHome string) (userCmds []*Command, projectCmds []*Command, err error) {
 	userCmds = append(userCmds, loadCommandsFromRoot(userHome, claudeDir, SourceClaudeUser)...)
-	userCmds = append(userCmds, loadCommandsFromRoot(userHome, vulpineDir, SourceFoxUser)...)
+	userCmds = append(userCmds, loadCommandsFromRoot(userHome, vulpineDir, SourceVulpineUser)...)
 
 	if projectRoot := findProjectConfigRoot(workDir, claudeDir); projectRoot != "" {
 		projectCmds = append(projectCmds, loadCommandsFromRoot(projectRoot, claudeDir, SourceClaudeProject)...)
 	}
 	if projectRoot := findProjectConfigRoot(workDir, vulpineDir); projectRoot != "" {
-		projectCmds = append(projectCmds, loadCommandsFromRoot(projectRoot, vulpineDir, SourceFoxProject)...)
+		projectCmds = append(projectCmds, loadCommandsFromRoot(projectRoot, vulpineDir, SourceVulpineProject)...)
 	}
 
 	userCmds = dedupCommands(userCmds)

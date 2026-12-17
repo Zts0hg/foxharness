@@ -149,8 +149,8 @@ Application-owned scenario and package management contracts use only standard-li
 
 ```mermaid
 flowchart TD
-    FOXAPI[vulpine] --> AGENT[agent]
-    FOXAPI --> HOST[internal/agenthost]
+    VULPINEAPI[vulpine] --> AGENT[agent]
+    VULPINEAPI --> HOST[internal/agenthost]
     HELPER[extension] --> AGENT
     HOST --> DISPATCH[internal/scenarioexec]
     HOST --> LOADER[internal/packageloader]

@@ -168,7 +168,7 @@ func TestCoreLibraryBaselineTUIInFlightModelAndEffort(t *testing.T) {
 		entered:      make(chan struct{}),
 		release:      make(chan struct{}),
 	}
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, Model: "model-a", EffortOverride: "high", MaxTurns: 3,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "model-a"},
 	}

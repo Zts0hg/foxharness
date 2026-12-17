@@ -4,7 +4,7 @@ import (
 	"context"
 	"reflect"
 
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* NotificationKind identifies one UI-neutral ordered run observation. */
@@ -49,7 +49,7 @@ type Notification struct {
 }
 
 /* MapRuntimeFact converts one runtime fact into its application-owned projection. */
-func MapRuntimeFact(source foxruntime.RuntimeFact) Notification {
+func MapRuntimeFact(source vulpineruntime.RuntimeFact) Notification {
 	return Notification{
 		SessionID: string(source.SessionID), RunID: string(source.RunID),
 		Kind: NotificationKind(source.Fact.Kind), Sequence: source.Fact.Sequence,
@@ -60,7 +60,7 @@ func MapRuntimeFact(source foxruntime.RuntimeFact) Notification {
 }
 
 /* MapRuntimeRunResult converts one runtime result into a defensive application DTO. */
-func MapRuntimeRunResult(source foxruntime.RunResult) RunOutcome {
+func MapRuntimeRunResult(source vulpineruntime.RunResult) RunOutcome {
 	var warnings []Warning
 	if source.Warnings != nil {
 		warnings = make([]Warning, len(source.Warnings))
@@ -90,12 +90,12 @@ type runtimeNotificationObserver struct {
 	sink NotificationSink
 }
 
-func (o runtimeNotificationObserver) ObserveRunFact(ctx context.Context, fact foxruntime.RuntimeFact) {
+func (o runtimeNotificationObserver) ObserveRunFact(ctx context.Context, fact vulpineruntime.RuntimeFact) {
 	o.sink.Notify(ctx, MapRuntimeFact(fact))
 }
 
 /* NewRuntimeNotificationObserver maps the canonical runtime stream to one application sink. */
-func NewRuntimeNotificationObserver(sink NotificationSink) foxruntime.RunObserver {
+func NewRuntimeNotificationObserver(sink NotificationSink) vulpineruntime.RunObserver {
 	if isNilNotificationSink(sink) {
 		return nil
 	}

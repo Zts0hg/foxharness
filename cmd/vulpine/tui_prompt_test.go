@@ -19,7 +19,7 @@ import (
 func TestTUIRunKeepsBaselineBasePromptRules(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	model := &systemPromptTUIProvider{}
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: t.TempDir(), Model: "tui-model", MaxTurns: 4,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 	}
@@ -55,7 +55,7 @@ func TestTUIRunKeepsBaselineBasePromptRules(t *testing.T) {
 func TestTUIRestrictedRunKeepsBaselineBasePromptRules(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	model := &systemPromptTUIProvider{}
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: t.TempDir(), Model: "tui-model", MaxTurns: 4,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 	}

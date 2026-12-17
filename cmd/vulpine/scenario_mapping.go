@@ -7,7 +7,7 @@ import (
 
 	"github.com/Zts0hg/vulpine/agent"
 	"github.com/Zts0hg/vulpine/internal/app"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* scenarioFailure maps only owned diagnostic values across the application boundary. */
@@ -62,10 +62,10 @@ func scenarioErrorCode(err error) agent.ErrorCode {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		code = agent.CodeCancelled
 	}
-	if errors.Is(err, foxruntime.ErrSessionRecoveryRequired) {
+	if errors.Is(err, vulpineruntime.ErrSessionRecoveryRequired) {
 		code = agent.CodeRecoveryRequired
 	}
-	if errors.Is(err, foxruntime.ErrSessionClosed) {
+	if errors.Is(err, vulpineruntime.ErrSessionClosed) {
 		code = agent.CodeSessionClosed
 	}
 	return code

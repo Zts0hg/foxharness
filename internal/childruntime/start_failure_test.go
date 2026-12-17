@@ -9,7 +9,7 @@ import (
 
 	"github.com/Zts0hg/vulpine/internal/packageconfig"
 	"github.com/Zts0hg/vulpine/internal/packageloader"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/session"
 	"github.com/Zts0hg/vulpine/internal/subagent"
 )
@@ -17,16 +17,16 @@ import (
 /* trackedChildBorrow controls cancellation precisely after the real owner acquires a child reference. */
 type trackedChildBorrow struct {
 	/* SessionServices retains the parent capability owner. */
-	foxruntime.SessionServices
+	vulpineruntime.SessionServices
 	cancel   context.CancelFunc
-	borrowed foxruntime.SessionServices
+	borrowed vulpineruntime.SessionServices
 	closes   atomic.Int32
 }
 
 /* Borrow acquires the real reference before triggering the optional cancellation. */
-func (s *trackedChildBorrow) Borrow() foxruntime.SessionServices {
+func (s *trackedChildBorrow) Borrow() vulpineruntime.SessionServices {
 	s.borrowed = s.SessionServices.(interface {
-		Borrow() foxruntime.SessionServices
+		Borrow() vulpineruntime.SessionServices
 	}).Borrow()
 	if s.cancel != nil {
 		s.cancel()
@@ -37,7 +37,7 @@ func (s *trackedChildBorrow) Borrow() foxruntime.SessionServices {
 /* trackedBorrowedServices verifies exactly one lifecycle release with a live cleanup context. */
 type trackedBorrowedServices struct {
 	/* SessionServices owns the actual child reference. */
-	foxruntime.SessionServices
+	vulpineruntime.SessionServices
 	closes *atomic.Int32
 }
 
@@ -86,8 +86,8 @@ func TestChildStartFailureReleasesBorrowedServices(t *testing.T) {
 			}
 			var runErr error
 			if strings.HasPrefix(mode, "initialize") {
-				h, err := foxruntime.NewRuntimeHarness(session.NewFileStoreWithHome(work, home), foxruntime.HarnessDependencies{
-					InitializeSession: func(context.Context, foxruntime.AgentSessionSnapshot) error {
+				h, err := vulpineruntime.NewRuntimeHarness(session.NewFileStoreWithHome(work, home), vulpineruntime.HarnessDependencies{
+					InitializeSession: func(context.Context, vulpineruntime.AgentSessionSnapshot) error {
 						if mode == "initialize panic" {
 							panic("fixture initialization")
 						}
@@ -97,11 +97,11 @@ func TestChildStartFailureReleasesBorrowedServices(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				runner, err := h.NewChildRunnerFromFrozenParent(foxruntime.FrozenParentRun{Profile: foxruntime.CLIExec, SessionID: "parent", RunID: "parent-run", WorkDir: work, AllowedTools: []string{}, Services: tracked, Context: ctx})
+				runner, err := h.NewChildRunnerFromFrozenParent(vulpineruntime.FrozenParentRun{Profile: vulpineruntime.CLIExec, SessionID: "parent", RunID: "parent-run", WorkDir: work, AllowedTools: []string{}, Services: tracked, Context: ctx})
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, runErr = runner.Run(ctx, foxruntime.ChildRunRequest{InvocationID: "child-invocation", Task: "inspect", Depth: 1})
+				_, runErr = runner.Run(ctx, vulpineruntime.ChildRunRequest{InvocationID: "child-invocation", Task: "inspect", Depth: 1})
 			} else {
 				runner := New(Config{Provider: &captureProvider{}, HomeDir: home, WorkDir: work, ParentProfile: CLIExec, Services: tracked, ParentTools: []string{}})
 				_, runErr = runner.Run(ctx, subagent.Request{ParentSessionID: "parent", ParentRunID: "parent-run", Task: "inspect", Depth: 1})

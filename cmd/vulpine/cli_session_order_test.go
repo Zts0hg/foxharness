@@ -16,7 +16,7 @@ import (
 func TestCLIRuntimeSelectsSessionBeforeProviderConstruction(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	workDir := t.TempDir()
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, SessionID: "missing-session", Model: "cli-model",
 		ResolvedLLM: llmconfig.ResolvedConfig{},
 	}

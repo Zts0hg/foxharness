@@ -98,6 +98,11 @@ func TestMakeSnapshot(t *testing.T) {
 	if err := os.WriteFile(filePath, []byte("v2"), 0644); err != nil {
 		t.Fatalf("WriteFile(v2) error = %v", err)
 	}
+	/* A coarse filesystem clock can date a same-size edit before the backup. */
+	edited := cp.State().Snapshots[0].TrackedFileBackups[filePath].BackupTime.Add(time.Second)
+	if err := os.Chtimes(filePath, edited, edited); err != nil {
+		t.Fatal(err)
+	}
 	if err := cp.MakeSnapshot("2"); err != nil {
 		t.Fatalf("MakeSnapshot(2) error = %v", err)
 	}

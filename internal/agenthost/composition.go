@@ -13,7 +13,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/packageconfig"
 	"github.com/Zts0hg/vulpine/internal/packageloader"
 	"github.com/Zts0hg/vulpine/internal/permission"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/scenarioexec"
 	"github.com/Zts0hg/vulpine/internal/session"
 	"github.com/Zts0hg/vulpine/internal/slash"
@@ -25,7 +25,7 @@ type composition struct {
 	config   agent.Config
 	models   map[string]llmconfig.ResolvedConfig
 	store    *session.FileStore
-	harness  *foxruntime.RuntimeHarness
+	harness  *vulpineruntime.RuntimeHarness
 	stores   *packageconfig.Stores
 	packages *packageloader.Owner
 	router   *scenarioexec.Router
@@ -40,7 +40,7 @@ func newComposition(ctx context.Context, config agent.Config) (*composition, err
 	if err != nil {
 		return nil, err
 	}
-	profile, _ := foxruntime.ResolveProfile(foxruntime.Embedded)
+	profile, _ := vulpineruntime.ResolveProfile(vulpineruntime.Embedded)
 	reserved := strings.Split(profile.Snapshot().ToolCeiling, ",")
 	/* Approval evidence trusts answers attributed to these identities even
 	 * when an embedded host has no interactive question tool. */
@@ -72,7 +72,7 @@ func newComposition(ctx context.Context, config agent.Config) (*composition, err
 		return nil, errors.Join(err, stores.Close())
 	}
 	c := &composition{config: config, models: models, store: session.NewFileStoreWithHome(config.WorkDir, config.UserHome), stores: stores, packages: owner, router: router}
-	c.harness, err = foxruntime.NewRuntimeHarness(c.store, c.dependencies())
+	c.harness, err = vulpineruntime.NewRuntimeHarness(c.store, c.dependencies())
 	if err != nil {
 		return nil, errors.Join(err, c.close(context.Background()))
 	}
@@ -80,7 +80,7 @@ func newComposition(ctx context.Context, config agent.Config) (*composition, err
 }
 
 /* newServices creates per-session memory and owns an MCP handle plus a package lease reference. */
-func (c *composition) newServices(ctx context.Context, snapshot foxruntime.AgentSessionSnapshot) (foxruntime.SessionServices, error) {
+func (c *composition) newServices(ctx context.Context, snapshot vulpineruntime.AgentSessionSnapshot) (vulpineruntime.SessionServices, error) {
 	if snapshot.WorkDir != c.config.WorkDir {
 		return nil, fmt.Errorf("session workspace differs from the host workspace")
 	}
@@ -114,19 +114,19 @@ type sessionResources struct {
 }
 
 /* run creates run-local dependency ownership and delegates exactly once to core admission and execution. */
-func (c *composition) run(ctx context.Context, s *foxruntime.AgentSession, request agent.RunRequest, observer foxruntime.RunObserver) (foxruntime.RunResult, error) {
+func (c *composition) run(ctx context.Context, s *vulpineruntime.AgentSession, request agent.RunRequest, observer vulpineruntime.RunObserver) (vulpineruntime.RunResult, error) {
 	if err := ctx.Err(); err != nil {
-		return foxruntime.RunResult{}, err
+		return vulpineruntime.RunResult{}, err
 	}
 	if strings.TrimSpace(request.Prompt) == "" {
-		return foxruntime.RunResult{}, fmt.Errorf("run prompt is required")
+		return vulpineruntime.RunResult{}, fmt.Errorf("run prompt is required")
 	}
 	model, spec, err := c.resolveOptions(request.Options)
 	if err != nil {
-		return foxruntime.RunResult{}, err
+		return vulpineruntime.RunResult{}, err
 	}
 	if s == nil || s.Snapshot().WorkDir != c.config.WorkDir {
-		return foxruntime.RunResult{}, fmt.Errorf("session workspace differs from the host workspace")
+		return vulpineruntime.RunResult{}, fmt.Errorf("session workspace differs from the host workspace")
 	}
 	spec.Prompt = request.Prompt
 	spec.DisplayPrompt = request.DisplayPrompt

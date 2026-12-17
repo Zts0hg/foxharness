@@ -9,7 +9,7 @@ import (
 
 	"github.com/Zts0hg/vulpine/agent"
 	"github.com/Zts0hg/vulpine/internal/childruntime"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/scenarioexec"
 	"github.com/Zts0hg/vulpine/internal/session"
 	"github.com/Zts0hg/vulpine/internal/tools"
@@ -18,7 +18,7 @@ import (
 /* embeddedSession adds nonblocking outer operation admission around authoritative core sessions. */
 type embeddedSession struct {
 	host                              *host
-	core                              *foxruntime.AgentSession
+	core                              *vulpineruntime.AgentSession
 	defaults                          agent.RunOptions
 	mu                                sync.Mutex
 	active, closing, closed, cleaning bool

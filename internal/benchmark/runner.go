@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"time"
 
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* HarnessFactory creates a benchmark runtime harness for one immutable case. */
@@ -22,8 +22,8 @@ type HarnessFactory func(ctx context.Context, workDir string, c *Case) (*Harness
 
 /* Harness contains one runtime-owned session and its immutable benchmark run input. */
 type Harness struct {
-	Session         *foxruntime.AgentSession
-	RunSpec         foxruntime.RunSpec
+	Session         *vulpineruntime.AgentSession
+	RunSpec         vulpineruntime.RunSpec
 	RuntimeFidelity RuntimeFidelity
 }
 
@@ -34,7 +34,7 @@ type Runner struct {
 	cleanupTimeout  func() time.Duration
 	createWorkspace func() (string, error)
 	removeWorkspace func(context.Context, string) error
-	closeSession    func(*foxruntime.AgentSession, time.Duration) error
+	closeSession    func(*vulpineruntime.AgentSession, time.Duration) error
 }
 
 const (
@@ -284,14 +284,14 @@ func (r *Runner) RunRepeat(ctx context.Context, c *Case, repeatIndex int) (retur
 	return result, nil
 }
 
-func (r *Runner) closeRuntimeSession(agentSession *foxruntime.AgentSession) error {
+func (r *Runner) closeRuntimeSession(agentSession *vulpineruntime.AgentSession) error {
 	if r.closeSession != nil {
 		return r.closeSession(agentSession, r.cleanupTimeoutOrDefault())
 	}
 	return closeRuntimeSession(agentSession, r.cleanupTimeoutOrDefault())
 }
 
-func closeRuntimeSession(agentSession *foxruntime.AgentSession, timeout time.Duration) error {
+func closeRuntimeSession(agentSession *vulpineruntime.AgentSession, timeout time.Duration) error {
 	cleanupCtx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	recoverErr := agentSession.RecoverRunFinish(cleanupCtx)

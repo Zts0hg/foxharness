@@ -8,19 +8,19 @@ import (
 	"github.com/Zts0hg/vulpine/internal/app"
 	"github.com/Zts0hg/vulpine/internal/mcpauth"
 	"github.com/Zts0hg/vulpine/internal/mcpconfig"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"time"
 )
 
 /* Manager implements management for a workspace and an optional active session. */
 type Manager struct {
 	home, work string
-	current    func() *foxruntime.AgentSession
+	current    func() *vulpineruntime.AgentSession
 	Connector  Connector
 }
 
 /* NewManager uses current for TUI ownership; nil denotes an independent CLI process. */
-func NewManager(home, work string, current func() *foxruntime.AgentSession) *Manager {
+func NewManager(home, work string, current func() *vulpineruntime.AgentSession) *Manager {
 	return &Manager{home: home, work: work, current: current}
 }
 
@@ -52,7 +52,7 @@ func (m *Manager) ExecuteMCP(ctx context.Context, c app.MCPCommand, prompt app.M
 			if s := m.current(); s != nil {
 				services := s.Services()
 				if provider, ok := services.(interface {
-					MCPServices() (foxruntime.SessionServices, error)
+					MCPServices() (vulpineruntime.SessionServices, error)
 				}); ok {
 					services, err = provider.MCPServices()
 					if err != nil {

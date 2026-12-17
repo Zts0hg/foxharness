@@ -86,7 +86,7 @@ func TestTUIRestrictedFormalPlanRunWithFullLifecycleToolsetRuns(t *testing.T) {
 /* newFormalPlanRestrictionStartup builds one TUI startup for restriction tests. */
 func newFormalPlanRestrictionStartup(t *testing.T, model provider.LLMProvider) tui.Startup {
 	t.Helper()
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: t.TempDir(), Model: "tui-model", MaxTurns: 6,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 	}

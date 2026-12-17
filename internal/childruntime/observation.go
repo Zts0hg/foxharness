@@ -3,15 +3,15 @@ package childruntime
 import (
 	"context"
 
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* ChildObservation captures canonical child evidence before legacy report adaptation. */
 type ChildObservation struct {
 	/* Observer receives live correlated runtime facts in their original order. */
-	Observer foxruntime.RunObserver
+	Observer vulpineruntime.RunObserver
 	/* Completed receives the full result and final outer error after runtime cleanup. It runs only when runtime.ChildRunner was entered; earlier adapter failures return normally. */
-	Completed func(foxruntime.ChildRunResult, error)
+	Completed func(vulpineruntime.ChildRunResult, error)
 }
 
 /* childObservationKey scopes observation to one invocation context. */
@@ -29,11 +29,11 @@ func observationFromContext(ctx context.Context) ChildObservation {
 }
 
 /* complete delivers owned result slices without changing the canonical outcome. */
-func (o ChildObservation) complete(result foxruntime.ChildRunResult, err error) {
+func (o ChildObservation) complete(result vulpineruntime.ChildRunResult, err error) {
 	if o.Completed == nil {
 		return
 	}
 	result.Runtime.ArtifactPaths = append([]string(nil), result.Runtime.ArtifactPaths...)
-	result.Runtime.Warnings = append([]foxruntime.RunWarning(nil), result.Runtime.Warnings...)
+	result.Runtime.Warnings = append([]vulpineruntime.RunWarning(nil), result.Runtime.Warnings...)
 	o.Completed(result, err)
 }

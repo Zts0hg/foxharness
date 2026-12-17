@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"github.com/Zts0hg/vulpine/internal/app"
 	"github.com/Zts0hg/vulpine/internal/engine"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"testing"
 )
 
@@ -36,7 +36,7 @@ func TestScenarioObservationPreservesRuntimeCause(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var got app.ScenarioNotification
 			sink := scenarioNotificationSink{observer: scenarioObserver(scenarioSinkFunc(func(_ context.Context, event app.ScenarioNotification) { got = event }))}
-			fact := app.MapRuntimeFact(foxruntime.RuntimeFact{SessionID: "session", RunID: "run", Cause: tc.cause, Fact: engine.Fact{Kind: engine.FactRunError, Content: tc.cause.Error(), IsError: true}})
+			fact := app.MapRuntimeFact(vulpineruntime.RuntimeFact{SessionID: "session", RunID: "run", Cause: tc.cause, Fact: engine.Fact{Kind: engine.FactRunError, Content: tc.cause.Error(), IsError: true}})
 			sink.Notify(context.Background(), fact)
 			if got.Failure == nil || got.Failure.Code != tc.want || !errors.Is(got.Failure, tc.cause) || got.Failure.Message != tc.cause.Error() || got.Fact.RunID != "run" {
 				t.Fatalf("cause lost through application mapping: %+v failure=%+v", got, got.Failure)

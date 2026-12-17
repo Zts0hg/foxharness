@@ -15,8 +15,8 @@ import (
 	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
-/* TestFoxMountsExternalToolsBeforePermissionsAndSelection covers the shared CLI/TUI composition seam. */
-func TestFoxMountsExternalToolsBeforePermissionsAndSelection(t *testing.T) {
+/* TestVulpineMountsExternalToolsBeforePermissionsAndSelection covers the shared CLI/TUI composition seam. */
+func TestVulpineMountsExternalToolsBeforePermissionsAndSelection(t *testing.T) {
 	stores, err := packageconfig.OpenStores(t.TempDir(), t.TempDir())
 	if err != nil {
 		t.Fatal(err)

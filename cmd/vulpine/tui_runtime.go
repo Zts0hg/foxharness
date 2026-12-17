@@ -37,7 +37,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/planruntime"
 	"github.com/Zts0hg/vulpine/internal/provider"
 	"github.com/Zts0hg/vulpine/internal/registryexec"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/runtimecompaction"
 	"github.com/Zts0hg/vulpine/internal/runtimejournal"
 	"github.com/Zts0hg/vulpine/internal/scenarioexec"
@@ -71,12 +71,12 @@ type tuiSessionResources struct {
  * engine prepares an invocation, so presentation reads the same
  * tool-overhead-inclusive estimate the engine budgets against. */
 type contextEstimatePublisher struct {
-	inner     foxruntime.ContextCompactor
+	inner     vulpineruntime.ContextCompactor
 	mechanism *compaction.Compactor
 	publish   func(used int, window int)
 }
 
-func (p *contextEstimatePublisher) Compact(ctx context.Context, request foxruntime.ContextCompactionRequest) (foxruntime.ContextCompactionProposal, error) {
+func (p *contextEstimatePublisher) Compact(ctx context.Context, request vulpineruntime.ContextCompactionRequest) (vulpineruntime.ContextCompactionProposal, error) {
 	proposal, err := p.inner.Compact(ctx, request)
 	if err != nil {
 		return proposal, err
@@ -93,7 +93,7 @@ func (p *contextEstimatePublisher) Compact(ctx context.Context, request foxrunti
 	return proposal, nil
 }
 
-func (p *contextEstimatePublisher) CheckContext(ctx context.Context, request foxruntime.ContextBudgetRequest) error {
+func (p *contextEstimatePublisher) CheckContext(ctx context.Context, request vulpineruntime.ContextBudgetRequest) error {
 	messages := request.Messages
 	if len(request.EstimateMessages) > 0 {
 		messages = request.EstimateMessages
@@ -169,15 +169,15 @@ func runExposesTodoUpdateTool(run tuiRunResources) bool {
 type tuiRuntimeComposition struct {
 	mu sync.Mutex
 
-	config          foxConfig
+	config          vulpineConfig
 	workDir         string
 	store           *session.FileStore
-	harness         *foxruntime.RuntimeHarness
+	harness         *vulpineruntime.RuntimeHarness
 	providerFactory tuiProviderFactory
 	providers       map[string]provider.LLMProvider
 	resources       map[session.ID]*tuiSessionResources
 	runs            map[session.RunID]tuiRunResources
-	current         *foxruntime.AgentSession
+	current         *vulpineruntime.AgentSession
 	model           string
 	effort          string
 
@@ -212,13 +212,13 @@ type tuiRuntimeComposition struct {
 	onModelChange    func(string) error
 }
 
-func newTUIStartup(ctx context.Context, config foxConfig, interactions tui.Interactions, onModelChange func(string) error) (tui.Startup, error) {
+func newTUIStartup(ctx context.Context, config vulpineConfig, interactions tui.Interactions, onModelChange func(string) error) (tui.Startup, error) {
 	return newTUIStartupWithProviderFactory(ctx, config, interactions, provider.NewProvider, onModelChange)
 }
 
 func newTUIStartupWithProviderFactory(
 	ctx context.Context,
-	config foxConfig,
+	config vulpineConfig,
 	interactions tui.Interactions,
 	providerFactory tuiProviderFactory,
 	onModelChange func(string) error,
@@ -291,13 +291,13 @@ func newTUIStartupWithProviderFactory(
 		slash.WithForkRunner(&tuiForkRunner{composition: composition}),
 	)
 
-	dependencies := foxruntime.HarnessDependencies{
+	dependencies := vulpineruntime.HarnessDependencies{
 		NewSessionServices: composition.newSessionServices,
 		InitializeSession:  composition.initializeSession,
-		NewArtifactJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.SessionArtifactJournal, error) {
+		NewArtifactJournal: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.SessionArtifactJournal, error) {
 			return composition.journals.get(assembly)
 		},
-		NewTelemetryJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.TelemetryJournal, error) {
+		NewTelemetryJournal: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.TelemetryJournal, error) {
 			return composition.journals.get(assembly)
 		},
 		NewModel:   composition.newModel,
@@ -305,19 +305,19 @@ func newTUIStartupWithProviderFactory(
 		NewPolicy:  composition.newPolicy,
 		NewContext: composition.newContext,
 	}
-	composition.harness, err = foxruntime.NewRuntimeHarness(store, dependencies)
+	composition.harness, err = vulpineruntime.NewRuntimeHarness(store, dependencies)
 	if err != nil {
 		composition.extractionCancel()
 		return tui.Startup{}, err
 	}
-	if err := composition.initializeSession(ctx, foxruntime.AgentSessionSnapshot{
-		ID: stored.ID, Profile: foxruntime.TUIInteractive, Source: stored.Source,
+	if err := composition.initializeSession(ctx, vulpineruntime.AgentSessionSnapshot{
+		ID: stored.ID, Profile: vulpineruntime.TUIInteractive, Source: stored.Source,
 		WorkDir: stored.WorkDir, RootDir: stored.RootDir,
 	}); err != nil {
 		composition.extractionCancel()
 		return tui.Startup{}, err
 	}
-	agentSession, err := composition.harness.OpenSession(ctx, foxruntime.TUIInteractive, stored.ID)
+	agentSession, err := composition.harness.OpenSession(ctx, vulpineruntime.TUIInteractive, stored.ID)
 	if err != nil {
 		composition.extractionCancel()
 		return tui.Startup{}, err
@@ -333,13 +333,13 @@ func newTUIStartupWithProviderFactory(
 	application, err := app.NewInteractiveRuntimeApplication(app.InteractiveRuntimeApplicationConfig{
 		Initial: binding,
 		NewSession: func(ctx context.Context) (app.InteractiveRuntimeBinding, error) {
-			next, err := composition.harness.CreateSession(ctx, foxruntime.TUIInteractive, foxruntime.SessionOptions{WorkDir: workDir})
+			next, err := composition.harness.CreateSession(ctx, vulpineruntime.TUIInteractive, vulpineruntime.SessionOptions{WorkDir: workDir})
 			if err != nil {
 				return app.InteractiveRuntimeBinding{}, err
 			}
 			return composition.bind(next)
 		},
-		RunSpec: foxruntime.RunSpec{
+		RunSpec: vulpineruntime.RunSpec{
 			ProviderProtocol: strings.ToLower(strings.TrimSpace(config.ResolvedLLM.Protocol)), WorkDir: workDir,
 			MaxTurns: &maxTurns, Thinking: &thinking,
 		},
@@ -362,7 +362,7 @@ func newTUIStartupWithProviderFactory(
 	composition.application = application
 	composition.mu.Unlock()
 	return tui.Startup{
-		MCP: mcpintegration.NewManager(store.HomeDir(), workDir, func() *foxruntime.AgentSession {
+		MCP: mcpintegration.NewManager(store.HomeDir(), workDir, func() *vulpineruntime.AgentSession {
 			composition.mu.Lock()
 			defer composition.mu.Unlock()
 			return composition.current
@@ -385,7 +385,7 @@ func newTUIStartupWithProviderFactory(
 	}, nil
 }
 
-func (c *tuiRuntimeComposition) initializeSession(_ context.Context, snapshot foxruntime.AgentSessionSnapshot) error {
+func (c *tuiRuntimeComposition) initializeSession(_ context.Context, snapshot vulpineruntime.AgentSessionSnapshot) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.resources[snapshot.ID] != nil {
@@ -465,7 +465,7 @@ func (c *tuiRuntimeComposition) changeModel(model string) error {
  * from a fresh instance, so the first threshold check runs with zero tool
  * overhead and a cleared failure breaker instead of inheriting the previous
  * run's mutable compaction state. */
-func (c *tuiRuntimeComposition) compactor(resource *tuiSessionResources, assembly foxruntime.RunAssembly, modelProvider provider.LLMProvider) (*compaction.Compactor, error) {
+func (c *tuiRuntimeComposition) compactor(resource *tuiSessionResources, assembly vulpineruntime.RunAssembly, modelProvider provider.LLMProvider) (*compaction.Compactor, error) {
 	resource.compactorsMu.Lock()
 	defer resource.compactorsMu.Unlock()
 	if current := resource.compactors[assembly.Run.RunID]; current != nil {
@@ -488,7 +488,7 @@ func newTUICompactor(resource *tuiSessionResources, model string, modelProvider 
 	return compaction.NewCompactor(modelProvider, config)
 }
 
-func (c *tuiRuntimeComposition) newModel(_ context.Context, assembly foxruntime.RunAssembly) (engine.ModelInvoker, error) {
+func (c *tuiRuntimeComposition) newModel(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ModelInvoker, error) {
 	modelProvider, err := c.providerFor(assembly.Run.Model)
 	if err != nil {
 		return nil, err
@@ -508,7 +508,7 @@ func (c *tuiRuntimeComposition) newModel(_ context.Context, assembly foxruntime.
 	return journal.WrapModel(modelinvoke.New(modelProvider, modelinvoke.Config{ResolveImage: media.NewStore(assembly.Session.RootDir).Resolve, OnSuccess: compactor.ResetCircuitBreaker, Streaming: true})), nil
 }
 
-func (c *tuiRuntimeComposition) newTools(ctx context.Context, assembly foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+func (c *tuiRuntimeComposition) newTools(ctx context.Context, assembly vulpineruntime.RunAssembly) (engine.ToolExecutor, error) {
 	resource, err := c.resource(assembly.Session.ID)
 	if err != nil {
 		return nil, err
@@ -581,7 +581,7 @@ func (c *tuiRuntimeComposition) resetCollaboration() {
 	}
 }
 
-func (c *tuiRuntimeComposition) buildToolRegistry(assembly foxruntime.RunAssembly, resource *tuiSessionResources, modelProvider provider.LLMProvider, selected ...*permission.Coordinator) (tools.Registry, bool) {
+func (c *tuiRuntimeComposition) buildToolRegistry(assembly vulpineruntime.RunAssembly, resource *tuiSessionResources, modelProvider provider.LLMProvider, selected ...*permission.Coordinator) (tools.Registry, bool) {
 	permissions := c.permissions
 	if len(selected) > 0 {
 		permissions = selected[0]
@@ -600,9 +600,9 @@ func (c *tuiRuntimeComposition) buildToolRegistry(assembly foxruntime.RunAssembl
 	if c.config.NewChildRunner != nil {
 		child = c.config.NewChildRunner(childruntime.Config{
 			Services: assembly.Services, ParentTools: assembly.AllowedTools,
-			Provider: modelProvider, WorkDir: c.workDir, HomeDir: c.store.HomeDir(), ParentProfile: childruntime.ParentProfile(foxruntime.TUIInteractive),
+			Provider: modelProvider, WorkDir: c.workDir, HomeDir: c.store.HomeDir(), ParentProfile: childruntime.ParentProfile(vulpineruntime.TUIInteractive),
 			ProviderProtocol: assembly.Spec.ProviderProtocol, Model: assembly.Run.Model, Effort: assembly.Run.Effort,
-			Permission: permissions, ParentEvidence: c.permissionEvidence(resource.stored, foxruntime.RunSnapshot{}),
+			Permission: permissions, ParentEvidence: c.permissionEvidence(resource.stored, vulpineruntime.RunSnapshot{}),
 		})
 	}
 	registry.Register(subagent.NewTool(child, string(assembly.Session.ID)))
@@ -619,7 +619,7 @@ func (c *tuiRuntimeComposition) buildToolRegistry(assembly foxruntime.RunAssembl
 	return registry, skillRegistered
 }
 
-func (c *tuiRuntimeComposition) newPolicy(_ context.Context, assembly foxruntime.RunAssembly) (engine.TurnPolicy, error) {
+func (c *tuiRuntimeComposition) newPolicy(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.TurnPolicy, error) {
 	c.mu.Lock()
 	run := c.runs[assembly.Run.RunID]
 	c.mu.Unlock()
@@ -656,7 +656,7 @@ func (c *tuiRuntimeComposition) newPolicy(_ context.Context, assembly foxruntime
 	}}), nil
 }
 
-func (c *tuiRuntimeComposition) newContext(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.ContextCollector, foxruntime.ContextCompactor, error) {
+func (c *tuiRuntimeComposition) newContext(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.ContextCollector, vulpineruntime.ContextCompactor, error) {
 	resource, err := c.resource(assembly.Session.ID)
 	if err != nil {
 		return nil, nil, err
@@ -672,7 +672,7 @@ func (c *tuiRuntimeComposition) newContext(_ context.Context, assembly foxruntim
 	/* TUI runs always keep the full base prompt; allowed-tools restrictions
 	 * only filter the run's tool surface (see
 	 * ContextCollectionRequest.RestrictedTools). */
-	collector := foxruntime.NewPromptCollector(c.workDir).
+	collector := vulpineruntime.NewPromptCollector(c.workDir).
 		WithInteractiveAsk(true).
 		WithMemory(resource.memory.WorkingMemoryPath()).
 		WithAutoMemory(c.autoMemory, automemory.GuidanceForPrompt(assembly.Spec.Prompt, assembly.Spec.DisplayPrompt, assembly.Spec.UntrustedPrompt)).
@@ -686,7 +686,7 @@ func (c *tuiRuntimeComposition) newContext(_ context.Context, assembly foxruntim
 	}, nil
 }
 
-func (c *tuiRuntimeComposition) bind(agentSession *foxruntime.AgentSession) (app.InteractiveRuntimeBinding, error) {
+func (c *tuiRuntimeComposition) bind(agentSession *vulpineruntime.AgentSession) (app.InteractiveRuntimeBinding, error) {
 	resource, err := c.resource(agentSession.Snapshot().ID)
 	if err != nil {
 		return app.InteractiveRuntimeBinding{}, err
@@ -735,7 +735,7 @@ func (c *tuiRuntimeComposition) bind(agentSession *foxruntime.AgentSession) (app
 			}
 			return nil
 		},
-		AfterRun: func(_ context.Context, result foxruntime.RunResult, runErr error) {
+		AfterRun: func(_ context.Context, result vulpineruntime.RunResult, runErr error) {
 			c.afterRun(resource, result, runErr)
 		},
 		Close: func(ctx context.Context) error {
@@ -765,11 +765,11 @@ func (c *tuiRuntimeComposition) sessionState(resource *tuiSessionResources) app.
 /* runArmsMemoryExtraction reports whether one finished run arms the post-run
  * memory extraction hook: the run must have returned a baseline result, which
  * mid-run persistence and model failures never do. */
-func runArmsMemoryExtraction(result foxruntime.RunResult) bool {
+func runArmsMemoryExtraction(result vulpineruntime.RunResult) bool {
 	return result.ReturnedResult()
 }
 
-func (c *tuiRuntimeComposition) afterRun(resource *tuiSessionResources, result foxruntime.RunResult, runErr error) {
+func (c *tuiRuntimeComposition) afterRun(resource *tuiSessionResources, result vulpineruntime.RunResult, runErr error) {
 	if result.RunID == "" {
 		return
 	}
@@ -860,7 +860,7 @@ func (c *tuiRuntimeComposition) validateFormalPlanAllowedTools(command app.RunCo
 	return nil
 }
 
-func (c *tuiRuntimeComposition) permissionEvidence(stored *session.StoredSession, spec foxruntime.RunSnapshot) permission.EvidenceProvider {
+func (c *tuiRuntimeComposition) permissionEvidence(stored *session.StoredSession, spec vulpineruntime.RunSnapshot) permission.EvidenceProvider {
 	/* Generated-input provenance takes precedence over display text. Legacy
 	 * slash displays retain their existing direct-user evidence semantics. */
 	trustPrompt := !spec.UntrustedPrompt && (spec.DisplayPrompt == "" || spec.DisplayPrompt == spec.Prompt)
@@ -948,7 +948,7 @@ func tuiRewindTargets(resource *tuiSessionResources) ([]app.RewindTarget, error)
 	return targets, nil
 }
 
-func (c *tuiRuntimeComposition) compact(ctx context.Context, agentSession *foxruntime.AgentSession, resource *tuiSessionResources, command app.CompactCommand) (app.CompactOutcome, error) {
+func (c *tuiRuntimeComposition) compact(ctx context.Context, agentSession *vulpineruntime.AgentSession, resource *tuiSessionResources, command app.CompactCommand) (app.CompactOutcome, error) {
 	c.mu.Lock()
 	model := c.model
 	c.mu.Unlock()
@@ -985,7 +985,7 @@ func (c *tuiRuntimeComposition) compact(ctx context.Context, agentSession *foxru
 	return app.CompactOutcome{PreTokens: preTokens, PostTokens: postTokens, MessagesSummarized: len(projected)}, nil
 }
 
-func (c *tuiRuntimeComposition) rewind(ctx context.Context, agentSession *foxruntime.AgentSession, resource *tuiSessionResources, command app.RewindCommand) app.RewindOutcome {
+func (c *tuiRuntimeComposition) rewind(ctx context.Context, agentSession *vulpineruntime.AgentSession, resource *tuiSessionResources, command app.RewindCommand) app.RewindOutcome {
 	outcome := app.RewindOutcome{}
 	records, err := session.NewMessageLog(resource.stored).LoadRecords()
 	if err != nil {
@@ -1035,7 +1035,7 @@ func (c *tuiRuntimeComposition) rewind(ctx context.Context, agentSession *foxrun
 	return outcome
 }
 
-func (c *tuiRuntimeComposition) restoreLatestInput(ctx context.Context, agentSession *foxruntime.AgentSession, resource *tuiSessionResources) (app.RestoreInputOutcome, error) {
+func (c *tuiRuntimeComposition) restoreLatestInput(ctx context.Context, agentSession *vulpineruntime.AgentSession, resource *tuiSessionResources) (app.RestoreInputOutcome, error) {
 	records, err := session.NewMessageLog(resource.stored).LoadRecords()
 	if err != nil {
 		return app.RestoreInputOutcome{}, nil
@@ -1187,7 +1187,7 @@ type tuiJournalSet struct {
 	journals map[session.RunID]*runtimejournal.Journal
 }
 
-func (s *tuiJournalSet) get(assembly foxruntime.RunAssembly) (*runtimejournal.Journal, error) {
+func (s *tuiJournalSet) get(assembly vulpineruntime.RunAssembly) (*runtimejournal.Journal, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.journals == nil {
@@ -1237,10 +1237,10 @@ func (r *tuiForkRunner) Run(ctx context.Context, task string, agentType string, 
 	child := r.composition.config.NewChildRunner(childruntime.Config{
 		Services: current.Services(),
 		Provider: modelProvider, WorkDir: r.composition.workDir, HomeDir: r.composition.store.HomeDir(),
-		ParentProfile:    childruntime.ParentProfile(foxruntime.TUIInteractive),
+		ParentProfile:    childruntime.ParentProfile(vulpineruntime.TUIInteractive),
 		ProviderProtocol: strings.ToLower(strings.TrimSpace(r.composition.config.ResolvedLLM.Protocol)),
 		Model:            model, Effort: effort, Permission: r.composition.permissions,
-		ParentEvidence: r.composition.permissionEvidence(resource.stored, foxruntime.RunSnapshot{}),
+		ParentEvidence: r.composition.permissionEvidence(resource.stored, vulpineruntime.RunSnapshot{}),
 	})
 	if child == nil {
 		return "", errors.New("fork runner: subagent runner unavailable")

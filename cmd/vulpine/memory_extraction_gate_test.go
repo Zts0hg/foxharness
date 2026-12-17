@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/Zts0hg/vulpine/internal/engine"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/session"
 )
 
@@ -16,7 +16,7 @@ import (
 func TestRunArmsMemoryExtractionLikeBaseline(t *testing.T) {
 	tests := []struct {
 		name    string
-		result  foxruntime.RunResult
+		result  vulpineruntime.RunResult
 		runErr  error
 		wantArm bool
 	}{
@@ -33,8 +33,8 @@ func TestRunArmsMemoryExtractionLikeBaseline(t *testing.T) {
 		},
 		{
 			name:    "blocked budget failure with empty text",
-			result:  runGateResult(engine.RunOutcome{ErrorKind: "conversation", Err: &foxruntime.ContextBlockedError{UsedTokens: 130000, Limit: 120000}}),
-			runErr:  &foxruntime.ContextBlockedError{UsedTokens: 130000, Limit: 120000},
+			result:  runGateResult(engine.RunOutcome{ErrorKind: "conversation", Err: &vulpineruntime.ContextBlockedError{UsedTokens: 130000, Limit: 120000}}),
+			runErr:  &vulpineruntime.ContextBlockedError{UsedTokens: 130000, Limit: 120000},
 			wantArm: true,
 		},
 		{
@@ -45,7 +45,7 @@ func TestRunArmsMemoryExtractionLikeBaseline(t *testing.T) {
 		},
 		{
 			name:    "run that never started",
-			result:  foxruntime.RunResult{},
+			result:  vulpineruntime.RunResult{},
 			runErr:  errors.New("missing LLM configuration"),
 			wantArm: false,
 		},
@@ -59,6 +59,6 @@ func TestRunArmsMemoryExtractionLikeBaseline(t *testing.T) {
 	}
 }
 
-func runGateResult(outcome engine.RunOutcome) foxruntime.RunResult {
-	return foxruntime.RunResult{SessionID: session.ID("s"), RunID: session.RunID("run-1"), Outcome: outcome}
+func runGateResult(outcome engine.RunOutcome) vulpineruntime.RunResult {
+	return vulpineruntime.RunResult{SessionID: session.ID("s"), RunID: session.RunID("run-1"), Outcome: outcome}
 }

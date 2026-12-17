@@ -17,7 +17,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/packageconfig"
 	"github.com/Zts0hg/vulpine/internal/packageinstall"
 	"github.com/Zts0hg/vulpine/internal/packageloader"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/testsupport/mcpfixture"
 )
 
@@ -35,7 +35,7 @@ func TestCompositionRetainsCapabilityScopedTODOCompletion(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer c.close(context.Background())
-			s, err := c.harness.CreateSession(context.Background(), foxruntime.Embedded, foxruntime.SessionOptions{WorkDir: config.WorkDir})
+			s, err := c.harness.CreateSession(context.Background(), vulpineruntime.Embedded, vulpineruntime.SessionOptions{WorkDir: config.WorkDir})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -44,7 +44,7 @@ func TestCompositionRetainsCapabilityScopedTODOCompletion(t *testing.T) {
 				t.Fatal(err)
 			}
 			reminders := 0
-			observer := foxruntime.RunObserverFunc(func(ctx context.Context, fact foxruntime.RuntimeFact) {
+			observer := vulpineruntime.RunObserverFunc(func(ctx context.Context, fact vulpineruntime.RuntimeFact) {
 				if fact.Fact.Kind == engine.FactSystemReminder && strings.Contains(fact.Fact.Content, "fixture incomplete task") {
 					reminders++
 				}
@@ -129,7 +129,7 @@ func TestCompositionMountsActualPackageAndMCPTools(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer c.close(context.Background())
-			s, err := c.harness.CreateSession(context.Background(), foxruntime.Embedded, foxruntime.SessionOptions{WorkDir: config.WorkDir})
+			s, err := c.harness.CreateSession(context.Background(), vulpineruntime.Embedded, vulpineruntime.SessionOptions{WorkDir: config.WorkDir})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -163,7 +163,7 @@ func TestCompositionIncludesExistingSkillContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.close(context.Background())
-	s, err := c.harness.CreateSession(context.Background(), foxruntime.Embedded, foxruntime.SessionOptions{WorkDir: config.WorkDir})
+	s, err := c.harness.CreateSession(context.Background(), vulpineruntime.Embedded, vulpineruntime.SessionOptions{WorkDir: config.WorkDir})
 	if err != nil {
 		t.Fatal(err)
 	}

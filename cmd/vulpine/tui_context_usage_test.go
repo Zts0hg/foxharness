@@ -25,7 +25,7 @@ func TestTUIInteractiveContextUsageReflectsEngineEstimate(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(workDir, "AGENTS.md"), []byte(instructions), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	startup, err := newTUIStartupWithProviderFactory(context.Background(), foxConfig{
+	startup, err := newTUIStartupWithProviderFactory(context.Background(), vulpineConfig{
 		WorkDir: workDir, Model: "tui-model", MaxTurns: 4,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "tui-model"},
 	}, tui.Interactions{

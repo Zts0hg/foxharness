@@ -25,7 +25,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/permission"
 	"github.com/Zts0hg/vulpine/internal/provider"
 	"github.com/Zts0hg/vulpine/internal/registryexec"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/runtimecompaction"
 	"github.com/Zts0hg/vulpine/internal/runtimejournal"
 	"github.com/Zts0hg/vulpine/internal/schema"
@@ -101,9 +101,9 @@ func (f *autodevRuntimeCoreFactory) New(ctx context.Context, workDir, model stri
 		autoMemory: autoMemory,
 		byRun:      make(map[session.RunID]*autodevRunAsset),
 	}
-	var parentSession *foxruntime.AgentSession
-	childFor := func(assemblies ...foxruntime.RunAssembly) subagent.Runner {
-		var services foxruntime.SessionServices
+	var parentSession *vulpineruntime.AgentSession
+	childFor := func(assemblies ...vulpineruntime.RunAssembly) subagent.Runner {
+		var services vulpineruntime.SessionServices
 		var allowed []string
 		if len(assemblies) > 0 {
 			services = assemblies[0].Services
@@ -117,7 +117,7 @@ func (f *autodevRuntimeCoreFactory) New(ctx context.Context, workDir, model stri
 		return f.newChildRunner(childruntime.Config{
 			Services: services, ParentTools: allowed,
 			Provider: providerState, WorkDir: workDir, HomeDir: store.HomeDir(),
-			ParentProfile:    childruntime.ParentProfile(foxruntime.AutodevPipeline),
+			ParentProfile:    childruntime.ParentProfile(vulpineruntime.AutodevPipeline),
 			ProviderProtocol: strings.ToLower(strings.TrimSpace(providerState.configSnapshot().Protocol)),
 			Model:            providerState.model(), Permission: permissions,
 		})
@@ -125,30 +125,30 @@ func (f *autodevRuntimeCoreFactory) New(ctx context.Context, workDir, model stri
 	fork := &autodevForkRunner{newRunner: func() subagent.Runner { return childFor() }, parentSessionID: string(stored.ID)}
 	slashExecutor := slash.NewExecutor(slash.WithWorkDir(workDir), slash.WithForkRunner(fork))
 
-	dependencies := foxruntime.HarnessDependencies{
+	dependencies := vulpineruntime.HarnessDependencies{
 		NewSessionServices: mcpintegration.Factory(store.HomeDir()),
-		NewArtifactJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.SessionArtifactJournal, error) {
+		NewArtifactJournal: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.SessionArtifactJournal, error) {
 			asset, err := assets.get(assembly)
 			if err != nil {
 				return nil, err
 			}
 			return asset.journal, nil
 		},
-		NewTelemetryJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.TelemetryJournal, error) {
+		NewTelemetryJournal: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.TelemetryJournal, error) {
 			asset, err := assets.get(assembly)
 			if err != nil {
 				return nil, err
 			}
 			return asset.journal, nil
 		},
-		NewModel: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ModelInvoker, error) {
+		NewModel: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ModelInvoker, error) {
 			asset, err := assets.get(assembly)
 			if err != nil {
 				return nil, err
 			}
 			return asset.journal.WrapModel(modelinvoke.New(providerState, modelinvoke.Config{ResolveImage: media.NewStore(assembly.Session.RootDir).Resolve, OnSuccess: asset.compactor.ResetCircuitBreaker})), nil
 		},
-		NewTools: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+		NewTools: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ToolExecutor, error) {
 			asset, err := assets.get(assembly)
 			if err != nil {
 				return nil, err
@@ -175,7 +175,7 @@ func (f *autodevRuntimeCoreFactory) New(ctx context.Context, workDir, model stri
 			base := toolruntime.New(capabilities, toolresult.OSFileSystem{}, filepath.Join(assembly.Session.RootDir, "tool-results")).WithImageStore(media.NewStore(assembly.Session.RootDir))
 			return asset.journal.WrapTools(base), nil
 		},
-		NewPolicy: func(context.Context, foxruntime.RunAssembly) (engine.TurnPolicy, error) {
+		NewPolicy: func(context.Context, vulpineruntime.RunAssembly) (engine.TurnPolicy, error) {
 			return turnpolicy.New(turnpolicy.Config{Bind: func(context.Context, engine.RunInput) (turnpolicy.Bindings, error) {
 				return turnpolicy.Bindings{
 					NextTurn: func(context.Context, int) ([]string, error) { return activations.drain(), nil },
@@ -183,12 +183,12 @@ func (f *autodevRuntimeCoreFactory) New(ctx context.Context, workDir, model stri
 				}, nil
 			}}), nil
 		},
-		NewContext: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.ContextCollector, foxruntime.ContextCompactor, error) {
+		NewContext: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.ContextCollector, vulpineruntime.ContextCompactor, error) {
 			asset, err := assets.get(assembly)
 			if err != nil {
 				return nil, nil, err
 			}
-			collector := foxruntime.NewPromptCollector(workDir).
+			collector := vulpineruntime.NewPromptCollector(workDir).
 				WithInteractiveAsk(true).
 				WithMemory(memoryStore.WorkingMemoryPath()).
 				WithAutoMemory(autoMemory, automemory.MainMemoryGuidance).
@@ -199,12 +199,12 @@ func (f *autodevRuntimeCoreFactory) New(ctx context.Context, workDir, model stri
 			return collector, runtimecompaction.New(asset.compactor), nil
 		},
 	}
-	harness, err := foxruntime.NewRuntimeHarness(store, dependencies)
+	harness, err := vulpineruntime.NewRuntimeHarness(store, dependencies)
 	if err != nil {
 		cancelExtraction()
 		return nil, err
 	}
-	agentSession, err := harness.OpenSession(ctx, foxruntime.AutodevPipeline, stored.ID)
+	agentSession, err := harness.OpenSession(ctx, vulpineruntime.AutodevPipeline, stored.ID)
 	if err != nil {
 		cancelExtraction()
 		return nil, err
@@ -221,7 +221,7 @@ func (f *autodevRuntimeCoreFactory) New(ctx context.Context, workDir, model stri
 	maxTurns := f.maxTurns
 	runner, err := autodev.NewRuntimeCoreRunner(autodev.RuntimeCoreRunnerConfig{
 		Session: agentSession, WorkDir: workDir,
-		BaseSpec: foxruntime.RunSpec{
+		BaseSpec: vulpineruntime.RunSpec{
 			ProviderProtocol: strings.ToLower(strings.TrimSpace(f.llmConfig.Protocol)),
 			Model:            model, WorkDir: workDir, MaxTurns: &maxTurns,
 		},
@@ -253,7 +253,7 @@ func (f *autodevRuntimeCoreFactory) New(ctx context.Context, workDir, model stri
 			}
 			return nil
 		},
-		AfterRun: func(_ context.Context, result foxruntime.RunResult, _ error) {
+		AfterRun: func(_ context.Context, result vulpineruntime.RunResult, _ error) {
 			if !result.ReturnedResult() {
 				return
 			}
@@ -303,7 +303,7 @@ type autodevRunAssets struct {
 	byRun      map[session.RunID]*autodevRunAsset
 }
 
-func (s *autodevRunAssets) get(assembly foxruntime.RunAssembly) (*autodevRunAsset, error) {
+func (s *autodevRunAssets) get(assembly vulpineruntime.RunAssembly) (*autodevRunAsset, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if asset := s.byRun[assembly.Run.RunID]; asset != nil {
@@ -458,7 +458,7 @@ func (r *autodevForkRunner) Run(ctx context.Context, task, agentType string, all
 	return result.Report, nil
 }
 
-func buildRuntimeAutodevDeps(ctx context.Context, config foxConfig, reporter autodev.Reporter) (autodev.Deps, error) {
+func buildRuntimeAutodevDeps(ctx context.Context, config vulpineConfig, reporter autodev.Reporter) (autodev.Deps, error) {
 	repoRoot, err := filepath.Abs(config.WorkDir)
 	if err != nil {
 		return autodev.Deps{}, err
@@ -493,7 +493,7 @@ func buildRuntimeAutodevDeps(ctx context.Context, config foxConfig, reporter aut
 	}, nil
 }
 
-func runAutodev(ctx context.Context, config foxConfig, reporter autodev.Reporter) error {
+func runAutodev(ctx context.Context, config vulpineConfig, reporter autodev.Reporter) error {
 	deps, err := buildRuntimeAutodevDeps(ctx, config, reporter)
 	if err != nil {
 		return err
@@ -501,7 +501,7 @@ func runAutodev(ctx context.Context, config foxConfig, reporter autodev.Reporter
 	return autodev.New(deps).Run(ctx)
 }
 
-func autodevConfigForTUILaunch(config foxConfig, backlogPath string) foxConfig {
+func autodevConfigForTUILaunch(config vulpineConfig, backlogPath string) vulpineConfig {
 	config.Prompt = backlogPath
 	return config
 }

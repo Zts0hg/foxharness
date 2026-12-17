@@ -6,12 +6,12 @@ import (
 	"reflect"
 	"testing"
 
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 type interactiveRuntimeSessionStub struct {
-	result foxruntime.RunResult
-	specs  []foxruntime.RunSpec
+	result vulpineruntime.RunResult
+	specs  []vulpineruntime.RunSpec
 }
 
 func TestInteractiveRuntimeApplicationClearsSessionGrantsWhenPreviousCloseFails(t *testing.T) {
@@ -104,7 +104,7 @@ func TestInteractiveRuntimeApplicationClosesInvalidReplacementWithFreshBoundedCo
 	}
 }
 
-func (s *interactiveRuntimeSessionStub) Run(_ context.Context, spec foxruntime.RunSpec) (foxruntime.RunResult, error) {
+func (s *interactiveRuntimeSessionStub) Run(_ context.Context, spec vulpineruntime.RunSpec) (vulpineruntime.RunResult, error) {
 	s.specs = append(s.specs, spec)
 	return s.result, nil
 }
@@ -134,8 +134,8 @@ func (s *interactivePermissionStub) ClearPermissionGrants(context.Context) Permi
 }
 
 func TestInteractiveRuntimeApplicationOwnsRunSnapshotAndSessionSwitch(t *testing.T) {
-	firstRuntime := &interactiveRuntimeSessionStub{result: foxruntime.RunResult{RunID: "run-1"}}
-	secondRuntime := &interactiveRuntimeSessionStub{result: foxruntime.RunResult{RunID: "run-2"}}
+	firstRuntime := &interactiveRuntimeSessionStub{result: vulpineruntime.RunResult{RunID: "run-1"}}
+	secondRuntime := &interactiveRuntimeSessionStub{result: vulpineruntime.RunResult{RunID: "run-2"}}
 	var order []string
 	first := InteractiveRuntimeBinding{
 		Session: firstRuntime,
@@ -144,7 +144,7 @@ func TestInteractiveRuntimeApplicationOwnsRunSnapshotAndSessionSwitch(t *testing
 			return InteractiveSessionState{Session: SessionInfo{ID: "session-1"}, WorkDir: "/work", ContextUsage: "10%"}
 		},
 		BeforeRun: func(context.Context, RunCommand) error { order = append(order, "before"); return nil },
-		AfterRun:  func(context.Context, foxruntime.RunResult, error) { order = append(order, "after") },
+		AfterRun:  func(context.Context, vulpineruntime.RunResult, error) { order = append(order, "after") },
 		Close:     func(context.Context) error { order = append(order, "close-first"); return nil },
 	}
 	second := InteractiveRuntimeBinding{
@@ -162,7 +162,7 @@ func TestInteractiveRuntimeApplicationOwnsRunSnapshotAndSessionSwitch(t *testing
 			order = append(order, "create-second")
 			return second, nil
 		},
-		RunSpec: foxruntime.RunSpec{ProviderProtocol: "openai"},
+		RunSpec: vulpineruntime.RunSpec{ProviderProtocol: "openai"},
 		Model:   "model-a", Effort: "high", CollaborationMode: "default",
 		NormalizeCollaboration: func(value string) string { return "normalized:" + value },
 		OnEffortChange:         func(value string) { changedEffort = value },

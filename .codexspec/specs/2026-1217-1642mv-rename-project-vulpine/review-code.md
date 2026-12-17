@@ -1,7 +1,5 @@
 # Code Review Record: Vulpine Project Identity
 
-**Latest formal review round:** None.
-**Reviewed code state:** Not reviewed by the CodexSpec defect gate.
-**Verdict:** Not established.
+The initial review covered the full rename at `f96c4b5` and included a separate review of configuration, credentials, storage paths and installation. It found no confirmed rename defect. The remaining `foxConfig` identifier was a maintenance finding.
 
-Local tests and a diff check are recorded in [implementation.md](implementation.md). They do not substitute for a formal code review.
+Verification was incomplete at that revision. Two CI attempts failed on different test assertions, and local worker startup exceeded its deadline under the race detector. No passing verdict was established. [Implementation notes](implementation.md) describe the follow-up changes and tests. The earlier review applies only to the revision it examined.

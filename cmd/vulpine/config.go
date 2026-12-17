@@ -8,7 +8,7 @@ import (
 
 type childRunnerFactory func(childruntime.Config) subagent.Runner
 
-type foxConfig struct {
+type vulpineConfig struct {
 	WorkDir         string
 	Prompt          string
 	Model           string

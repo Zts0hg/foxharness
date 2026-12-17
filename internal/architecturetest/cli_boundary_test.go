@@ -22,7 +22,7 @@ func TestCLIAdapterDependsOnlyOnApplicationBoundary(t *testing.T) {
 	}
 }
 
-func TestFoxPrintEntryUsesOnlyTargetCLIAdapter(t *testing.T) {
+func TestVulpinePrintEntryUsesOnlyTargetCLIAdapter(t *testing.T) {
 	root := moduleRoot(t)
 	mainSource, err := os.ReadFile(filepath.Join(root, "cmd", "vulpine", "main.go"))
 	if err != nil {

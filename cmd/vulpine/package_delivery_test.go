@@ -81,7 +81,7 @@ func TestPackageCLIIndependentDelivery(t *testing.T) {
 					t.Fatalf("install: %v\n%s", err, out)
 				}
 				start := func() tui.Startup {
-					cfg := foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
+					cfg := vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
 					s, err := newTUIStartupWithProviderFactory(context.Background(), cfg, tui.Interactions{Permissions: allowMCPPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return &targetTUIProvider{}, nil }, nil)
 					if err != nil {
 						t.Fatal(err)

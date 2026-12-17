@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/Zts0hg/vulpine/internal/engine"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
@@ -17,14 +17,14 @@ func TestCompleteStagePreservesCanonicalFailureAndFrozenRunHooks(t *testing.T) {
 	cause := errors.New("model failed after evidence")
 	permission := &stagePermission{}
 	order := []string{}
-	var actual foxruntime.RunSpec
-	canonical := foxruntime.RunResult{SessionID: "session", RunID: "run", CommittedMessage: "committed", Outcome: engine.RunOutcome{FinalMessage: "retained partial", FinishReason: "provider_error", TurnCount: 2, Usage: schema.Usage{InputTokens: 9, OutputTokens: 4, CacheReadTokens: 6}, ErrorKind: "provider", Err: cause}, ArtifactPaths: []string{"/artifact"}, Warnings: []foxruntime.RunWarning{{Sink: "trace", Operation: "write", Error: "observational"}}}
+	var actual vulpineruntime.RunSpec
+	canonical := vulpineruntime.RunResult{SessionID: "session", RunID: "run", CommittedMessage: "committed", Outcome: engine.RunOutcome{FinalMessage: "retained partial", FinishReason: "provider_error", TurnCount: 2, Usage: schema.Usage{InputTokens: 9, OutputTokens: 4, CacheReadTokens: 6}, ErrorKind: "provider", Err: cause}, ArtifactPaths: []string{"/artifact"}, Warnings: []vulpineruntime.RunWarning{{Sink: "trace", Operation: "write", Error: "observational"}}}
 	baseTools := []string{"read_file"}
-	application, err := NewRuntimeApplication(RuntimeApplicationConfig{Info: SessionInfo{ID: "session", Directory: "/session"}, RunSpec: foxruntime.RunSpec{Model: "frozen", Effort: "high", AllowedTools: baseTools, Permission: permission}, Session: coreLibraryBaselineSession(func(_ context.Context, spec foxruntime.RunSpec) (foxruntime.RunResult, error) {
+	application, err := NewRuntimeApplication(RuntimeApplicationConfig{Info: SessionInfo{ID: "session", Directory: "/session"}, RunSpec: vulpineruntime.RunSpec{Model: "frozen", Effort: "high", AllowedTools: baseTools, Permission: permission}, Session: coreLibraryBaselineSession(func(_ context.Context, spec vulpineruntime.RunSpec) (vulpineruntime.RunResult, error) {
 		order = append(order, "runtime")
 		actual = spec
 		return canonical, cause
-	}), BeforeRun: func(context.Context, RunCommand) error { order = append(order, "before"); return nil }, AfterRun: func(_ context.Context, result foxruntime.RunResult, err error) {
+	}), BeforeRun: func(context.Context, RunCommand) error { order = append(order, "before"); return nil }, AfterRun: func(_ context.Context, result vulpineruntime.RunResult, err error) {
 		order = append(order, "after")
 		if result.RunID != "run" || !errors.Is(err, cause) {
 			t.Error("after hook lost canonical failure")
@@ -58,17 +58,17 @@ func TestCompleteStagePreservesCanonicalFailureAndFrozenRunHooks(t *testing.T) {
 type stagePermission struct{}
 
 /* ChildScope preserves the inert permission identity in the controlled runtime fixture. */
-func (p *stagePermission) ChildScope(context.Context, foxruntime.ChildPermissionRequest) (foxruntime.PermissionScope, error) {
+func (p *stagePermission) ChildScope(context.Context, vulpineruntime.ChildPermissionRequest) (vulpineruntime.PermissionScope, error) {
 	return p, nil
 }
 
 /* TestCompleteStageStopsAtBeforeRunFailure prevents runtime and after-hook effects after rejection. */
 func TestCompleteStageStopsAtBeforeRunFailure(t *testing.T) {
 	cause := errors.New("preparation refused")
-	application, err := NewRuntimeApplication(RuntimeApplicationConfig{Info: SessionInfo{ID: "known"}, Session: coreLibraryBaselineSession(func(context.Context, foxruntime.RunSpec) (foxruntime.RunResult, error) {
+	application, err := NewRuntimeApplication(RuntimeApplicationConfig{Info: SessionInfo{ID: "known"}, Session: coreLibraryBaselineSession(func(context.Context, vulpineruntime.RunSpec) (vulpineruntime.RunResult, error) {
 		t.Fatal("rejected stage reached runtime")
-		return foxruntime.RunResult{}, nil
-	}), BeforeRun: func(context.Context, RunCommand) error { return cause }, AfterRun: func(context.Context, foxruntime.RunResult, error) { t.Fatal("rejected stage ran after hook") }})
+		return vulpineruntime.RunResult{}, nil
+	}), BeforeRun: func(context.Context, RunCommand) error { return cause }, AfterRun: func(context.Context, vulpineruntime.RunResult, error) { t.Fatal("rejected stage ran after hook") }})
 	if err != nil {
 		t.Fatal(err)
 	}

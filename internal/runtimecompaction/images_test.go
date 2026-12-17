@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"github.com/Zts0hg/vulpine/internal/engine"
 	"github.com/Zts0hg/vulpine/internal/media"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/Zts0hg/vulpine/internal/session"
 	"image"
@@ -26,7 +26,7 @@ func TestCompactingImageHistoryKeepsReplayArtifact(t *testing.T) {
 	}
 	msg := schema.Message{Role: schema.RoleUser, ContentParts: []schema.ContentPart{part}}
 	mechanism := &stubMechanism{summary: "textual summary"}
-	proposal, err := New(mechanism).Compact(context.Background(), foxruntime.ContextCompactionRequest{Trigger: foxruntime.ContextCompactionManual, Messages: []engine.Message{msg}, Records: []session.MessageRecord{{Seq: 4, Message: msg}}})
+	proposal, err := New(mechanism).Compact(context.Background(), vulpineruntime.ContextCompactionRequest{Trigger: vulpineruntime.ContextCompactionManual, Messages: []engine.Message{msg}, Records: []session.MessageRecord{{Seq: 4, Message: msg}}})
 	if err != nil || !proposal.Changed || proposal.CompactState.CoveredUntilSeq != 4 {
 		t.Fatalf("compaction: %#v %v", proposal, err)
 	}

@@ -107,7 +107,7 @@ func TestTUIActualWorkerToolsInOrdinaryWorkflowAndFork(t *testing.T) {
 				t.Fatal(err)
 			}
 			model := &packageToolProvider{correlation: true}
-			config := foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 4, NewChildRunner: newChildRunner, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
+			config := vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 4, NewChildRunner: newChildRunner, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
 			startup, err := newTUIStartupWithProviderFactory(context.Background(), config, tui.Interactions{Permissions: allowMCPPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return model, nil }, nil)
 			if err != nil {
 				t.Fatal(err)
@@ -164,7 +164,7 @@ func TestTUIScenarioFormalPlanKeepsRequiredLifecycleTools(t *testing.T) {
 	t.Setenv("HOME", home)
 	installTUIScenarioFixture(t, home, work, "skill", "---\ndescription: generic fixture\n---\nTask")
 	model := &formalPlanTUIProvider{}
-	config := foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 6, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
+	config := vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 6, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
 	startup, err := newTUIStartupWithProviderFactory(context.Background(), config, tui.Interactions{Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: approvePlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return model, nil }, nil)
 	if err != nil {
 		t.Fatal(err)

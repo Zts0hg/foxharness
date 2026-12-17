@@ -98,7 +98,7 @@ func (p *scenarioApprovalPort) RequestPermission(_ context.Context, request app.
 }
 
 /* openScenarioFixture binds a real TUI application to local model and permission fixtures. */
-func openScenarioFixture(t *testing.T, config foxConfig, model provider.LLMProvider, permissions app.PermissionPort) tui.Runner {
+func openScenarioFixture(t *testing.T, config vulpineConfig, model provider.LLMProvider, permissions app.PermissionPort) tui.Runner {
 	t.Helper()
 	startup, err := newTUIStartupWithProviderFactory(t.Context(), config,
 		tui.Interactions{Permissions: permissions, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}},
@@ -248,7 +248,7 @@ func TestTUIScenarioRestoresInvocationAfterRestart(t *testing.T) {
 	model := &systemPromptTUIProvider{}
 	open := func(id string) tui.Startup {
 		t.Helper()
-		config := foxConfig{WorkDir: work, SessionID: id, Model: "fixture", MaxTurns: 4,
+		config := vulpineConfig{WorkDir: work, SessionID: id, Model: "fixture", MaxTurns: 4,
 			ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
 		startup, err := newTUIStartupWithProviderFactory(ctx, config, tui.Interactions{
 			Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{},
@@ -298,7 +298,7 @@ func TestTUIScenarioPreparationRetainsFrozenPermissionAndFormalPlanRestrictions(
 			}
 			installTUIScenarioFixture(t, home, work, "skill", body)
 			model := &targetTUIProvider{}
-			config := foxConfig{WorkDir: work, Model: "initial", MaxTurns: 4, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "initial"}}
+			config := vulpineConfig{WorkDir: work, Model: "initial", MaxTurns: 4, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "initial"}}
 			startup, err := newTUIStartupWithProviderFactory(context.Background(), config, tui.Interactions{Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return model, nil }, nil)
 			if err != nil {
 				t.Fatal(err)
@@ -337,7 +337,7 @@ func TestTUIScenariosUseCurrentSessionCompleteStagesAndFrozenFutureSelections(t 
 			installTUIScenarioFixture(t, home, work, kind)
 			t.Setenv("HOME", home)
 			models := map[string]*targetTUIProvider{"initial": {}, "future": {}}
-			config := foxConfig{WorkDir: work, Model: "initial", EffortOverride: "high", MaxTurns: 4, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "initial"}}
+			config := vulpineConfig{WorkDir: work, Model: "initial", EffortOverride: "high", MaxTurns: 4, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "initial"}}
 			startup, err := newTUIStartupWithProviderFactory(context.Background(), config, tui.Interactions{Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(config llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return models[config.Model], nil }, nil)
 			if err != nil {
 				t.Fatal(err)

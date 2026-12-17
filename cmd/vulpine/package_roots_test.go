@@ -75,7 +75,7 @@ func TestTUIStartupLoadsRepositoryPackagesFromNestedWorkdir(t *testing.T) {
 			home := t.TempDir()
 			t.Setenv("HOME", home)
 			installTUIScenarioFixture(t, home, root, "skill")
-			cfg := foxConfig{WorkDir: nested, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
+			cfg := vulpineConfig{WorkDir: nested, Model: "fixture", MaxTurns: 3, ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
 			startup, err := newTUIStartupWithProviderFactory(context.Background(), cfg, tui.Interactions{Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) { return &targetTUIProvider{}, nil }, nil)
 			if err != nil {
 				t.Fatal(err)

@@ -31,7 +31,7 @@ func TestCLIExecTargetCompositionPreservesProfileArtifactsAndPresentation(t *tes
 	}
 	model := &targetCLIProvider{}
 	var childConfig childruntime.Config
-	cfg := foxConfig{
+	cfg := vulpineConfig{
 		WorkDir: workDir, Prompt: "/help remains ordinary input", Model: "cli-target-model",
 		ResolvedLLM: llmconfig.ResolvedConfig{
 			Protocol: "openai", BaseURL: "https://example.test", Model: "cli-target-model",
@@ -129,17 +129,17 @@ func TestCLIExecTargetSessionSelectionPreservesExactErrorsAndLatestCLISource(t *
 	if _, err := store.Create(session.CreateOptions{Source: session.SOURCEFeishu, WorkDir: workDir}); err != nil {
 		t.Fatal(err)
 	}
-	selected, err := selectCLIStoredSession(store, workDir, foxConfig{ContinueSession: true})
+	selected, err := selectCLIStoredSession(store, workDir, vulpineConfig{ContinueSession: true})
 	if err != nil || selected.ID != existing.ID {
 		t.Fatalf("continue selection = %#v/%v, want %s", selected, err, existing.ID)
 	}
 	for _, check := range []struct {
-		config foxConfig
+		config vulpineConfig
 		want   string
 	}{
-		{config: foxConfig{NewSession: true, SessionID: string(existing.ID)}, want: "-new 不能和 -session 或 -continue 同时使用"},
-		{config: foxConfig{SessionID: string(existing.ID), ContinueSession: true}, want: "-session 不能和 -continue 同时使用"},
-		{config: foxConfig{SessionID: "missing"}, want: "Session missing 不存在"},
+		{config: vulpineConfig{NewSession: true, SessionID: string(existing.ID)}, want: "-new 不能和 -session 或 -continue 同时使用"},
+		{config: vulpineConfig{SessionID: string(existing.ID), ContinueSession: true}, want: "-session 不能和 -continue 同时使用"},
+		{config: vulpineConfig{SessionID: "missing"}, want: "Session missing 不存在"},
 	} {
 		if _, err := selectCLIStoredSession(store, workDir, check.config); err == nil || err.Error() != check.want {
 			t.Fatalf("selection error = %v, want %q", err, check.want)
@@ -166,7 +166,7 @@ func TestCLIExecTargetToolRunReturnsBeforeTrackedExtractionAndDrainJoins(t *test
 		t.Fatal(err)
 	}
 	model := &targetCLIToolProvider{extractionStarted: make(chan struct{}), releaseExtraction: make(chan struct{})}
-	config := foxConfig{
+	config := vulpineConfig{
 		WorkDir: workDir, Model: "model", MaxTurns: 4,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "model"},
 	}

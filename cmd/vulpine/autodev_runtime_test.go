@@ -20,7 +20,7 @@ import (
 )
 
 func TestUIAUT006TUILaunchPreservesTypedAutodevConfig(t *testing.T) {
-	original := foxConfig{
+	original := vulpineConfig{
 		WorkDir: "/repo", Prompt: "interactive initial prompt", Model: "model-x",
 		LLM:            llmconfig.CLIOverrides{ProviderID: "fixture", Protocol: "claude", BaseURL: "http://fixture", Auth: "none"},
 		ResolvedLLM:    llmconfig.ResolvedConfig{ProviderID: "fixture", Protocol: "claude", BaseURL: "http://fixture", Auth: "none", Model: "model-x"},
@@ -201,7 +201,7 @@ func TestM18BuildRuntimeAutodevDepsUsesTargetFactoryAndSharedModel(t *testing.T)
 	if err := os.WriteFile(filepath.Join(repoRoot, ".vulpine", "autodev.yml"), []byte("model: shared-model\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	deps, err := buildRuntimeAutodevDeps(context.Background(), foxConfig{
+	deps, err := buildRuntimeAutodevDeps(context.Background(), vulpineConfig{
 		WorkDir: repoRoot, Model: "cli-model",
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "http://127.0.0.1:1", Model: "cli-model", Auth: llmconfig.AuthNone},
 	}, autodev.NewTerminalReporter(os.Stderr))

@@ -23,7 +23,7 @@ func TestTUIScenarioMemoryKeepsTemplateOutOfUserPreferences(t *testing.T) {
 	const direct = "Please remember that I prefer concise answers."
 	installTUIScenarioFixture(t, home, work, "skill", "---\nallowed-tools: [read_file]\n---\n"+template)
 	model := &targetTUIProvider{}
-	config := foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 4,
+	config := vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 4,
 		ResolvedLLM: llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"}}
 	startup, err := newTUIStartupWithProviderFactory(ctx, config, tui.Interactions{
 		Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{},

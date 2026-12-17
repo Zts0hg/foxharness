@@ -16,7 +16,7 @@ import (
 	"github.com/Zts0hg/vulpine/internal/llmconfig"
 	"github.com/Zts0hg/vulpine/internal/permission"
 	"github.com/Zts0hg/vulpine/internal/provider"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/Zts0hg/vulpine/internal/session"
 	"github.com/Zts0hg/vulpine/internal/subagent"
@@ -25,8 +25,8 @@ import (
 )
 
 /* scenarioChildConfig configures the real TUI child adapter with a controlled provider. */
-func scenarioChildConfig(work string) foxConfig {
-	return foxConfig{WorkDir: work, Model: "fixture", MaxTurns: 4,
+func scenarioChildConfig(work string) vulpineConfig {
+	return vulpineConfig{WorkDir: work, Model: "fixture", MaxTurns: 4,
 		ResolvedLLM:    llmconfig.ResolvedConfig{Protocol: "openai", BaseURL: "https://example.test", Model: "fixture"},
 		NewChildRunner: func(c childruntime.Config) subagent.Runner { return newChildRunner(c) },
 	}
@@ -198,7 +198,7 @@ func TestWorkerScenarioDelegationPersistsUntrustedChildTask(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := &tuiRuntimeComposition{workDir: work}
-	evidence := c.permissionEvidence(parent, foxruntime.RunSnapshot{})(permission.Request{})
+	evidence := c.permissionEvidence(parent, vulpineruntime.RunSnapshot{})(permission.Request{})
 	if strings.Contains(evidence.Trusted, scenarioAuthorityMarker) || !strings.Contains(evidence.Trusted, "DIRECT_USER_MARKER") {
 		t.Fatalf("parent labels=%+v", evidence)
 	}

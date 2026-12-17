@@ -428,8 +428,8 @@ func runAutodevWithSignals(parent context.Context, signals <-chan os.Signal, run
 	}
 }
 
-func parseArgs(args []string, output io.Writer) (foxConfig, launchMode, error) {
-	var cfg foxConfig
+func parseArgs(args []string, output io.Writer) (vulpineConfig, launchMode, error) {
+	var cfg vulpineConfig
 	mode := launchTUI
 	if len(args) > 0 && args[0] == "exec" {
 		mode = launchPrint
@@ -515,7 +515,7 @@ func resolveLLMConfig(homeDir string, cli llmconfig.CLIOverrides, lookup llmconf
 	return llmresolve.FromUserSettings(homeDir, cli, lookup)
 }
 
-func validateEffortConfig(cfg *foxConfig, resolved llmconfig.ResolvedConfig) error {
+func validateEffortConfig(cfg *vulpineConfig, resolved llmconfig.ResolvedConfig) error {
 	if cfg == nil || strings.TrimSpace(cfg.EffortOverride) == "" {
 		return nil
 	}
@@ -527,7 +527,7 @@ func validateEffortConfig(cfg *foxConfig, resolved llmconfig.ResolvedConfig) err
 	return nil
 }
 
-func applyPersistedEffort(homeDir string, cfg *foxConfig, resolved llmconfig.ResolvedConfig) {
+func applyPersistedEffort(homeDir string, cfg *vulpineConfig, resolved llmconfig.ResolvedConfig) {
 	if cfg == nil || strings.TrimSpace(cfg.EffortOverride) != "" {
 		return
 	}

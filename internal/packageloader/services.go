@@ -8,13 +8,13 @@ import (
 
 	"github.com/Zts0hg/vulpine/agent"
 	"github.com/Zts0hg/vulpine/internal/packageconfig"
-	foxruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* Services combines borrowed package capabilities with session-owned MCP services. */
 type Services struct {
 	group    *serviceGroup
-	mcp      foxruntime.SessionServices
+	mcp      vulpineruntime.SessionServices
 	borrowed bool
 	closed   bool
 	invalid  error
@@ -25,17 +25,17 @@ type Services struct {
 type serviceGroup struct {
 	mu         sync.Mutex
 	owner      *Owner
-	mcp        foxruntime.SessionServices
+	mcp        vulpineruntime.SessionServices
 	tools      []agent.ToolRegistration
 	borrowers  int
 	validators []*packageconfig.CompiledSchema
 }
 
 /* NewServices acquires a host reference and retains the actual MCP owner handle. */
-func (o *Owner) NewServices(mcp foxruntime.SessionServices, registrations []agent.ToolRegistration) (*Services, error) {
+func (o *Owner) NewServices(mcp vulpineruntime.SessionServices, registrations []agent.ToolRegistration) (*Services, error) {
 	if mcp != nil {
 		if _, ok := mcp.(interface {
-			Borrow() foxruntime.SessionServices
+			Borrow() vulpineruntime.SessionServices
 		}); !ok {
 			return nil, fmt.Errorf("MCP services do not support borrowing")
 		}
@@ -86,27 +86,27 @@ func (o *Owner) retain() error {
 func (o *Owner) release() { o.mu.Lock(); defer o.mu.Unlock(); o.references-- }
 
 /* Capabilities returns the combined current MCP and fixed package/host selection. */
-func (s *Services) Capabilities() []foxruntime.ExternalCapability {
+func (s *Services) Capabilities() []vulpineruntime.ExternalCapability {
 	s.group.mu.Lock()
 	defer s.group.mu.Unlock()
 	if s.closed || s.invalid != nil {
 		return nil
 	}
-	var result []foxruntime.ExternalCapability
+	var result []vulpineruntime.ExternalCapability
 	if s.mcp != nil {
 		result = append(result, s.mcp.Capabilities()...)
 	}
 	for _, tool := range s.group.owner.Catalog().Tools {
-		result = append(result, foxruntime.ExternalCapability{Name: tool.Name})
+		result = append(result, vulpineruntime.ExternalCapability{Name: tool.Name})
 	}
 	for _, tool := range s.group.tools {
-		result = append(result, foxruntime.ExternalCapability{Name: tool.Definition.Name, ReadOnly: tool.ReadOnly})
+		result = append(result, vulpineruntime.ExternalCapability{Name: tool.Definition.Name, ReadOnly: tool.ReadOnly})
 	}
 	return result
 }
 
 /* Borrow acquires child references and a real MCP borrowed handle. */
-func (s *Services) Borrow() foxruntime.SessionServices {
+func (s *Services) Borrow() vulpineruntime.SessionServices {
 	s.group.mu.Lock()
 	defer s.group.mu.Unlock()
 	child := &Services{group: s.group, borrowed: true}
@@ -120,7 +120,7 @@ func (s *Services) Borrow() foxruntime.SessionServices {
 	}
 	if s.group.mcp != nil {
 		child.mcp = s.group.mcp.(interface {
-			Borrow() foxruntime.SessionServices
+			Borrow() vulpineruntime.SessionServices
 		}).Borrow()
 	}
 	s.group.borrowers++
@@ -128,7 +128,7 @@ func (s *Services) Borrow() foxruntime.SessionServices {
 }
 
 /* MCPServices exposes only the retained handle required by the mounting adapter. */
-func (s *Services) MCPServices() (foxruntime.SessionServices, error) {
+func (s *Services) MCPServices() (vulpineruntime.SessionServices, error) {
 	s.group.mu.Lock()
 	defer s.group.mu.Unlock()
 	if s.invalid != nil {
