@@ -42,8 +42,13 @@ func NewLocalGitRepository(ctx context.Context, root string) (*LocalGitRepositor
 	return repository, nil
 }
 
-/* Git runs the allowed local toolchain against the test-owned repository. */
+/*
+Git runs the allowed local toolchain against the test-owned repository.
+Maintenance must finish before callers snapshot .git so that a background
+process cannot remove objects/maintenance.lock during the comparison.
+*/
 func (r *LocalGitRepository) Git(ctx context.Context, args ...string) (string, error) {
+	args = append([]string{"-c", "maintenance.autoDetach=false"}, args...)
 	command := exec.CommandContext(ctx, "git", args...)
 	command.Dir = r.Dir
 	command.Env = []string{

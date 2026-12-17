@@ -210,6 +210,21 @@ func TestProcessTransportMessengerCommandAndGitHubAreScripted(t *testing.T) {
 	}
 }
 
+/* TestLocalGitRepositoryRunsMaintenanceInForeground checks Git's effective setting without racing lock removal. */
+func TestLocalGitRepositoryRunsMaintenanceInForeground(t *testing.T) {
+	repository, err := NewLocalGitRepository(t.Context(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	output, err := repository.Git(t.Context(), "config", "--type=bool", "--default=true", "--get", "maintenance.autoDetach")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(output); got != "false" {
+		t.Fatalf("maintenance.autoDetach = %q, want false before taking repository snapshots", got)
+	}
+}
+
 func TestLocalGitRepositoryUsesOnlyTestOwnedPaths(t *testing.T) {
 	root := t.TempDir()
 	repository, err := NewLocalGitRepository(context.Background(), root)
