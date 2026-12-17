@@ -1,6 +1,7 @@
 package llmresolve
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/Zts0hg/vulpine/internal/llmconfig"
@@ -16,6 +17,9 @@ func FromUserSettings(homeDir string, cli llmconfig.CLIOverrides, lookup llmconf
 	}
 	env := llmconfig.EnvOverridesFromLookup(lookup)
 	resolved, err := llmconfig.Resolve(loaded.LLM, env, cli, lookup)
+	if errors.Is(err, llmconfig.ErrNoProviderConfigured) {
+		return llmconfig.ResolvedConfig{}, fmt.Errorf("cannot resolve LLM configuration (%w). Run vulpine config to set up ~/.vulpine/settings.json", err)
+	}
 	if err != nil {
 		return llmconfig.ResolvedConfig{}, fmt.Errorf("resolve LLM configuration: %w", err)
 	}

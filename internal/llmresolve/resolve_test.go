@@ -53,4 +53,9 @@ func TestFromUserSettingsWrapsResolveFailures(t *testing.T) {
 	if !strings.Contains(err.Error(), "resolve LLM configuration") {
 		t.Fatalf("error = %q, want wrapping context", err.Error())
 	}
+	for _, want := range []string{"~/.vulpine/settings.json", "vulpine config"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("missing %q in configuration error: %v", want, err)
+		}
+	}
 }
