@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
+	"testing/synctest"
 
 	"github.com/Zts0hg/foxharness/agent"
 	"github.com/Zts0hg/foxharness/internal/packageconfig"
@@ -86,21 +86,21 @@ func TestAcquireCancellationStopsProbe(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(source, ManifestFile), raw, 0600); err != nil {
 		t.Fatal(err)
 	}
-	stage, err := os.OpenRoot(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer stage.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
-	defer cancel()
-	a := Acquirer{Probe: probeFunc(func(ctx context.Context, _ *os.Root, _ packageconfig.Manifest) error { <-ctx.Done(); return nil })}
-	c, err := a.Acquire(ctx, agent.PackageSource{Kind: agent.SourceLocal, Path: source}, stage)
-	if c != nil {
-		c.Close()
-	}
-	if c != nil || !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("late probe candidate=%v err=%v", c, err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		entered := false
+		a := Acquirer{Probe: probeFunc(func(ctx context.Context, _ *os.Root, _ packageconfig.Manifest) error {
+			entered = true
+			if _, ok := ctx.Deadline(); !ok {
+				t.Fatal("probe has no deadline")
+			}
+			<-ctx.Done()
+			return nil
+		})}
+		c, err := acquireFixture(t, a, agent.PackageSource{Kind: agent.SourceLocal, Path: source})
+		if !entered || c != nil || !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("probe entered=%v candidate=%v err=%v", entered, c, err)
+		}
+	})
 }
 
 /* gitFunc adapts source acquisition's consumer-owned command port. */

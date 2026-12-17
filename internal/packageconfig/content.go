@@ -83,6 +83,18 @@ func copyContentContext(ctx context.Context, destination io.Writer, source io.Re
 	}
 }
 
+/* hashFileContent hashes one regular file and verifies its expected size. */
+func hashFileContent(ctx context.Context, destination io.Writer, source io.Reader, name string, size int64) error {
+	count, err := copyContentContext(ctx, destination, source)
+	if err != nil {
+		return err
+	}
+	if count != size {
+		return fmt.Errorf("content %s changed while hashing", name)
+	}
+	return nil
+}
+
 /* digestValue frames each metadata field to avoid ambiguous concatenation. */
 func digestValue(h hash.Hash, value string) {
 	binary.Write(h, binary.BigEndian, uint64(len(value)))
@@ -118,12 +130,8 @@ func ContentDigest(ctx context.Context, root *os.Root) (string, error) {
 			if err != nil {
 				return err
 			}
-			count, copyErr := copyContentContext(ctx, h, f)
-			closeErr := f.Close()
-			if count != info.Size() {
-				return fmt.Errorf("content %s changed while hashing", name)
-			}
-			return errors.Join(copyErr, closeErr)
+			hashErr := hashFileContent(ctx, h, f, name, info.Size())
+			return errors.Join(hashErr, f.Close())
 		case info.Mode()&os.ModeSymlink != 0:
 			target, err := root.Readlink(name)
 			if err != nil {

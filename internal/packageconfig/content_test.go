@@ -2,9 +2,31 @@ package packageconfig
 
 import (
 	"context"
+	"errors"
+	"io"
 	"os"
+	"strings"
 	"testing"
+	"testing/iotest"
 )
+
+/* TestHashFileContentErrors distinguishes interrupted reads from size changes at EOF. */
+func TestHashFileContentErrors(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := hashFileContent(ctx, io.Discard, strings.NewReader("ab"), "worker", 2); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled before first read: %v", err)
+	}
+
+	partial := io.MultiReader(strings.NewReader("a"), iotest.ErrReader(context.DeadlineExceeded))
+	if err := hashFileContent(t.Context(), io.Discard, partial, "worker", 2); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("interrupted after one byte: %v", err)
+	}
+
+	if err := hashFileContent(t.Context(), io.Discard, strings.NewReader("a"), "worker", 2); err == nil || !strings.Contains(err.Error(), "changed while hashing") {
+		t.Errorf("unexpected size at EOF: %v", err)
+	}
+}
 
 /* TestGenerationValidationIsSharedByInstallationAndStartup checks rooted common validation. */
 func TestGenerationValidationIsSharedByInstallationAndStartup(t *testing.T) {
