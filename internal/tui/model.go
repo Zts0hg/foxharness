@@ -1437,6 +1437,17 @@ func (m Model) handleApprovalDone() (tea.Model, tea.Cmd) {
 	return next, queued
 }
 
+/*
+interruptRun cancels the active run on Ctrl+C. Input restoration waits for
+the run to finish so a rewind cannot race a newer operation.
+*/
+func (m *Model) interruptRun() {
+	m.cancelRun()
+	m.status = "Cancel requested"
+	m.appendEntry("system", "cancel", "Current run cancellation requested.", false)
+	m.pendingCancelRestore = true
+}
+
 func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.approvalForm != nil {
 		return m, m.approvalForm.update(msg)
@@ -1454,6 +1465,10 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, m.planForm.update(msg)
 	}
 	if m.askForm != nil {
+		if msg.Type == tea.KeyCtrlC && m.running && m.cancelRun != nil {
+			m.interruptRun()
+			return m.endInteraction(m.askForm.req.lifetime)
+		}
 		return m, m.askForm.update(msg)
 	}
 
@@ -1513,16 +1528,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if m.running && m.cancelRun != nil {
-			m.cancelRun()
-			m.status = "Cancel requested"
-			m.appendEntry("system", "cancel", "Current run cancellation requested.", false)
-			// The restore must wait until the cancelled run has finished
-			// finalizing: it rewinds session context through the lifecycle
-			// gate, and rewinding against a stale target while another run
-			// could still start would drop that run's records. The restore
-			// fires when this run's finish message arrives; a newer run
-			// cancels it.
-			m.pendingCancelRestore = true
+			m.interruptRun()
 			return m, nil
 		}
 		now := m.nowTime()

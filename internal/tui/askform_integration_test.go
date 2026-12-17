@@ -112,3 +112,130 @@ func TestModelAskFormCancelReplies(t *testing.T) {
 		t.Fatal("overlay should be cleared after cancel")
 	}
 }
+
+func TestModelOtherInputThroughUpdate(t *testing.T) {
+	m := NewModel(context.Background(), newFakeRunner(), Config{Asker: NewAsker()})
+	req := askRequest{
+		request: app.QuestionRequest{Questions: []app.Question{singleQ()}},
+		reply:   make(chan answerResult, 1),
+	}
+	m, _ = update(t, m, askUserMsg{req: req})
+	m, _ = update(t, m, keyDown())
+	m, _ = update(t, m, keyDown())
+	m, _ = update(t, m, keyRunes("Plan 2"))
+	m, cmd := update(t, m, keyEnter())
+	if cmd == nil {
+		t.Fatal("Enter did not submit the free-text answer")
+	}
+	m, _ = update(t, m, cmd())
+	if m.askForm != nil || len(m.input) != 0 {
+		t.Fatalf("form still open or answer leaked into the prompt: %q", m.input)
+	}
+	select {
+	case result := <-req.reply:
+		if result.cancelled || len(result.answers) != 1 || result.answers[0].Value != "Plan 2" {
+			t.Fatalf("unexpected free-text reply: %+v", result)
+		}
+	default:
+		t.Fatal("free-text answer never reached the tool")
+	}
+}
+
+func TestAskFormCancellationKeys(t *testing.T) {
+	for _, focus := range []struct {
+		name string
+		keys []tea.KeyMsg
+	}{
+		{"option", nil},
+		{"free text", []tea.KeyMsg{keyDown(), keyDown(), keyRunes("draft")}},
+		{"review", []tea.KeyMsg{keyEnter(), keyEnter()}},
+	} {
+		for _, cancelKey := range []tea.KeyMsg{keyEsc(), keyCtrlC()} {
+			t.Run(focus.name+"/"+cancelKey.String(), func(t *testing.T) {
+				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
+				m := NewModel(context.Background(), newFakeRunner(), Config{Asker: NewAsker()})
+				m, _ = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 24})
+				m.running, m.cancelRun = true, cancel
+				req := askRequest{
+					request:  app.QuestionRequest{Questions: []app.Question{singleQ(), singleQ()}},
+					reply:    make(chan answerResult, 1),
+					lifetime: ctx.Done(),
+				}
+				m, _ = update(t, m, askUserMsg{req: req})
+				for _, k := range focus.keys {
+					m, _ = update(t, m, k)
+				}
+				m, cmd := update(t, m, cancelKey)
+				if cancelKey.Type == tea.KeyEsc {
+					if cmd == nil {
+						t.Fatal("Esc did not finish the question")
+					}
+					m, cmd = update(t, m, cmd())
+					if ctx.Err() != nil || m.pendingCancelRestore {
+						t.Fatal("Esc interrupted the run")
+					}
+				} else if ctx.Err() != context.Canceled || !m.pendingCancelRestore {
+					t.Fatal("one Ctrl+C should cancel the run and defer input restoration")
+				}
+				if m.askForm != nil || !m.running || cmd == nil {
+					t.Fatal("expected the form to close and re-arm its listener while the run finalizes")
+				}
+				select {
+				case result := <-req.reply:
+					if !result.cancelled || len(result.answers) != 0 {
+						t.Fatalf("unexpected cancellation reply: %+v", result)
+					}
+				default:
+					t.Fatal("pending question was not resolved")
+				}
+			})
+		}
+	}
+}
+
+func TestAskFormCtrlCLeavesQueuedRunAndNextQuestionIntact(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	m := NewModel(context.Background(), newFakeRunner(), Config{Asker: NewAsker()})
+	m.running, m.cancelRun = true, cancel
+	m.queuedPrompts = testQueuedPrompts("next")
+	req := askRequest{
+		request:  app.QuestionRequest{Questions: []app.Question{singleQ()}},
+		reply:    make(chan answerResult, 2),
+		lifetime: ctx.Done(),
+	}
+	m, watch := update(t, m, askUserMsg{req: req})
+	m, _ = update(t, m, keyCtrlC())
+	if ctx.Err() == nil || len(m.queuedPrompts) != 1 {
+		t.Fatal("Ctrl+C must cancel only the active run")
+	}
+	m, restore := update(t, m, runFinishedMsg{err: context.Canceled})
+	if restore == nil || m.running {
+		t.Fatal("expected input restoration before the next prompt starts")
+	}
+	m, _ = update(t, m, runCommandWithTimeout(t, restore))
+	if !m.running || len(m.queuedPrompts) != 0 {
+		t.Fatal("queued prompt did not start")
+	}
+	defer m.cancelRun()
+	next := askRequest{request: req.request, reply: make(chan answerResult, 1), lifetime: make(chan struct{})}
+	m, _ = update(t, m, askUserMsg{req: next})
+	m, _ = update(t, m, runCommandWithTimeout(t, watch))
+	if m.askForm == nil || m.askForm.req.lifetime != next.lifetime || len(next.reply) != 0 || len(req.reply) != 1 {
+		t.Fatal("late cancellation replied twice or disturbed the next question")
+	}
+}
+
+func TestAskFormShowsCancellationShortcuts(t *testing.T) {
+	m := NewModel(context.Background(), newFakeRunner(), Config{})
+	m, _ = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
+	m.running = true
+	m.askForm = formFor(singleQ())
+	view := stripANSI(m.View())
+	for _, hint := range []string{"Esc cancel question", "Ctrl+C stop run"} {
+		if !strings.Contains(view, hint) {
+			t.Errorf("missing %q in question view:\n%s", hint, view)
+		}
+	}
+}

@@ -24,6 +24,8 @@ const otherPlaceholder = "Type something."
 // descIndent aligns an option's description under its label (past "❯ N. ").
 const descIndent = "     "
 
+const askCancelHint = "Esc cancel question · Ctrl+C stop run"
+
 // askForm presents an askRequest as a tabbed multiple-choice form: each question
 // is a tab (plus a trailing Submit tab when there is more than one), every option
 // lists its description, and each question ends with an inline free-text row. The
@@ -336,14 +338,14 @@ func (f *askForm) view(width int) string {
 	b.WriteString(f.renderOtherRow())
 	b.WriteString("\n")
 
-	hint := "Enter to select · digits to pick · ←/→ or Tab to switch · Esc to cancel"
+	hint := "Enter to select · digits to pick · ←/→ or Tab to switch"
 	if q.MultiSelect {
-		hint = "Space to toggle · Enter to confirm · ←/→ to switch · Esc to cancel"
+		hint = "Space to toggle · Enter to confirm · ←/→ to switch"
 	}
 	if f.onOtherRow() {
-		hint = "Type your answer · Enter to confirm · ↑ or ←/→ to leave · Esc to cancel"
+		hint = "Type your answer · Enter to confirm · ↑ or ←/→ to leave"
 	}
-	b.WriteString("\n" + hintStyle.Render(hint))
+	b.WriteString("\n" + hintStyle.Render(hint+"\n"+askCancelHint))
 	return b.String()
 }
 
@@ -397,7 +399,7 @@ func (f *askForm) submitView() string {
 	b.WriteString(f.renderRow(0, 1, "Submit answers", false, false))
 	b.WriteString("\n")
 	b.WriteString(f.renderRow(1, 2, "Cancel", false, false))
-	b.WriteString("\n\n" + hintStyle.Render("Enter to choose · ←/→ or Tab to switch · Esc to cancel"))
+	b.WriteString("\n\n" + hintStyle.Render("Enter to choose · ←/→ or Tab to switch\n"+askCancelHint))
 	return b.String()
 }
 
