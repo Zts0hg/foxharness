@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
 )
 
 /* invocationBinding confines a stage capability to one active invocation lifetime. */

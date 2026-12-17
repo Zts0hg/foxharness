@@ -9,8 +9,8 @@ import (
 // These are the exact headers written by internal/chatgpt. Avoid guessing
 // from ordinary JSON fields in permissions, logs or account reports.
 const (
-	storeHeader       = "{\"Format\":\"FoxHarness-ChatGPT-Store-v1\","
-	sealedStoreHeader = "FoxHarness-ChatGPT-DPAPI-v1\x00"
+	storeHeader       = "{\"Format\":\"Vulpine-ChatGPT-Store-v1\","
+	sealedStoreHeader = "Vulpine-ChatGPT-DPAPI-v1\x00"
 )
 
 /* ContainsStore recognizes raw account files in text, including command output. */

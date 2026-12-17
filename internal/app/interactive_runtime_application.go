@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 const interactiveSessionCloseTimeout = 5 * time.Second
@@ -26,7 +26,7 @@ type InteractiveRuntimeBinding struct {
 	Rewind              func(context.Context, RewindCommand) RewindOutcome
 	RestoreLatestInput  func(context.Context) (RestoreInputOutcome, error)
 	BeforeRun           func(context.Context, RunCommand) error
-	AfterRun            func(context.Context, foxruntime.RunResult, error)
+	AfterRun            func(context.Context, vulpineruntime.RunResult, error)
 	Close               func(context.Context) error
 }
 
@@ -34,7 +34,7 @@ type InteractiveRuntimeBinding struct {
 type InteractiveRuntimeApplicationConfig struct {
 	Initial                InteractiveRuntimeBinding
 	NewSession             func(context.Context) (InteractiveRuntimeBinding, error)
-	RunSpec                foxruntime.RunSpec
+	RunSpec                vulpineruntime.RunSpec
 	Model                  string
 	Effort                 string
 	CollaborationMode      string
@@ -53,7 +53,7 @@ type InteractiveRuntimeApplication struct {
 
 	binding                InteractiveRuntimeBinding
 	newSession             func(context.Context) (InteractiveRuntimeBinding, error)
-	runSpec                foxruntime.RunSpec
+	runSpec                vulpineruntime.RunSpec
 	model                  string
 	effort                 string
 	collaborationMode      string

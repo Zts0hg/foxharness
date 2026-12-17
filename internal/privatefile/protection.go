@@ -1,4 +1,4 @@
-/* Package privatefile keeps Fox account material out of built-in tools and prompts. */
+/* Package privatefile keeps Vulpine account material out of built-in tools and prompts. */
 package privatefile
 
 import (
@@ -9,12 +9,12 @@ import (
 )
 
 /* ErrPrivate is safe to show to both users and models. */
-var ErrPrivate = errors.New("Fox account credentials are private")
+var ErrPrivate = errors.New("Vulpine account credentials are private")
 
 /* reserved recognizes the entire private tree, including replacement files. */
 func reserved(path string) bool {
 	p := "/" + strings.ToLower(filepath.ToSlash(filepath.Clean(path))) + "/"
-	return strings.Contains(p, "/.foxharness/chatgpt/")
+	return strings.Contains(p, "/.vulpine/chatgpt/")
 }
 
 /* Protected checks direct paths, linked ancestors, and aliases of the current user's store. */
@@ -76,7 +76,7 @@ func sameStore(info os.FileInfo, home string) bool {
 	if home == "" {
 		return false
 	}
-	store, err := os.Stat(filepath.Join(home, ".foxharness", "chatgpt", "accounts.json"))
+	store, err := os.Stat(filepath.Join(home, ".vulpine", "chatgpt", "accounts.json"))
 	return err == nil && os.SameFile(info, store)
 }
 

@@ -7,17 +7,17 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 func TestRuntimeApplicationMapsCommandNotificationsOutcomeAndLifecycle(t *testing.T) {
 	order := []string{}
 	runner := &runtimeSessionStub{
 		order: &order,
-		result: foxruntime.RunResult{
+		result: vulpineruntime.RunResult{
 			SessionID: "session-1", RunID: "run-2",
 			Outcome: engine.RunOutcome{
 				FinalMessage: "done", FinishReason: "stop", TurnCount: 2,
@@ -29,14 +29,14 @@ func TestRuntimeApplicationMapsCommandNotificationsOutcomeAndLifecycle(t *testin
 	application, err := NewRuntimeApplication(RuntimeApplicationConfig{
 		Session: runner,
 		Info:    SessionInfo{ID: "session-1", Directory: "/sessions/session-1", TranscriptPath: "/sessions/session-1/transcript.jsonl"},
-		RunSpec: foxruntime.RunSpec{
+		RunSpec: vulpineruntime.RunSpec{
 			ProviderProtocol: "openai", WorkDir: "/workspace", Model: "base-model", Effort: "medium",
 		},
 		BeforeRun: func(_ context.Context, command RunCommand) error {
 			order = append(order, "before:"+command.Prompt)
 			return nil
 		},
-		AfterRun: func(_ context.Context, result foxruntime.RunResult, runErr error) {
+		AfterRun: func(_ context.Context, result vulpineruntime.RunResult, runErr error) {
 			order = append(order, "after:"+string(result.RunID))
 			if runErr != nil {
 				t.Fatalf("AfterRun error = %v", runErr)
@@ -59,7 +59,7 @@ func TestRuntimeApplicationMapsCommandNotificationsOutcomeAndLifecycle(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantSpec := foxruntime.RunSpec{
+	wantSpec := vulpineruntime.RunSpec{
 		Prompt: "task", DisplayPrompt: "Task", AllowedTools: []string{"read_file"},
 		CollaborationMode: "default", ProviderProtocol: "openai", WorkDir: "/workspace",
 		Model: "override-model", Effort: "high", Observer: runner.observer,
@@ -92,10 +92,10 @@ func TestRuntimeApplicationMapsCommandNotificationsOutcomeAndLifecycle(t *testin
 
 func TestRuntimeApplicationPreservesBaseSpecAndDefensiveAllowedTools(t *testing.T) {
 	allowed := []string{"read_file", "bash"}
-	runner := &runtimeSessionStub{result: foxruntime.RunResult{SessionID: "s", RunID: "r"}}
+	runner := &runtimeSessionStub{result: vulpineruntime.RunResult{SessionID: "s", RunID: "r"}}
 	application, err := NewRuntimeApplication(RuntimeApplicationConfig{
 		Session: runner, Info: SessionInfo{ID: "s", Directory: "/s"},
-		RunSpec: foxruntime.RunSpec{Model: "model", Effort: "medium", AllowedTools: allowed},
+		RunSpec: vulpineruntime.RunSpec{Model: "model", Effort: "medium", AllowedTools: allowed},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -114,10 +114,10 @@ func TestRuntimeApplicationPreservesBaseSpecAndDefensiveAllowedTools(t *testing.
 }
 
 func TestRuntimeApplicationPreservesExplicitEmptyAllowedTools(t *testing.T) {
-	runner := &runtimeSessionStub{result: foxruntime.RunResult{SessionID: "s", RunID: "r"}}
+	runner := &runtimeSessionStub{result: vulpineruntime.RunResult{SessionID: "s", RunID: "r"}}
 	application, err := NewRuntimeApplication(RuntimeApplicationConfig{
 		Session: runner, Info: SessionInfo{ID: "s", Directory: "/s"},
-		RunSpec: foxruntime.RunSpec{Model: "model", Effort: "medium"},
+		RunSpec: vulpineruntime.RunSpec{Model: "model", Effort: "medium"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -149,7 +149,7 @@ func TestRuntimeApplicationFailureAndDrainContracts(t *testing.T) {
 
 	runErr := errors.New("runtime failed")
 	runner.runErr = runErr
-	runner.result = foxruntime.RunResult{SessionID: session.ID("s"), RunID: session.RunID("partial"), Outcome: engine.RunOutcome{Partial: true, FinalMessage: "partial", Err: runErr}}
+	runner.result = vulpineruntime.RunResult{SessionID: session.ID("s"), RunID: session.RunID("partial"), Outcome: engine.RunOutcome{Partial: true, FinalMessage: "partial", Err: runErr}}
 	application.config.BeforeRun = nil
 	outcome, err := application.Run(context.Background(), RunCommand{Prompt: "task"}, nil)
 	if !errors.Is(err, runErr) || outcome == nil || outcome.RunID != "partial" || !outcome.Partial {
@@ -164,15 +164,15 @@ func TestNewRuntimeApplicationRejectsMissingSession(t *testing.T) {
 }
 
 type runtimeSessionStub struct {
-	result   foxruntime.RunResult
+	result   vulpineruntime.RunResult
 	runErr   error
-	spec     foxruntime.RunSpec
-	observer foxruntime.RunObserver
+	spec     vulpineruntime.RunSpec
+	observer vulpineruntime.RunObserver
 	calls    int
 	order    *[]string
 }
 
-func (s *runtimeSessionStub) Run(ctx context.Context, spec foxruntime.RunSpec) (foxruntime.RunResult, error) {
+func (s *runtimeSessionStub) Run(ctx context.Context, spec vulpineruntime.RunSpec) (vulpineruntime.RunResult, error) {
 	s.calls++
 	s.spec = spec
 	s.observer = spec.Observer
@@ -180,7 +180,7 @@ func (s *runtimeSessionStub) Run(ctx context.Context, spec foxruntime.RunSpec) (
 		*s.order = append(*s.order, "runtime")
 	}
 	if spec.Observer != nil {
-		spec.Observer.ObserveRunFact(ctx, foxruntime.RuntimeFact{
+		spec.Observer.ObserveRunFact(ctx, vulpineruntime.RuntimeFact{
 			SessionID: "session-1", RunID: "run-2",
 			Fact: engine.Fact{Kind: engine.FactRunStarted, Sequence: 1},
 		})
@@ -230,7 +230,7 @@ func TestRuntimeApplicationHidesMetadataOnMidRunFailures(t *testing.T) {
 		},
 		{
 			name:        "blocked budget failure",
-			outcome:     engine.RunOutcome{ErrorKind: "conversation", FinalMessage: "partial text", Err: &foxruntime.ContextBlockedError{UsedTokens: 130000, Limit: 120000}},
+			outcome:     engine.RunOutcome{ErrorKind: "conversation", FinalMessage: "partial text", Err: &vulpineruntime.ContextBlockedError{UsedTokens: 130000, Limit: 120000}},
 			wantOutcome: true,
 		},
 		{
@@ -242,7 +242,7 @@ func TestRuntimeApplicationHidesMetadataOnMidRunFailures(t *testing.T) {
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
 			runErr := testCase.outcome.Err
-			runner := &runtimeSessionStub{result: foxruntime.RunResult{
+			runner := &runtimeSessionStub{result: vulpineruntime.RunResult{
 				SessionID: session.ID("s"), RunID: session.RunID("run-1"), Outcome: testCase.outcome,
 			}, runErr: runErr}
 			application, err := NewRuntimeApplication(RuntimeApplicationConfig{

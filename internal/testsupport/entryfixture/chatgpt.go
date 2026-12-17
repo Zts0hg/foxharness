@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/provider"
 )
 
 /* PlanHome creates a plan profile without a grant and an unrelated API key. */
 func PlanHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
-	dir := filepath.Join(home, ".foxharness")
+	dir := filepath.Join(home, ".vulpine")
 	if err := os.Mkdir(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func CheckMissingPlan(t *testing.T, p provider.LLMProvider) {
 	if meta.ModelName() != "not-bundled" || meta.ProviderProtocol() != "openai-responses" {
 		t.Fatal("lost selection")
 	}
-	if _, err := p.Generate(t.Context(), nil, nil); err == nil || !strings.Contains(err.Error(), "fox config login") || strings.Contains(err.Error(), "must-never") {
+	if _, err := p.Generate(t.Context(), nil, nil); err == nil || !strings.Contains(err.Error(), "vulpine config login") || strings.Contains(err.Error(), "must-never") {
 		t.Fatal("incorrect recovery", err)
 	}
 }

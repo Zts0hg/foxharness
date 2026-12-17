@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/privatefile"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // EditFileTool performs targeted edits to files by replacing old text with new text.

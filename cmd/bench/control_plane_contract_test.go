@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/benchmark"
+	"github.com/Zts0hg/vulpine/internal/benchmark"
 )
 
 func TestEVBEN001FlagContract(t *testing.T) {

@@ -3,7 +3,7 @@ package configcmd
 import (
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 )
 
 func TestCatalogHasTwelvePresets(t *testing.T) {

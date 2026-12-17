@@ -18,7 +18,7 @@ import (
 	"testing"
 )
 
-const modulePath = "github.com/Zts0hg/foxharness"
+const modulePath = "github.com/Zts0hg/vulpine"
 
 type importEdge struct {
 	From string `json:"from"`
@@ -122,7 +122,7 @@ func TestDeprecatedSessionCompatibilityUsageIgnoresConsumerOwnedStorePorts(t *te
 		t.Fatal(err)
 	}
 	source := `package client
-import "github.com/Zts0hg/foxharness/internal/session"
+import "github.com/Zts0hg/vulpine/internal/session"
 type store interface {
 	StartRun(*session.StoredSession, string) (*session.StoredRun, error)
 }
@@ -146,7 +146,7 @@ func TestDeprecatedSessionCompatibilityUsageIgnoresNestedModelStartRun(t *testin
 	source := `package client
 import (
     "context"
-    "github.com/Zts0hg/foxharness/internal/session"
+    "github.com/Zts0hg/vulpine/internal/session"
 )
 type model interface { StartRun(context.Context) error }
 type wrapper struct { base model; record *session.StoredSession }
@@ -188,7 +188,7 @@ func TestOnlyAuthorizedRuntimeClientsHaveProductionImports(t *testing.T) {
 			callers = append(callers, edge.From)
 		}
 	}
-	want := []string{"cmd/agentops", "cmd/bench", "cmd/feishu", "cmd/fox", "internal/agenthost", "internal/app", "internal/autodev", "internal/benchmark", "internal/childruntime", "internal/mcpintegration", "internal/packageloader", "internal/runtimecompaction", "internal/runtimejournal"}
+	want := []string{"cmd/agentops", "cmd/bench", "cmd/feishu", "cmd/vulpine", "internal/agenthost", "internal/app", "internal/autodev", "internal/benchmark", "internal/childruntime", "internal/mcpintegration", "internal/packageloader", "internal/runtimecompaction", "internal/runtimejournal"}
 	if fmt.Sprint(callers) != fmt.Sprint(want) {
 		t.Fatalf("target runtime production callers = %v, want authorized clients %v", callers, want)
 	}
@@ -563,7 +563,7 @@ func violationReason(edge importEdge) string {
 		if edge.To != "agent" {
 			return "extension helpers may depend only on public agent contracts"
 		}
-	case edge.From == "fox":
+	case edge.From == "vulpine":
 		if !oneOf(edge.To, "agent", "internal/agenthost") {
 			return "public construction may depend only on agent contracts and default host assembly"
 		}
@@ -677,7 +677,7 @@ func isPresentationPackage(path string) bool {
 
 func isPresentationForbiddenTarget(path string) bool {
 	return oneOf(path,
-		"agent", "extension", "fox", "internal/agenthost", "internal/packageconfig",
+		"agent", "extension", "vulpine", "internal/agenthost", "internal/packageconfig",
 		"internal/packageinstall", "internal/extensionproc", "internal/packageloader",
 		"internal/scenarioexec", "internal/packagecmd",
 		"internal/engine", "internal/runtime", "internal/session", "internal/checkpoint",

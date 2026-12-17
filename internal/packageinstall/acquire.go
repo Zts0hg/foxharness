@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
 )
 
 /* ManifestFile is the explicit root manifest of a scenario package. */

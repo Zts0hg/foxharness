@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
-	"github.com/Zts0hg/foxharness/internal/extensionproc"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/slash"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
+	"github.com/Zts0hg/vulpine/internal/extensionproc"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/slash"
 )
 
 /* Config supplies host-owned reserved namespaces and invocation callbacks. */

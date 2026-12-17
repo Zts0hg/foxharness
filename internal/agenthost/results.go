@@ -6,10 +6,10 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/engine"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 /* publicFailure annotates typed failures without losing cancellation or local error identity. */
@@ -26,10 +26,10 @@ func publicFailure(err error, code agent.ErrorCode, phase, sessionID, runID stri
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		failure.Code = agent.CodeCancelled
 	}
-	if errors.Is(err, foxruntime.ErrSessionRecoveryRequired) {
+	if errors.Is(err, vulpineruntime.ErrSessionRecoveryRequired) {
 		failure.Code = agent.CodeRecoveryRequired
 	}
-	if errors.Is(err, foxruntime.ErrSessionClosed) {
+	if errors.Is(err, vulpineruntime.ErrSessionClosed) {
 		failure.Code = agent.CodeSessionClosed
 	}
 	if failure.SessionID == "" {
@@ -54,11 +54,11 @@ func busyFailure(message, phase, sessionID string) *agent.Failure {
 
 /* rejectedRun preserves known session identity without inventing core admission. */
 func rejectedRun(sessionID string, err error) (agent.RunResult, error) {
-	return mapRunResult(foxruntime.RunResult{SessionID: session.ID(sessionID)}, err)
+	return mapRunResult(vulpineruntime.RunResult{SessionID: session.ID(sessionID)}, err)
 }
 
 /* mapRunResult retains every canonical field even when ordinary CLI presentation would discard it. */
-func mapRunResult(internal foxruntime.RunResult, err error) (agent.RunResult, error) {
+func mapRunResult(internal vulpineruntime.RunResult, err error) (agent.RunResult, error) {
 	if err == nil {
 		err = internal.Outcome.Err
 	}
@@ -82,13 +82,13 @@ func mapRunResult(internal foxruntime.RunResult, err error) (agent.RunResult, er
 }
 
 /* newRunObserver maps synchronous canonical facts into owned, ordered public observations. */
-func newRunObserver(operation context.Context, observer agent.Observer) foxruntime.RunObserver {
+func newRunObserver(operation context.Context, observer agent.Observer) vulpineruntime.RunObserver {
 	if observer == nil {
 		return nil
 	}
 	var mu sync.Mutex
 	var sequence uint64
-	return foxruntime.RunObserverFunc(func(ctx context.Context, fact foxruntime.RuntimeFact) {
+	return vulpineruntime.RunObserverFunc(func(ctx context.Context, fact vulpineruntime.RuntimeFact) {
 		mu.Lock()
 		defer mu.Unlock()
 		sequence++

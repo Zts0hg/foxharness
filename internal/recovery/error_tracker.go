@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // ToolError records a single tool invocation failure together with its

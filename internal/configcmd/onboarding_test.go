@@ -5,10 +5,13 @@ import (
 	"testing"
 )
 
-func TestOnboardingMessageGuidesToFoxConfig(t *testing.T) {
+func TestOnboardingMessageGuidesToVulpineConfig(t *testing.T) {
 	msg := OnboardingMessage()
-	if !strings.Contains(msg, "fox config") {
-		t.Errorf("OnboardingMessage() = %q, want to mention `fox config`", msg)
+	if !strings.Contains(msg, "vulpine config") {
+		t.Errorf("OnboardingMessage() = %q, want to mention `vulpine config`", msg)
+	}
+	if !strings.Contains(msg, "~/.vulpine/settings.json") {
+		t.Errorf("missing settings path in first-run guidance: %q", msg)
 	}
 	for _, banned := range []string{"ZHIPU", "glm-4.5-air"} {
 		if strings.Contains(msg, banned) {

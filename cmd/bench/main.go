@@ -18,30 +18,30 @@ package main
 import (
 	"context"
 	"flag"
-	"github.com/Zts0hg/foxharness/internal/mcpintegration"
-	"github.com/Zts0hg/foxharness/internal/media"
+	"github.com/Zts0hg/vulpine/internal/mcpintegration"
+	"github.com/Zts0hg/vulpine/internal/media"
 	"log"
 	"os"
 	"path/filepath"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/benchmark"
-	"github.com/Zts0hg/foxharness/internal/compaction"
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/llmresolve"
-	"github.com/Zts0hg/foxharness/internal/memory"
-	"github.com/Zts0hg/foxharness/internal/modelinvoke"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/registryexec"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/runtimecompaction"
-	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/todopolicy"
-	"github.com/Zts0hg/foxharness/internal/toolresult"
-	"github.com/Zts0hg/foxharness/internal/toolruntime"
-	"github.com/Zts0hg/foxharness/internal/tools"
-	"github.com/Zts0hg/foxharness/internal/turnpolicy"
+	"github.com/Zts0hg/vulpine/internal/benchmark"
+	"github.com/Zts0hg/vulpine/internal/compaction"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmresolve"
+	"github.com/Zts0hg/vulpine/internal/memory"
+	"github.com/Zts0hg/vulpine/internal/modelinvoke"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/registryexec"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/runtimecompaction"
+	"github.com/Zts0hg/vulpine/internal/session"
+	"github.com/Zts0hg/vulpine/internal/todopolicy"
+	"github.com/Zts0hg/vulpine/internal/toolresult"
+	"github.com/Zts0hg/vulpine/internal/toolruntime"
+	"github.com/Zts0hg/vulpine/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/turnpolicy"
 )
 
 func main() {
@@ -170,15 +170,15 @@ func buildHarness(ctx context.Context, workDir string, c *benchmark.Case) (*benc
 	store := session.NewFileStore(workDir)
 	var llmProvider provider.LLMProvider
 	var compactor *compaction.Compactor
-	dependencies := foxruntime.HarnessDependencies{
+	dependencies := vulpineruntime.HarnessDependencies{
 		NewSessionServices: mcpintegration.Factory(store.HomeDir()),
-		InitializeSession: func(_ context.Context, snapshot foxruntime.AgentSessionSnapshot) error {
+		InitializeSession: func(_ context.Context, snapshot vulpineruntime.AgentSessionSnapshot) error {
 			return memory.NewSessionStore(workDir, snapshot.RootDir).EnsureFiles()
 		},
-		NewModel: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ModelInvoker, error) {
+		NewModel: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ModelInvoker, error) {
 			return modelinvoke.New(llmProvider, modelinvoke.Config{ResolveImage: media.NewStore(assembly.Session.RootDir).Resolve, OnSuccess: compactor.ResetCircuitBreaker}), nil
 		},
-		NewTools: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+		NewTools: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ToolExecutor, error) {
 			registry := buildBenchmarkRegistry(workDir, &session.StoredSession{RootDir: assembly.Session.RootDir})
 			if err := mcpintegration.Mount(registry, assembly.Services); err != nil {
 				return nil, err
@@ -188,20 +188,20 @@ func buildHarness(ctx context.Context, workDir string, c *benchmark.Case) (*benc
 				toolresult.OSFileSystem{}, filepath.Join(assembly.Session.RootDir, "tool-results"),
 			).WithImageStore(media.NewStore(assembly.Session.RootDir)), nil
 		},
-		NewPolicy: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.TurnPolicy, error) {
+		NewPolicy: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.TurnPolicy, error) {
 			return newBenchmarkTurnPolicy(assembly.Session.RootDir), nil
 		},
-		NewContext: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.ContextCollector, foxruntime.ContextCompactor, error) {
+		NewContext: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.ContextCollector, vulpineruntime.ContextCompactor, error) {
 			workingMemory := memory.NewSessionStore(workDir, assembly.Session.RootDir).WorkingMemoryPath()
-			collector := foxruntime.NewPromptCollector(workDir).WithMemory(workingMemory)
+			collector := vulpineruntime.NewPromptCollector(workDir).WithMemory(workingMemory)
 			return collector, runtimecompaction.New(compactor), nil
 		},
 	}
-	runtimeHarness, err := foxruntime.NewRuntimeHarness(store, dependencies)
+	runtimeHarness, err := vulpineruntime.NewRuntimeHarness(store, dependencies)
 	if err != nil {
 		return nil, err
 	}
-	agentSession, err := runtimeHarness.CreateSession(ctx, foxruntime.BenchmarkEval, foxruntime.SessionOptions{WorkDir: workDir})
+	agentSession, err := runtimeHarness.CreateSession(ctx, vulpineruntime.BenchmarkEval, vulpineruntime.SessionOptions{WorkDir: workDir})
 	if err != nil {
 		return nil, err
 	}
@@ -222,7 +222,7 @@ func buildHarness(ctx context.Context, workDir string, c *benchmark.Case) (*benc
 		return nil, err
 	}
 	maxTurns := c.MaxTurns
-	runSpec := foxruntime.RunSpec{
+	runSpec := vulpineruntime.RunSpec{
 		Prompt: c.Prompt, ProviderProtocol: llmConfig.Protocol, Model: llmConfig.Model,
 		WorkDir: workDir, BenchmarkCase: c.ID, MaxTurns: &maxTurns,
 	}

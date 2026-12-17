@@ -368,7 +368,7 @@ func (e *IssueIdentityConflictError) Error() string {
 }
 
 func issueMarker(itemID ItemID) string {
-	return fmt.Sprintf("<!-- fox-autodev-item-id:%s -->", itemID)
+	return fmt.Sprintf("<!-- vulpine-autodev-item-id:%s -->", itemID)
 }
 
 func (p *RemotePublisher) resolveIssue(ctx context.Context, sc *StageContext) (bool, string, error) {

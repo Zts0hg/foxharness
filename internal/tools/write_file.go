@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 	"os"
 	"path/filepath"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // WriteFileTool creates or overwrites files with the provided content.

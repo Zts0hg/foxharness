@@ -25,7 +25,7 @@ func TestPublicAgentRejectsProjectDependencies(t *testing.T) {
 		"internal/engine",
 		"internal/tools",
 		"internal/schema",
-		"fox",
+		"vulpine",
 		"extension",
 	} {
 		t.Run(target, func(t *testing.T) {
@@ -73,10 +73,10 @@ type Payload = json.RawMessage
 		{
 			name: "internal type alias",
 			source: `package agent
-import hidden "github.com/Zts0hg/foxharness/internal/schema"
+import hidden "github.com/Zts0hg/vulpine/internal/schema"
 type Message = hidden.Message
 `,
-			violations: []string{"contracts.go: github.com/Zts0hg/foxharness/internal/schema"},
+			violations: []string{"contracts.go: github.com/Zts0hg/vulpine/internal/schema"},
 		},
 		{
 			name: "dot third party import",

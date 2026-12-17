@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* cloneOptions retains explicit empty selections and owns optional scalar pointers. */

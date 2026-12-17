@@ -146,7 +146,7 @@ func Load(home, work string, lookup func(string) string) Snapshot {
 		if scope == ProjectScope {
 			dir = work
 		}
-		document, err := readDocument(filepath.Join(dir, ".foxharness", "mcp.json"))
+		document, err := readDocument(filepath.Join(dir, ".vulpine", "mcp.json"))
 		if err != nil {
 			snap.Errors = append(snap.Errors, fmt.Sprintf("%s MCP configuration: %s", scope, err))
 			continue

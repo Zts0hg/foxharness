@@ -293,7 +293,7 @@ func (w *featureWorkspace) createTemp(perm os.FileMode) (string, *os.File, error
 		if err != nil {
 			return "", nil, err
 		}
-		name := ".fox-autodev-" + suffix + ".tmp"
+		name := ".vulpine-autodev-" + suffix + ".tmp"
 		f, err := w.featureRoot.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
 		if errors.Is(err, os.ErrExist) {
 			continue

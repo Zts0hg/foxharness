@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/Zts0hg/foxharness/internal/effort"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/effort"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/anthropics/anthropic-sdk-go/option"
 )
@@ -52,7 +52,7 @@ func newClaudeProviderWithRetry(config llmconfig.ResolvedConfig, retry RetryConf
 		)
 	case llmconfig.AuthNone:
 		clientOptions = append(clientOptions,
-			option.WithAPIKey("foxharness-auth-none"),
+			option.WithAPIKey("vulpine-auth-none"),
 			option.WithHeaderDel("X-Api-Key"),
 			option.WithHeaderDel("Authorization"),
 		)
@@ -79,13 +79,13 @@ func (p *ClaudeProvider) ModelName() string {
 	return p.model
 }
 
-// Generate translates foxharness messages/tools into Anthropic Messages API
+// Generate translates vulpine messages/tools into Anthropic Messages API
 // requests and normalizes text/tool_use response blocks back to schema.Message.
 func (p *ClaudeProvider) Generate(ctx context.Context, messages []schema.Message, availableTools []schema.ToolDefinition) (*GenerateResponse, error) {
 	return p.GenerateWithOptions(ctx, messages, availableTools, GenerateOptions{})
 }
 
-// GenerateWithOptions translates foxharness messages/tools into Anthropic
+// GenerateWithOptions translates vulpine messages/tools into Anthropic
 // Messages API requests with optional per-call user-run generation settings.
 func (p *ClaudeProvider) GenerateWithOptions(ctx context.Context, messages []schema.Message, availableTools []schema.ToolDefinition, options GenerateOptions) (*GenerateResponse, error) {
 	anthropicMessages, systemBlocks := toAnthropicMessages(messages)

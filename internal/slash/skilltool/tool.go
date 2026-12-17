@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/slash"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 // SkillTool is the LLM-facing tool that lets the model invoke a prompt

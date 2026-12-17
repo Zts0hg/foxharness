@@ -10,12 +10,12 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/Zts0hg/foxharness/internal/compaction"
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/metrics"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/compaction"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/metrics"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 /* Mechanism is the compaction behavior required by the runtime adapter. */
@@ -42,26 +42,26 @@ func New(mechanism Mechanism) *Adapter {
 }
 
 /* Compact proposes one durable or run-local context reduction. */
-func (a *Adapter) Compact(ctx context.Context, request foxruntime.ContextCompactionRequest) (foxruntime.ContextCompactionProposal, error) {
+func (a *Adapter) Compact(ctx context.Context, request vulpineruntime.ContextCompactionRequest) (vulpineruntime.ContextCompactionProposal, error) {
 	if a == nil || isNilMechanism(a.mechanism) {
-		return foxruntime.ContextCompactionProposal{}, errors.New("runtime compaction mechanism is required")
+		return vulpineruntime.ContextCompactionProposal{}, errors.New("runtime compaction mechanism is required")
 	}
 	switch request.Trigger {
-	case foxruntime.ContextCompactionInitialHistory:
+	case vulpineruntime.ContextCompactionInitialHistory:
 		return a.compactInitial(ctx, request)
-	case foxruntime.ContextCompactionPreTurn:
+	case vulpineruntime.ContextCompactionPreTurn:
 		return a.compactMessages(ctx, request, false)
-	case foxruntime.ContextCompactionReactive:
+	case vulpineruntime.ContextCompactionReactive:
 		return a.compactMessages(ctx, request, true)
-	case foxruntime.ContextCompactionManual:
+	case vulpineruntime.ContextCompactionManual:
 		return a.compactManual(ctx, request)
 	default:
-		return foxruntime.ContextCompactionProposal{}, nil
+		return vulpineruntime.ContextCompactionProposal{}, nil
 	}
 }
 
 /* CheckContext rejects a projection at the mechanism's blocking threshold. */
-func (a *Adapter) CheckContext(_ context.Context, request foxruntime.ContextBudgetRequest) error {
+func (a *Adapter) CheckContext(_ context.Context, request vulpineruntime.ContextBudgetRequest) error {
 	if a == nil || isNilMechanism(a.mechanism) {
 		return errors.New("runtime compaction mechanism is required")
 	}
@@ -69,7 +69,7 @@ func (a *Adapter) CheckContext(_ context.Context, request foxruntime.ContextBudg
 	used := a.mechanism.Estimate(request.Messages)
 	limit := a.mechanism.BlockingThreshold()
 	if used >= limit {
-		return &foxruntime.ContextBlockedError{UsedTokens: used, Limit: limit}
+		return &vulpineruntime.ContextBlockedError{UsedTokens: used, Limit: limit}
 	}
 	return nil
 }
@@ -87,9 +87,9 @@ func isNilMechanism(value Mechanism) bool {
 	}
 }
 
-func (a *Adapter) compactInitial(ctx context.Context, request foxruntime.ContextCompactionRequest) (foxruntime.ContextCompactionProposal, error) {
+func (a *Adapter) compactInitial(ctx context.Context, request vulpineruntime.ContextCompactionRequest) (vulpineruntime.ContextCompactionProposal, error) {
 	if a.mechanism.Estimate(request.Messages) < a.mechanism.Threshold() {
-		return foxruntime.ContextCompactionProposal{}, nil
+		return vulpineruntime.ContextCompactionProposal{}, nil
 	}
 	history := request.Records
 	if len(history) > 0 {
@@ -98,11 +98,11 @@ func (a *Adapter) compactInitial(ctx context.Context, request foxruntime.Context
 	active := recordsAfter(history, coveredUntil(request.CompactState))
 	split := len(active) - a.mechanism.RecentKeep()
 	if split <= 0 {
-		return foxruntime.ContextCompactionProposal{}, nil
+		return vulpineruntime.ContextCompactionProposal{}, nil
 	}
 	split = moveRecordSplitToProtocolBoundary(active, split)
 	if split <= 0 {
-		return foxruntime.ContextCompactionProposal{}, nil
+		return vulpineruntime.ContextCompactionProposal{}, nil
 	}
 	messages := make([]schema.Message, 0, split+1)
 	if request.CompactState != nil && request.CompactState.Summary != "" {
@@ -113,15 +113,15 @@ func (a *Adapter) compactInitial(ctx context.Context, request foxruntime.Context
 	}
 	summary, err := a.mechanism.Summarize(ctx, messages)
 	if err != nil {
-		return foxruntime.ContextCompactionProposal{}, fmt.Errorf("持久化上下文压缩失败: %w", err)
+		return vulpineruntime.ContextCompactionProposal{}, fmt.Errorf("持久化上下文压缩失败: %w", err)
 	}
-	return foxruntime.ContextCompactionProposal{
+	return vulpineruntime.ContextCompactionProposal{
 		Changed:      true,
 		CompactState: &session.CompactState{Summary: summary, CoveredUntilSeq: active[split-1].Seq},
 	}, nil
 }
 
-func (a *Adapter) compactMessages(ctx context.Context, request foxruntime.ContextCompactionRequest, force bool) (foxruntime.ContextCompactionProposal, error) {
+func (a *Adapter) compactMessages(ctx context.Context, request vulpineruntime.ContextCompactionRequest, force bool) (vulpineruntime.ContextCompactionProposal, error) {
 	a.mechanism.SetToolOverhead(metrics.EstimateToolDefinitions(metrics.RoughEstimator{}, request.ToolDefinitions))
 	var messages []schema.Message
 	var err error
@@ -131,23 +131,23 @@ func (a *Adapter) compactMessages(ctx context.Context, request foxruntime.Contex
 		messages, err = a.mechanism.MaybeCompact(ctx, request.Messages)
 	}
 	if err != nil {
-		return foxruntime.ContextCompactionProposal{}, err
+		return vulpineruntime.ContextCompactionProposal{}, err
 	}
 	if reflect.DeepEqual(messages, request.Messages) {
-		return foxruntime.ContextCompactionProposal{}, nil
+		return vulpineruntime.ContextCompactionProposal{}, nil
 	}
-	return foxruntime.ContextCompactionProposal{Changed: true, Messages: cloneMessages(messages)}, nil
+	return vulpineruntime.ContextCompactionProposal{Changed: true, Messages: cloneMessages(messages)}, nil
 }
 
-func (a *Adapter) compactManual(ctx context.Context, request foxruntime.ContextCompactionRequest) (foxruntime.ContextCompactionProposal, error) {
+func (a *Adapter) compactManual(ctx context.Context, request vulpineruntime.ContextCompactionRequest) (vulpineruntime.ContextCompactionProposal, error) {
 	if len(request.Records) == 0 {
-		return foxruntime.ContextCompactionProposal{}, nil
+		return vulpineruntime.ContextCompactionProposal{}, nil
 	}
 	summary, err := a.mechanism.SummarizeWithInstructions(ctx, request.Messages, request.Instructions)
 	if err != nil {
-		return foxruntime.ContextCompactionProposal{}, err
+		return vulpineruntime.ContextCompactionProposal{}, err
 	}
-	return foxruntime.ContextCompactionProposal{
+	return vulpineruntime.ContextCompactionProposal{
 		Changed:      true,
 		CompactState: &session.CompactState{Summary: summary, CoveredUntilSeq: request.Records[len(request.Records)-1].Seq},
 	}, nil
@@ -190,4 +190,4 @@ func cloneMessages(messages []engine.Message) []engine.Message {
 	return result
 }
 
-var _ foxruntime.ContextCompactor = (*Adapter)(nil)
+var _ vulpineruntime.ContextCompactor = (*Adapter)(nil)

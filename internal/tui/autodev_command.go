@@ -16,7 +16,7 @@ import (
 func (m Model) handleAutodevCommand(backlogPath string) (tea.Model, tea.Cmd) {
 	if m.autodevLauncher == nil {
 		m.appendEntry("error", "autodev unavailable",
-			"autodev is not wired up in this surface; launch the TUI through `fox` to use /autodev.", true)
+			"autodev is not wired up in this surface; launch the TUI through `vulpine` to use /autodev.", true)
 		m.status = "autodev unavailable"
 		return m, nil
 	}

@@ -16,10 +16,10 @@ import (
 
 /* TestLeaseProcessHelper holds only an OS lease until its parent releases it. */
 func TestLeaseProcessHelper(t *testing.T) {
-	if os.Getenv("FOX_PACKAGE_LOCK_HELPER") != "1" {
+	if os.Getenv("VULPINE_PACKAGE_LOCK_HELPER") != "1" {
 		return
 	}
-	root, err := os.OpenRoot(os.Getenv("FOX_PACKAGE_LOCK_ROOT"))
+	root, err := os.OpenRoot(os.Getenv("VULPINE_PACKAGE_LOCK_ROOT"))
 	if err != nil {
 		os.Exit(2)
 	}
@@ -45,7 +45,7 @@ func TestGenerationLeaseReleasedByProcessExit(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestLeaseProcessHelper$")
-	cmd.Env = append(os.Environ(), "FOX_PACKAGE_LOCK_HELPER=1", "FOX_PACKAGE_LOCK_ROOT="+dir)
+	cmd.Env = append(os.Environ(), "VULPINE_PACKAGE_LOCK_HELPER=1", "VULPINE_PACKAGE_LOCK_ROOT="+dir)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)

@@ -8,12 +8,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/slash"
-	"github.com/Zts0hg/foxharness/internal/subagent"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/subagent"
 )
 
 /* childModelFunc provides one deterministic model boundary. */
@@ -36,16 +36,16 @@ func TestChildObservationRetainsCanonicalOutcomeAndLiveFacts(t *testing.T) {
 		return &provider.GenerateResponse{Message: &schema.Message{Role: schema.RoleAssistant, Content: "child report"}, Usage: schema.Usage{InputTokens: 23, OutputTokens: 7}}, nil
 	})
 	runner := New(Config{Provider: model, HomeDir: t.TempDir(), WorkDir: t.TempDir(), ParentProfile: CLIExec})
-	var result foxruntime.ChildRunResult
+	var result vulpineruntime.ChildRunResult
 	var outer error
-	var facts []foxruntime.RuntimeFact
+	var facts []vulpineruntime.RuntimeFact
 	completed := 0
-	ctx := WithChildObservation(context.Background(), ChildObservation{Observer: foxruntime.RunObserverFunc(func(_ context.Context, fact foxruntime.RuntimeFact) {
+	ctx := WithChildObservation(context.Background(), ChildObservation{Observer: vulpineruntime.RunObserverFunc(func(_ context.Context, fact vulpineruntime.RuntimeFact) {
 		if completed != 0 {
 			t.Error("fact after terminal adapter result")
 		}
 		facts = append(facts, fact)
-	}), Completed: func(value foxruntime.ChildRunResult, err error) { result = value; outer = err; completed++ }})
+	}), Completed: func(value vulpineruntime.ChildRunResult, err error) { result = value; outer = err; completed++ }})
 	legacy, err := runner.Run(ctx, subagent.Request{ParentSessionID: "parent", ParentRunID: "run", DelegationID: "delegation", Task: "inspect", Depth: 1})
 	if err != nil || outer != nil || completed != 1 || legacy.Report != "child report" || result.Runtime.RunID == "" || string(result.Runtime.RunID) != legacy.RunID || result.Runtime.CommittedMessage != "child report" || result.Runtime.Outcome.FinalMessage != "child report" || result.Runtime.Outcome.Usage.InputTokens != 23 || result.Runtime.Outcome.Usage.OutputTokens != 7 {
 		t.Fatalf("canonical=%+v legacy=%+v errors=%v/%v", result, legacy, err, outer)
@@ -65,8 +65,8 @@ func TestChildObservationRetainsCanonicalOutcomeAndLiveFacts(t *testing.T) {
 /* TestChildObservationCopiesArtifactAndWarningEvidence retains optional canonical values. */
 func TestChildObservationCopiesArtifactAndWarningEvidence(t *testing.T) {
 	marker := errors.New("outer failure")
-	original := foxruntime.ChildRunResult{Runtime: foxruntime.RunResult{RunID: "known", ArtifactPaths: []string{"known/artifact"}, Warnings: []foxruntime.RunWarning{{Sink: "sink", Operation: "operation", Error: "warning"}}, Outcome: engine.RunOutcome{Partial: true, Err: marker}}}
-	observation := ChildObservation{Completed: func(result foxruntime.ChildRunResult, err error) {
+	original := vulpineruntime.ChildRunResult{Runtime: vulpineruntime.RunResult{RunID: "known", ArtifactPaths: []string{"known/artifact"}, Warnings: []vulpineruntime.RunWarning{{Sink: "sink", Operation: "operation", Error: "warning"}}, Outcome: engine.RunOutcome{Partial: true, Err: marker}}}
+	observation := ChildObservation{Completed: func(result vulpineruntime.ChildRunResult, err error) {
 		if result.Runtime.RunID != "known" || !result.Runtime.Outcome.Partial || !errors.Is(result.Runtime.Outcome.Err, marker) || !errors.Is(err, marker) || len(result.Runtime.ArtifactPaths) != 1 || result.Runtime.ArtifactPaths[0] != "known/artifact" || len(result.Runtime.Warnings) != 1 || result.Runtime.Warnings[0].Error != "warning" {
 			t.Fatalf("incomplete evidence=%+v %v", result, err)
 		}
@@ -101,26 +101,26 @@ func TestChildObservationRetainsFailuresAfterModelCompletion(t *testing.T) {
 			}
 			runner := New(config)
 			if mode == "cleanup" {
-				runner.wrapCleanup = func(cleanup foxruntime.ChildCleanup) foxruntime.ChildCleanup {
+				runner.wrapCleanup = func(cleanup vulpineruntime.ChildCleanup) vulpineruntime.ChildCleanup {
 					return childCleanupFunc(func(ctx context.Context) error { return errors.Join(cleanup.Cleanup(ctx), marker) })
 				}
 			}
-			var captured foxruntime.ChildRunResult
+			var captured vulpineruntime.ChildRunResult
 			var observedErr error
 			count := 0
-			ctx = WithChildObservation(ctx, ChildObservation{Completed: func(result foxruntime.ChildRunResult, err error) { captured = result; observedErr = err; count++ }})
+			ctx = WithChildObservation(ctx, ChildObservation{Completed: func(result vulpineruntime.ChildRunResult, err error) { captured = result; observedErr = err; count++ }})
 			legacy, err := runner.Run(ctx, subagent.Request{ParentSessionID: "parent", ParentRunID: "run", Task: "inspect", Depth: 1})
 			if err == nil || observedErr == nil || count != 1 || captured.RunID == "" || captured.Runtime.RunID != captured.RunID || captured.Runtime.Outcome.Err == nil || legacy.RunID != string(captured.RunID) {
 				t.Fatalf("lost failed canonical result=%+v legacy=%+v %v/%v", captured, legacy, err, observedErr)
 			}
 			if mode == "cancel" {
-				if captured.Status != foxruntime.ChildCancelled || !errors.Is(observedErr, context.Canceled) {
+				if captured.Status != vulpineruntime.ChildCancelled || !errors.Is(observedErr, context.Canceled) {
 					t.Fatalf("cancelled=%+v %v", captured, observedErr)
 				}
 			} else if !errors.Is(observedErr, marker) {
 				t.Fatalf("cause lost: %v", observedErr)
 			}
-			if mode == "cleanup" && (captured.Status != foxruntime.ChildFailed || captured.Runtime.Outcome.FinalMessage != "child report" || !captured.Runtime.Outcome.Partial || captured.Report != "child report") {
+			if mode == "cleanup" && (captured.Status != vulpineruntime.ChildFailed || captured.Runtime.Outcome.FinalMessage != "child report" || !captured.Runtime.Outcome.Partial || captured.Report != "child report") {
 				t.Fatalf("cleanup relabeled successful model outcome: %+v", captured)
 			}
 		})
@@ -138,9 +138,9 @@ func TestChildObservationsAreLocalAndDoNotInventRejectedRuns(t *testing.T) {
 		group.Add(1)
 		go func() {
 			defer group.Done()
-			var observed foxruntime.ChildRunResult
+			var observed vulpineruntime.ChildRunResult
 			count := 0
-			ctx := WithChildObservation(context.Background(), ChildObservation{Completed: func(result foxruntime.ChildRunResult, _ error) { observed = result; count++ }})
+			ctx := WithChildObservation(context.Background(), ChildObservation{Completed: func(result vulpineruntime.ChildRunResult, _ error) { observed = result; count++ }})
 			legacy, err := runner.Run(ctx, subagent.Request{ParentSessionID: parent, ParentRunID: parent + "-run", Task: "inspect", Depth: 1})
 			if err != nil || count != 1 || string(observed.ParentSessionID) != parent || string(observed.RunID) != legacy.RunID {
 				t.Errorf("crossed observation=%+v legacy=%+v %v", observed, legacy, err)
@@ -148,11 +148,11 @@ func TestChildObservationsAreLocalAndDoNotInventRejectedRuns(t *testing.T) {
 		}()
 	}
 	group.Wait()
-	var rejected foxruntime.ChildRunResult
+	var rejected vulpineruntime.ChildRunResult
 	var rejection error
-	ctx := WithChildObservation(context.Background(), ChildObservation{Completed: func(result foxruntime.ChildRunResult, err error) { rejected = result; rejection = err }})
+	ctx := WithChildObservation(context.Background(), ChildObservation{Completed: func(result vulpineruntime.ChildRunResult, err error) { rejected = result; rejection = err }})
 	_, err := runner.Run(ctx, subagent.Request{ParentSessionID: "parent", ParentRunID: "run", Task: "nested", Depth: 2})
-	if err == nil || rejection == nil || rejected.Status != foxruntime.ChildRejected || rejected.RunID != "" || rejected.Runtime.RunID != "" || rejected.ParentSessionID != "parent" {
+	if err == nil || rejection == nil || rejected.Status != vulpineruntime.ChildRejected || rejected.RunID != "" || rejected.Runtime.RunID != "" || rejected.ParentSessionID != "parent" {
 		t.Fatalf("rejected result invented work: %+v %v/%v", rejected, err, rejection)
 	}
 }
@@ -161,9 +161,9 @@ func TestChildObservationsAreLocalAndDoNotInventRejectedRuns(t *testing.T) {
 func TestObservedForkUsesFrozenBindingAndRunsOnce(t *testing.T) {
 	work := t.TempDir()
 	config := Config{Provider: &captureProvider{}, HomeDir: t.TempDir(), WorkDir: work, ParentProfile: CLIExec, Model: "frozen-model"}
-	var captured foxruntime.ChildRunResult
+	var captured vulpineruntime.ChildRunResult
 	count := 0
-	fork := NewForkRunner(config, ForkBinding{ParentSessionID: "frozen-session", ParentRunID: "frozen-run", DelegationID: "invocation"}, ChildObservation{Completed: func(result foxruntime.ChildRunResult, _ error) { captured = result; count++ }})
+	fork := NewForkRunner(config, ForkBinding{ParentSessionID: "frozen-session", ParentRunID: "frozen-run", DelegationID: "invocation"}, ChildObservation{Completed: func(result vulpineruntime.ChildRunResult, _ error) { captured = result; count++ }})
 	config.Model = "future-model"
 	config.Provider = nil
 	executor := slash.NewExecutor(slash.WithWorkDir(work), slash.WithForkRunner(fork))

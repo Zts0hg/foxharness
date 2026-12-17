@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 var (

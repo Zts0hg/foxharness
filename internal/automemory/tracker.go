@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // Tracker records whether the main agent successfully wrote to a memory

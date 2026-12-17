@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* TestCancelledGenerationCleanupKeepsContent prevents new deletion after cancellation. */
@@ -27,7 +27,7 @@ func TestCancelledGenerationCleanupKeepsContent(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("cleanup error=%v", err)
 	}
-	if _, err := os.Stat(filepath.Join(project, ".foxharness", "package-cache", record.Name, record.Generation)); err != nil {
+	if _, err := os.Stat(filepath.Join(project, ".vulpine", "package-cache", record.Name, record.Generation)); err != nil {
 		t.Fatalf("cancelled cleanup deleted content: %v", err)
 	}
 }
@@ -38,7 +38,7 @@ func TestRecordCommitFailureBoundaries(t *testing.T) {
 		t.Run(phase, func(t *testing.T) {
 			stores, _, project := storeFixture(t)
 			selectFixture(t, stores, agent.ScopeProject, testRecord("1.0.0", "a"))
-			root, err := os.OpenRoot(filepath.Join(project, ".foxharness"))
+			root, err := os.OpenRoot(filepath.Join(project, ".vulpine"))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -79,7 +79,7 @@ func TestRecordCommitFailureBoundaries(t *testing.T) {
 			if phase == "post_commit_sync" && string(after) == string(before) {
 				t.Fatal("commit point was misreported")
 			}
-			entries, err := os.ReadDir(filepath.Join(project, ".foxharness"))
+			entries, err := os.ReadDir(filepath.Join(project, ".vulpine"))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -96,7 +96,7 @@ func TestRecordCommitFailureBoundaries(t *testing.T) {
 func TestStoreLockWaitCancellation(t *testing.T) {
 	stores, _, project := storeFixture(t)
 	selectFixture(t, stores, agent.ScopeProject, testRecord("1.0.0", "a"))
-	root, err := os.OpenRoot(filepath.Join(project, ".foxharness"))
+	root, err := os.OpenRoot(filepath.Join(project, ".vulpine"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +199,7 @@ func TestSnapshotCancellationReleasesScopeLocks(t *testing.T) {
 	record := testRecord("1.0.0", "a")
 	publishFixture(t, project, record)
 	selectFixture(t, stores, agent.ScopeProject, record)
-	root, err := os.OpenRoot(filepath.Join(project, ".foxharness"))
+	root, err := os.OpenRoot(filepath.Join(project, ".vulpine"))
 	if err != nil {
 		t.Fatal(err)
 	}

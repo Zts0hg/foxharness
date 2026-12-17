@@ -25,8 +25,8 @@ func TestGuardrailsContainSixElements(t *testing.T) {
 
 func TestGuardrailSourceSharedAcrossVariants(t *testing.T) {
 	g := Guardrails()
-	main := MainMemoryGuidance("../../.foxharness/memory", "../../.foxharness/projects/key/memory")
-	extraction := ExtractionInstructions("- [user] x.md: y", "../../.foxharness/memory", "../../.foxharness/projects/key/memory")
+	main := MainMemoryGuidance("../../.vulpine/memory", "../../.vulpine/projects/key/memory")
+	extraction := ExtractionInstructions("- [user] x.md: y", "../../.vulpine/memory", "../../.vulpine/projects/key/memory")
 
 	if !strings.Contains(main, g) {
 		t.Fatalf("main guidance does not reuse the shared guardrail source:\n%s", main)
@@ -37,10 +37,10 @@ func TestGuardrailSourceSharedAcrossVariants(t *testing.T) {
 }
 
 func TestMainGuidanceMentionsDirectoriesAndFrontmatter(t *testing.T) {
-	main := MainMemoryGuidance("../../.foxharness/memory", "../../.foxharness/projects/key/memory")
+	main := MainMemoryGuidance("../../.vulpine/memory", "../../.vulpine/projects/key/memory")
 	for _, want := range []string{
-		"../../.foxharness/memory",
-		"../../.foxharness/projects/key/memory",
+		"../../.vulpine/memory",
+		"../../.vulpine/projects/key/memory",
 		"name",
 		"description",
 		"type",

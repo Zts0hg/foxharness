@@ -6,18 +6,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/feishu"
-	"github.com/Zts0hg/foxharness/internal/mcpintegration"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/feishu"
+	"github.com/Zts0hg/vulpine/internal/mcpintegration"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 type feishuConversationKey struct{ chat, user string }
 type feishuLiveSession struct {
 	gate    chan struct{}
 	stored  *session.StoredSession
-	session *foxruntime.AgentSession
+	session *vulpineruntime.AgentSession
 }
 
 func (s *feishuLiveSession) lock(ctx context.Context) error {
@@ -36,7 +36,7 @@ func (f *feishuTaskExecutionFactory) conversation(ctx context.Context, request f
 	f.mu.Lock()
 	if f.closed {
 		f.mu.Unlock()
-		return nil, foxruntime.ErrSessionClosed
+		return nil, vulpineruntime.ErrSessionClosed
 	}
 	key := feishuConversationKey{request.Task.ChatID, request.Task.SenderID}
 	live := f.sessions[key]
@@ -53,7 +53,7 @@ func (f *feishuTaskExecutionFactory) conversation(ctx context.Context, request f
 	f.mu.Unlock()
 	if closed {
 		live.unlock()
-		return nil, foxruntime.ErrSessionClosed
+		return nil, vulpineruntime.ErrSessionClosed
 	}
 	return live, nil
 }
@@ -93,7 +93,7 @@ func (f *feishuTaskExecutionFactory) Close(ctx context.Context) error {
 	return result
 }
 
-func closeFeishuSession(ctx context.Context, live *foxruntime.AgentSession) error {
+func closeFeishuSession(ctx context.Context, live *vulpineruntime.AgentSession) error {
 	recoveryCtx, cancelRecovery := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	recoveryErr := live.RecoverRunFinish(recoveryCtx)
 	cancelRecovery()
@@ -108,37 +108,37 @@ type feishuTaskDependenciesKey struct{}
  * Context inheritance keeps each run's approval, journal and tracker independent
  * even when applications are prepared before a preceding run has finished. */
 type feishuTaskRuntime struct {
-	session      *foxruntime.AgentSession
-	dependencies foxruntime.HarnessDependencies
+	session      *vulpineruntime.AgentSession
+	dependencies vulpineruntime.HarnessDependencies
 }
 
-func (r feishuTaskRuntime) Run(ctx context.Context, spec foxruntime.RunSpec) (foxruntime.RunResult, error) {
+func (r feishuTaskRuntime) Run(ctx context.Context, spec vulpineruntime.RunSpec) (vulpineruntime.RunResult, error) {
 	return r.session.Run(context.WithValue(ctx, feishuTaskDependenciesKey{}, r.dependencies), spec)
 }
 
-func feishuTaskDependencies(ctx context.Context) foxruntime.HarnessDependencies {
-	return ctx.Value(feishuTaskDependenciesKey{}).(foxruntime.HarnessDependencies)
+func feishuTaskDependencies(ctx context.Context) vulpineruntime.HarnessDependencies {
+	return ctx.Value(feishuTaskDependenciesKey{}).(vulpineruntime.HarnessDependencies)
 }
 
-func feishuSessionDependencies(home string) foxruntime.HarnessDependencies {
-	return foxruntime.HarnessDependencies{
+func feishuSessionDependencies(home string) vulpineruntime.HarnessDependencies {
+	return vulpineruntime.HarnessDependencies{
 		NewSessionServices: mcpintegration.Factory(home),
-		NewModel: func(ctx context.Context, a foxruntime.RunAssembly) (engine.ModelInvoker, error) {
+		NewModel: func(ctx context.Context, a vulpineruntime.RunAssembly) (engine.ModelInvoker, error) {
 			return feishuTaskDependencies(ctx).NewModel(ctx, a)
 		},
-		NewTools: func(ctx context.Context, a foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+		NewTools: func(ctx context.Context, a vulpineruntime.RunAssembly) (engine.ToolExecutor, error) {
 			return feishuTaskDependencies(ctx).NewTools(ctx, a)
 		},
-		NewPolicy: func(ctx context.Context, a foxruntime.RunAssembly) (engine.TurnPolicy, error) {
+		NewPolicy: func(ctx context.Context, a vulpineruntime.RunAssembly) (engine.TurnPolicy, error) {
 			return feishuTaskDependencies(ctx).NewPolicy(ctx, a)
 		},
-		NewContext: func(ctx context.Context, a foxruntime.RunAssembly) (foxruntime.ContextCollector, foxruntime.ContextCompactor, error) {
+		NewContext: func(ctx context.Context, a vulpineruntime.RunAssembly) (vulpineruntime.ContextCollector, vulpineruntime.ContextCompactor, error) {
 			return feishuTaskDependencies(ctx).NewContext(ctx, a)
 		},
-		NewArtifactJournal: func(ctx context.Context, a foxruntime.RunAssembly) (foxruntime.SessionArtifactJournal, error) {
+		NewArtifactJournal: func(ctx context.Context, a vulpineruntime.RunAssembly) (vulpineruntime.SessionArtifactJournal, error) {
 			return feishuTaskDependencies(ctx).NewArtifactJournal(ctx, a)
 		},
-		NewTelemetryJournal: func(ctx context.Context, a foxruntime.RunAssembly) (foxruntime.TelemetryJournal, error) {
+		NewTelemetryJournal: func(ctx context.Context, a vulpineruntime.RunAssembly) (vulpineruntime.TelemetryJournal, error) {
 			return feishuTaskDependencies(ctx).NewTelemetryJournal(ctx, a)
 		},
 	}

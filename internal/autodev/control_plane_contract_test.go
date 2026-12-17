@@ -115,7 +115,7 @@ remote_flow: { create_issue: false, open_pr: true, link_issue: false, auto_merge
 
 	t.Run("read error remains a config diagnostic", func(t *testing.T) {
 		repoRoot := t.TempDir()
-		path := filepath.Join(repoRoot, ".foxharness", "autodev.yml")
+		path := filepath.Join(repoRoot, ".vulpine", "autodev.yml")
 		if err := os.MkdirAll(path, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -265,10 +265,10 @@ func TestCPAUT003BacklogGrammarAndInputMatrix(t *testing.T) {
 func TestCPAUT008StartupFailurePrecedence(t *testing.T) {
 	t.Run("malformed ledger precedes repository probe", func(t *testing.T) {
 		repoRoot := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(repoRoot, ".foxharness"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(repoRoot, ".vulpine"), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"), []byte("{"), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"), []byte("{"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		git := &preconditionProbeGit{}
@@ -444,7 +444,7 @@ func TestCPAUT025CorePanicRetainsResumableWorktreeAndClosesRunner(t *testing.T) 
 		}
 	}
 
-	ledger, loadErr := LoadLedger(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"), newTestClock())
+	ledger, loadErr := LoadLedger(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"), newTestClock())
 	if loadErr != nil {
 		t.Fatal(loadErr)
 	}
@@ -648,7 +648,7 @@ func TestCPAUT025CleanupFailureIsVisibleAndNonFatalAfterDone(t *testing.T) {
 	if err := New(deps).Run(context.Background()); err != nil {
 		t.Fatalf("Run returned cleanup as fatal: %v", err)
 	}
-	ledger, err := LoadLedger(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"), newTestClock())
+	ledger, err := LoadLedger(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"), newTestClock())
 	if err != nil {
 		t.Fatal(err)
 	}

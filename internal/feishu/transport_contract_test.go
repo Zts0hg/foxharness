@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/approval"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/approval"
 	lark "github.com/larksuite/oapi-sdk-go/v3"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	larkevent "github.com/larksuite/oapi-sdk-go/v3/event"

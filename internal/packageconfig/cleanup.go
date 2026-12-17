@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* CleanupUnused retries interrupted cleanup of managed generations in both scopes without creating absent stores. */

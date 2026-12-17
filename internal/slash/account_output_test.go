@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/testsupport/hermetic"
+	"github.com/Zts0hg/vulpine/internal/testsupport/hermetic"
 )
 
 /* TestPlanCommandOutput uses only synthetic data in the actual command path. */

@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/agentops"
-	"github.com/Zts0hg/foxharness/internal/feishu"
+	"github.com/Zts0hg/vulpine/internal/agentops"
+	"github.com/Zts0hg/vulpine/internal/feishu"
 )
 
 func TestUIAOP001RequiredEnvironmentOrderingAndExit(t *testing.T) {
@@ -27,7 +27,7 @@ func TestUIAOP001RequiredEnvironmentOrderingAndExit(t *testing.T) {
 	for missingIndex, wantKey := range keys {
 		t.Run(wantKey, func(t *testing.T) {
 			cmd := exec.Command(os.Args[0], "-test.run=^TestUIAOP001ProcessHelper$")
-			env := append(os.Environ(), "FOX_UI_AGENTOPS_ENV_HELPER=1")
+			env := append(os.Environ(), "VULPINE_UI_AGENTOPS_ENV_HELPER=1")
 			for i, key := range keys {
 				value := ""
 				if i < missingIndex {
@@ -51,7 +51,7 @@ func TestUIAOP001RequiredEnvironmentOrderingAndExit(t *testing.T) {
 }
 
 func TestUIAOP001ProcessHelper(t *testing.T) {
-	if os.Getenv("FOX_UI_AGENTOPS_ENV_HELPER") != "1" {
+	if os.Getenv("VULPINE_UI_AGENTOPS_ENV_HELPER") != "1" {
 		return
 	}
 	main()
@@ -84,7 +84,7 @@ func TestUIAOP001CompositionOrderConstantsAndListenFailure(t *testing.T) {
 	}
 	for _, required := range []string{
 		"make(chan agentops.Task, 64)",
-		`feishu.NewFileDeliveryStore(homeDir, filepath.Join(".foxharness", "feishu", "deliveries.json"))`,
+		`feishu.NewFileDeliveryStore(homeDir, filepath.Join(".vulpine", "feishu", "deliveries.json"))`,
 		"WithDeliveryFailureObserver(agentops.NewLoggingDeliveryFailureObserver(log.Default()))",
 	} {
 		if !strings.Contains(text, required) {

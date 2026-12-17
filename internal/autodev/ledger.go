@@ -97,7 +97,7 @@ const (
 )
 
 // Ledger is the durable, authoritative progress store backed by a JSON file
-// (default .foxharness/autodev-state.json). It seeds entries from the
+// (default .vulpine/autodev-state.json). It seeds entries from the
 // backlog, never lets backlog status override recorded progress, and
 // selects pending work by priority (REQ-021/022/028).
 type Ledger struct {
@@ -511,7 +511,7 @@ func pipelineStage(name string) (PipelineStage, bool) {
 }
 
 func itemIDFromSeed(namespace, value string) ItemID {
-	sum := sha256.Sum256([]byte("fox-autodev-item\x00" + namespace + "\x00" + value))
+	sum := sha256.Sum256([]byte("vulpine-autodev-item\x00" + namespace + "\x00" + value))
 	return ItemID(fmt.Sprintf("item-%x", sum[:16]))
 }
 

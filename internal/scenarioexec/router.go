@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
 )
 
 /* Router associates process callbacks with one host's active invocation capabilities. */

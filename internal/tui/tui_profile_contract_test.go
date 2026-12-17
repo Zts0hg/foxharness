@@ -8,13 +8,13 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/checkpoint"
-	"github.com/Zts0hg/foxharness/internal/collaboration"
-	"github.com/Zts0hg/foxharness/internal/permission"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/tui/selector"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/checkpoint"
+	"github.com/Zts0hg/vulpine/internal/collaboration"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
+	"github.com/Zts0hg/vulpine/internal/tui/selector"
 	tea "github.com/charmbracelet/bubbletea"
 )
 

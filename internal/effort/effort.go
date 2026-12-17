@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	// Auto means foxharness should send no explicit provider effort value.
+	// Auto means vulpine should send no explicit provider effort value.
 	Auto = "auto"
 
 	// ProtocolOpenAI selects the OpenAI-compatible effort value set.

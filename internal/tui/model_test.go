@@ -15,16 +15,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/checkpoint"
-	"github.com/Zts0hg/foxharness/internal/collaboration"
-	"github.com/Zts0hg/foxharness/internal/compaction"
-	"github.com/Zts0hg/foxharness/internal/permission"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/settings"
-	"github.com/Zts0hg/foxharness/internal/shellcmd"
-	"github.com/Zts0hg/foxharness/internal/tui/selector"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/checkpoint"
+	"github.com/Zts0hg/vulpine/internal/collaboration"
+	"github.com/Zts0hg/vulpine/internal/compaction"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
+	"github.com/Zts0hg/vulpine/internal/settings"
+	"github.com/Zts0hg/vulpine/internal/shellcmd"
+	"github.com/Zts0hg/vulpine/internal/tui/selector"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -470,7 +470,7 @@ func TestModelBangCommandRunsLocalShellWithoutModelRun(t *testing.T) {
 	runner.workDir = workDir
 	m := NewModel(context.Background(), runner, Config{})
 
-	m, _ = update(t, m, keyRunes("!printf fox-bang"))
+	m, _ = update(t, m, keyRunes("!printf vulpine-bang"))
 	m, cmd := update(t, m, keyEnter())
 	if cmd == nil {
 		t.Fatalf("bang command did not dispatch shell command")
@@ -489,10 +489,10 @@ func TestModelBangCommandRunsLocalShellWithoutModelRun(t *testing.T) {
 	if len(runner.runs) != 0 {
 		t.Fatalf("runner runs = %#v, want no model runs for bang command", runner.runs)
 	}
-	if !entriesContain(m.entries, "command", "fox-bang") {
+	if !entriesContain(m.entries, "command", "vulpine-bang") {
 		t.Fatalf("entries missing shell output: %#v", m.entries)
 	}
-	if len(m.inputHistory) == 0 || m.inputHistory[len(m.inputHistory)-1] != "!printf fox-bang" {
+	if len(m.inputHistory) == 0 || m.inputHistory[len(m.inputHistory)-1] != "!printf vulpine-bang" {
 		t.Fatalf("input history = %#v, want bang command recorded", m.inputHistory)
 	}
 }
@@ -1136,7 +1136,7 @@ func TestFormatShellCommandResultPreservesWhitespace(t *testing.T) {
 func TestAssistantMessagesRenderMarkdown(t *testing.T) {
 	rendered := renderAssistantEntry(entry{
 		role:  "assistant",
-		title: "foxharness",
+		title: "vulpine",
 		body:  "Today is **Sunday, May 17, 2026**.\n\n- current day\n- terminal markdown",
 		time:  time.Date(2026, 5, 17, 15, 38, 44, 0, time.Local),
 	}, 100)
@@ -1175,11 +1175,11 @@ func TestRunEventStreamingAssistantDeltasReplaceWithFinalMessage(t *testing.T) {
 		t.Fatalf("streaming entries = %#v, want one accumulated stream entry", m.entries)
 	}
 
-	m.applyRunEvent(runEventMsg{role: "assistant", title: "foxharness", body: "hello **world**", streamFinal: true})
+	m.applyRunEvent(runEventMsg{role: "assistant", title: "vulpine", body: "hello **world**", streamFinal: true})
 	if len(m.entries) != 1 {
 		t.Fatalf("final stream replacement entries len = %d, want 1: %#v", len(m.entries), m.entries)
 	}
-	if m.entries[0].title != "foxharness" || m.entries[0].body != "hello **world**" {
+	if m.entries[0].title != "vulpine" || m.entries[0].body != "hello **world**" {
 		t.Fatalf("final stream replacement entry = %#v", m.entries[0])
 	}
 }
@@ -1191,7 +1191,7 @@ func TestRunEventIgnoresLateAssistantDeltaAfterRunFinished(t *testing.T) {
 	m.running = true
 
 	m.applyRunEvent(runEventMsg{role: "assistant", title: "stream", body: "Play", delta: true})
-	m.applyRunEvent(runEventMsg{role: "assistant", title: "foxharness", body: "Use Playwright.", streamFinal: true})
+	m.applyRunEvent(runEventMsg{role: "assistant", title: "vulpine", body: "Use Playwright.", streamFinal: true})
 	m.running = false
 	m.applyRunEvent(runEventMsg{role: "assistant", title: "stream", body: "wright", delta: true})
 
@@ -1257,12 +1257,12 @@ func TestUserEntryRendersOnlyHighlightedBody(t *testing.T) {
 func TestUserEntryRenderingPreservesPastedLineStructure(t *testing.T) {
 	rendered := stripANSI(renderUserEntry(entry{
 		role: "user",
-		body: "• Ran go test ./internal/tui -count=1\n  └ ok github.com/Zts0hg/foxharness/internal/tui 1.835s\n\n• Explored",
+		body: "• Ran go test ./internal/tui -count=1\n  └ ok github.com/Zts0hg/vulpine/internal/tui 1.835s\n\n• Explored",
 	}, 90))
 
 	for _, want := range []string{
 		"• Ran go test ./internal/tui -count=1",
-		"  └ ok github.com/Zts0hg/foxharness/internal/tui 1.835s",
+		"  └ ok github.com/Zts0hg/vulpine/internal/tui 1.835s",
 		"• Explored",
 	} {
 		if !strings.Contains(rendered, want) {
@@ -1869,7 +1869,7 @@ func TestThemeCommandRejectsInvalidThemeWithoutPersisting(t *testing.T) {
 
 func TestNewModelRestoresThemeAndStatuslineFromSettings(t *testing.T) {
 	home := t.TempDir()
-	writeTestFile(t, home, ".foxharness/settings.json", `{
+	writeTestFile(t, home, ".vulpine/settings.json", `{
 	  "tui": {
 	    "theme": "mono",
 	    "statusline": ["theme", "queued"]
@@ -1899,7 +1899,7 @@ func TestNewModelRestoresThemeAndStatuslineFromSettings(t *testing.T) {
 
 func TestNewModelMigratesOldDefaultStatuslineWithoutPlanMode(t *testing.T) {
 	home := t.TempDir()
-	writeTestFile(t, home, ".foxharness/settings.json", `{
+	writeTestFile(t, home, ".vulpine/settings.json", `{
 	  "tui": {
 	    "statusline": ["model", "project", "git-branch", "context-used", "plan-mode"]
 	  }
@@ -1918,7 +1918,7 @@ func TestNewModelMigratesOldDefaultStatuslineWithoutPlanMode(t *testing.T) {
 
 func TestThemeCommandReportsPersistenceError(t *testing.T) {
 	home := t.TempDir()
-	if err := os.WriteFile(filepath.Join(home, ".foxharness"), []byte("not a directory"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(home, ".vulpine"), []byte("not a directory"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	runner := newFakeRunner()
@@ -2088,6 +2088,9 @@ func TestSlashCommandsOpenRewindSelector(t *testing.T) {
 		t.Fatalf("/rewind did not open selector")
 	}
 	plain := stripANSI(m.View())
+	if header := strings.TrimSpace(plain); !strings.HasPrefix(header, "VULPINE ") {
+		t.Errorf("unexpected product label in rewind header: %q", strings.SplitN(header, "\n", 2)[0])
+	}
 	if !strings.Contains(plain, "restore this") {
 		t.Fatalf("selector view missing user message:\n%s", plain)
 	}
@@ -2622,17 +2625,17 @@ func TestTranscriptSelectionHighlightRendersVisibleRange(t *testing.T) {
 }
 
 func TestTranscriptSelectionHighlightOverridesMarkdownStyling(t *testing.T) {
-	m, _ := selectableTranscriptModel(t, "## foxharness 项目定位分析")
-	line, col := findTranscriptText(t, m, "foxharness")
+	m, _ := selectableTranscriptModel(t, "## vulpine 项目定位分析")
+	line, col := findTranscriptText(t, m, "vulpine")
 	layout := m.transcriptLayout(m.chatWidth(), m.transcriptHeight())
 	m.selection = selectionState{
 		anchor: selectionPoint{line: layout.visibleStart + line, col: col},
-		focus:  selectionPoint{line: layout.visibleStart + line, col: col + len("foxharness")},
+		focus:  selectionPoint{line: layout.visibleStart + line, col: col + len("vulpine")},
 		active: true,
 	}
 
 	rendered := m.renderBody(m.chatWidth(), m.transcriptHeight())
-	if !strings.Contains(rendered, selectionStyle.Render("foxharness")) {
+	if !strings.Contains(rendered, selectionStyle.Render("vulpine")) {
 		t.Fatalf("rendered markdown heading should contain plain highlighted selected text:\n%s", rendered)
 	}
 }
@@ -5667,7 +5670,7 @@ func writeTestFile(t *testing.T, root string, rel string, content string) {
 }
 
 func settingsJSONPath(home string) string {
-	return filepath.Join(home, ".foxharness", "settings.json")
+	return filepath.Join(home, ".vulpine", "settings.json")
 }
 
 func readTUISettingsMap(t *testing.T, home string) map[string]any {

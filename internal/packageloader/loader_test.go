@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/packageinstall"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageinstall"
 )
 
 /* loaderFixture owns isolated user/project storage and real candidate probing. */
@@ -150,7 +150,7 @@ func TestLoaderProjectPrecedenceAndFixedGeneration(t *testing.T) {
 	if entry.Skill.Content != original || owner.Catalog().Packages[0].Generation != selected.Record.Generation {
 		t.Fatal("active catalog followed management update")
 	}
-	manifest := filepath.Join(project, ".foxharness", "package-cache", "sample", updated.Record.Generation, packageconfig.ManifestFile)
+	manifest := filepath.Join(project, ".vulpine", "package-cache", "sample", updated.Record.Generation, packageconfig.ManifestFile)
 	if err := os.WriteFile(manifest, []byte(`{}`), 0600); err != nil {
 		t.Fatal(err)
 	}

@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 
-	"github.com/Zts0hg/foxharness/internal/middleware"
+	"github.com/Zts0hg/vulpine/internal/middleware"
 )
 
 // Messenger is the minimal interface required by FeishuApprover to send

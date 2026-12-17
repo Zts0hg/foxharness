@@ -12,7 +12,7 @@ SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd)
 INSTALLER=$SCRIPT_DIR/install.sh
 INSTALL_SHELL=${INSTALL_TEST_SHELL-/bin/sh}
 ENV_CMD=$(command -v env)
-SUITE_ROOT=$(mktemp -d "${TMPDIR-/tmp}/fox-install-tests.XXXXXX")
+SUITE_ROOT=$(mktemp -d "${TMPDIR-/tmp}/vulpine-install-tests.XXXXXX")
 PASS_COUNT=0
 FAIL_COUNT=0
 TOTAL_COUNT=0
@@ -214,7 +214,7 @@ cp "$FIXTURE_DIR/$asset" "$output"
 case "$url" in
   *.sha256)
     if [ -n "${MUTATE_PROFILE_ON_CHECKSUM-}" ]; then
-      printf '# >>> foxharness installer >>>\n' >"$MUTATE_PROFILE_ON_CHECKSUM"
+      printf '# >>> vulpine installer >>>\n' >"$MUTATE_PROFILE_ON_CHECKSUM"
     fi
     ;;
 esac
@@ -253,11 +253,11 @@ EOF
 create_valid_fixtures() {
   payload=$CASE_ROOT/payload
   mkdir -p "$payload"
-  printf 'fox-test-binary\n' >"$payload/fox"
+  printf 'vulpine-test-binary\n' >"$payload/vulpine"
   for target in darwin_amd64 darwin_arm64 linux_amd64 linux_arm64
   do
-    archive=fox_$target.tar.gz
-    tar --format ustar -C "$payload" -czf "$FIXTURE_DIR/$archive" fox
+    archive=vulpine_$target.tar.gz
+    tar --format ustar -C "$payload" -czf "$FIXTURE_DIR/$archive" vulpine
     write_checksum "$archive"
   done
 }
@@ -325,32 +325,32 @@ run_installer() {
       FAKE_ROSETTA="$FAKE_ROSETTA" \
       FIXTURE_DIR="$FIXTURE_DIR" \
       DOWNLOAD_LOG="$DOWNLOAD_LOG" \
-      TEST_FOX_VERSION="$ENV_VERSION" \
-      TEST_FOX_VERSION_SET="$version_set" \
-      TEST_FOX_INSTALL_DIR="$ENV_INSTALL_DIR" \
-      TEST_FOX_INSTALL_DIR_SET="$install_dir_set" \
-      TEST_FOX_NO_MODIFY_PATH="$ENV_NO_MODIFY_PATH" \
-      TEST_FOX_NO_MODIFY_PATH_SET="$no_modify_path_set" \
+      TEST_VULPINE_VERSION="$ENV_VERSION" \
+      TEST_VULPINE_VERSION_SET="$version_set" \
+      TEST_VULPINE_INSTALL_DIR="$ENV_INSTALL_DIR" \
+      TEST_VULPINE_INSTALL_DIR_SET="$install_dir_set" \
+      TEST_VULPINE_NO_MODIFY_PATH="$ENV_NO_MODIFY_PATH" \
+      TEST_VULPINE_NO_MODIFY_PATH_SET="$no_modify_path_set" \
       MUTATE_PROFILE_ON_CHECKSUM="$MUTATE_PROFILE_ON_CHECKSUM" \
       MUTATE_PROFILE_DURING_CMP="$MUTATE_PROFILE_DURING_CMP" \
       "$INSTALL_SHELL" -c '
-        if [ "$TEST_FOX_VERSION_SET" -eq 1 ]; then
-          FOX_VERSION=$TEST_FOX_VERSION
-          export FOX_VERSION
+        if [ "$TEST_VULPINE_VERSION_SET" -eq 1 ]; then
+          VULPINE_VERSION=$TEST_VULPINE_VERSION
+          export VULPINE_VERSION
         fi
-        if [ "$TEST_FOX_INSTALL_DIR_SET" -eq 1 ]; then
-          FOX_INSTALL_DIR=$TEST_FOX_INSTALL_DIR
-          export FOX_INSTALL_DIR
+        if [ "$TEST_VULPINE_INSTALL_DIR_SET" -eq 1 ]; then
+          VULPINE_INSTALL_DIR=$TEST_VULPINE_INSTALL_DIR
+          export VULPINE_INSTALL_DIR
         fi
-        if [ "$TEST_FOX_NO_MODIFY_PATH_SET" -eq 1 ]; then
-          FOX_NO_MODIFY_PATH=$TEST_FOX_NO_MODIFY_PATH
-          export FOX_NO_MODIFY_PATH
+        if [ "$TEST_VULPINE_NO_MODIFY_PATH_SET" -eq 1 ]; then
+          VULPINE_NO_MODIFY_PATH=$TEST_VULPINE_NO_MODIFY_PATH
+          export VULPINE_NO_MODIFY_PATH
         fi
-        unset TEST_FOX_VERSION TEST_FOX_VERSION_SET
-        unset TEST_FOX_INSTALL_DIR TEST_FOX_INSTALL_DIR_SET
-        unset TEST_FOX_NO_MODIFY_PATH TEST_FOX_NO_MODIFY_PATH_SET
+        unset TEST_VULPINE_VERSION TEST_VULPINE_VERSION_SET
+        unset TEST_VULPINE_INSTALL_DIR TEST_VULPINE_INSTALL_DIR_SET
+        unset TEST_VULPINE_NO_MODIFY_PATH TEST_VULPINE_NO_MODIFY_PATH_SET
         exec "$@"
-      ' fox-install-test "$INSTALL_SHELL" "$INSTALLER" "$@"
+      ' vulpine-install-test "$INSTALL_SHELL" "$INSTALLER" "$@"
   ) >"$RUN_OUT" 2>"$RUN_ERR"
   RUN_STATUS=$?
   set -e
@@ -380,8 +380,8 @@ test_platform_mapping() {
   FAKE_ROSETTA=$rosetta
   run_installer --no-modify-path
   assert_status 0 || return 1
-  assert_contains "$DOWNLOAD_LOG" "/releases/latest/download/fox_$asset.tar.gz" "latest archive mapping" || return 1
-  assert_contains "$DOWNLOAD_LOG" "fox_$asset.tar.gz.sha256" "checksum mapping" || return 1
+  assert_contains "$DOWNLOAD_LOG" "/releases/latest/download/vulpine_$asset.tar.gz" "latest archive mapping" || return 1
+  assert_contains "$DOWNLOAD_LOG" "vulpine_$asset.tar.gz.sha256" "checksum mapping" || return 1
 }
 
 test_unsupported_os() {
@@ -432,7 +432,7 @@ test_version_precedence() {
   ENV_VERSION=v0.1.29
   run_installer --version v0.1.30 --no-modify-path
   assert_status 0 || return 1
-  assert_contains "$DOWNLOAD_LOG" "/releases/download/v0.1.30/fox_linux_amd64.tar.gz" "CLI version precedence"
+  assert_contains "$DOWNLOAD_LOG" "/releases/download/v0.1.30/vulpine_linux_amd64.tar.gz" "CLI version precedence"
 }
 
 test_environment_version() {
@@ -440,17 +440,17 @@ test_environment_version() {
   ENV_VERSION=v0.1.30
   run_installer --no-modify-path
   assert_status 0 || return 1
-  assert_contains "$DOWNLOAD_LOG" "/releases/download/v0.1.30/fox_linux_amd64.tar.gz" "FOX_VERSION selection"
+  assert_contains "$DOWNLOAD_LOG" "/releases/download/v0.1.30/vulpine_linux_amd64.tar.gz" "VULPINE_VERSION selection"
 }
 
 test_invalid_versions() {
   setup_case curl
-  for version in 0.1.30 v0.1 v0.1.30-beta main 'v1.2.3/fox'
+  for version in 0.1.30 v0.1 v0.1.30-beta main 'v1.2.3/vulpine'
   do
     : >"$DOWNLOAD_LOG"
     run_installer --version "$version" --no-modify-path
     assert_nonzero || return 1
-    assert_contains "$RUN_ERR" "Invalid fox version" "invalid version error" || return 1
+    assert_contains "$RUN_ERR" "Invalid vulpine version" "invalid version error" || return 1
     assert_no_download || return 1
   done
 
@@ -462,7 +462,7 @@ test_invalid_versions() {
     : >"$DOWNLOAD_LOG"
     run_installer --version "$version" --no-modify-path
     assert_nonzero || return 1
-    assert_contains "$RUN_ERR" "Invalid fox version" "line-break version error" || return 1
+    assert_contains "$RUN_ERR" "Invalid vulpine version" "line-break version error" || return 1
     assert_no_download || return 1
   done
 }
@@ -472,14 +472,14 @@ test_empty_scalar_environment_values() {
   ENV_VERSION_SET=1
   run_installer --no-modify-path
   assert_nonzero || return 1
-  assert_contains "$RUN_ERR" "Invalid fox version" "empty FOX_VERSION error" || return 1
+  assert_contains "$RUN_ERR" "Invalid vulpine version" "empty VULPINE_VERSION error" || return 1
   assert_no_download || return 1
 
   ENV_VERSION=latest
   ENV_INSTALL_DIR_SET=1
   run_installer --no-modify-path
   assert_nonzero || return 1
-  assert_contains "$RUN_ERR" "Invalid installation directory" "empty FOX_INSTALL_DIR error" || return 1
+  assert_contains "$RUN_ERR" "Invalid installation directory" "empty VULPINE_INSTALL_DIR error" || return 1
   assert_no_download || return 1
 
   run_installer --version latest --install-dir "$CASE_ROOT/cli-bin" --no-modify-path
@@ -505,8 +505,9 @@ test_argument_errors_and_help() {
 
   run_installer --help
   assert_status 0 || return 1
-  assert_contains "$RUN_OUT" "FOX_VERSION" "help environment documentation" || return 1
-  assert_contains "$RUN_OUT" "sh -s -- --version" "pipe-safe help example" || return 1
+  assert_contains "$RUN_OUT" "VULPINE_VERSION" "help environment documentation" || return 1
+  assert_contains "$RUN_OUT" 'sh -s -- --version "$tag"' "pipe-safe version example" || return 1
+  assert_contains "$RUN_OUT" 'VULPINE_VERSION="$tag"' "environment version example" || return 1
   assert_no_download
 }
 
@@ -515,7 +516,7 @@ test_path_boolean_validation_and_override() {
   ENV_NO_MODIFY_PATH=maybe
   run_installer
   assert_nonzero || return 1
-  assert_contains "$RUN_ERR" "Invalid FOX_NO_MODIFY_PATH" "invalid boolean error" || return 1
+  assert_contains "$RUN_ERR" "Invalid VULPINE_NO_MODIFY_PATH" "invalid boolean error" || return 1
   assert_no_download || return 1
 
   run_installer --no-modify-path
@@ -528,7 +529,7 @@ test_path_boolean_validation_and_override() {
     : >"$DOWNLOAD_LOG"
     run_installer
     assert_nonzero || return 1
-    assert_contains "$RUN_ERR" "Invalid FOX_NO_MODIFY_PATH" "line-break boolean error" || return 1
+    assert_contains "$RUN_ERR" "Invalid VULPINE_NO_MODIFY_PATH" "line-break boolean error" || return 1
     assert_no_download || return 1
   done
 }
@@ -552,12 +553,12 @@ test_checksum_mismatch_preserves_existing() {
   ENV_INSTALL_DIR=$CASE_ROOT/bin
   ENV_NO_MODIFY_PATH=1
   mkdir -p "$ENV_INSTALL_DIR"
-  printf 'old-fox\n' >"$ENV_INSTALL_DIR/fox"
-  printf '%064d  fox_linux_amd64.tar.gz\n' 0 >"$FIXTURE_DIR/fox_linux_amd64.tar.gz.sha256"
+  printf 'old-vulpine\n' >"$ENV_INSTALL_DIR/vulpine"
+  printf '%064d  vulpine_linux_amd64.tar.gz\n' 0 >"$FIXTURE_DIR/vulpine_linux_amd64.tar.gz.sha256"
   run_installer
   assert_nonzero || return 1
   assert_contains "$RUN_ERR" "checksum" "checksum mismatch error" || return 1
-  assert_content "$ENV_INSTALL_DIR/fox" old-fox || return 1
+  assert_content "$ENV_INSTALL_DIR/vulpine" old-vulpine || return 1
   assert_directory_empty "$TMP_DIR"
 }
 
@@ -566,30 +567,30 @@ test_malformed_checksum_preserves_existing() {
   ENV_INSTALL_DIR=$CASE_ROOT/bin
   ENV_NO_MODIFY_PATH=1
   mkdir -p "$ENV_INSTALL_DIR"
-  printf 'old-fox\n' >"$ENV_INSTALL_DIR/fox"
-  printf 'not-a-checksum\nextra-line\n' >"$FIXTURE_DIR/fox_linux_amd64.tar.gz.sha256"
+  printf 'old-vulpine\n' >"$ENV_INSTALL_DIR/vulpine"
+  printf 'not-a-checksum\nextra-line\n' >"$FIXTURE_DIR/vulpine_linux_amd64.tar.gz.sha256"
   run_installer
   assert_nonzero || return 1
   assert_contains "$RUN_ERR" "checksum file" "malformed checksum error" || return 1
-  assert_content "$ENV_INSTALL_DIR/fox" old-fox
+  assert_content "$ENV_INSTALL_DIR/vulpine" old-vulpine
 }
 
 replace_fixture_with_extra_entry() {
   payload=$CASE_ROOT/unsafe-extra
   mkdir -p "$payload"
-  printf 'fox-test-binary\n' >"$payload/fox"
+  printf 'vulpine-test-binary\n' >"$payload/vulpine"
   printf 'extra\n' >"$payload/extra"
-  tar --format ustar -C "$payload" -czf "$FIXTURE_DIR/fox_linux_amd64.tar.gz" fox extra
-  write_checksum fox_linux_amd64.tar.gz
+  tar --format ustar -C "$payload" -czf "$FIXTURE_DIR/vulpine_linux_amd64.tar.gz" vulpine extra
+  write_checksum vulpine_linux_amd64.tar.gz
 }
 
 replace_fixture_with_symlink() {
   payload=$CASE_ROOT/unsafe-link
   mkdir -p "$payload"
   printf 'target\n' >"$payload/target"
-  ln -s target "$payload/fox"
-  tar --format ustar -C "$payload" -czf "$FIXTURE_DIR/fox_linux_amd64.tar.gz" fox
-  write_checksum fox_linux_amd64.tar.gz
+  ln -s target "$payload/vulpine"
+  tar --format ustar -C "$payload" -czf "$FIXTURE_DIR/vulpine_linux_amd64.tar.gz" vulpine
+  write_checksum vulpine_linux_amd64.tar.gz
 }
 
 write_single_entry_tar() {
@@ -660,9 +661,9 @@ write_single_entry_tar() {
 
 replace_fixture_with_traversal() {
   tar_path=$CASE_ROOT/unsafe-traversal.tar
-  write_single_entry_tar 'sub/../fox' 'fox-test-binary' "$tar_path"
-  gzip -c "$tar_path" >"$FIXTURE_DIR/fox_linux_amd64.tar.gz"
-  write_checksum fox_linux_amd64.tar.gz
+  write_single_entry_tar 'sub/../vulpine' 'vulpine-test-binary' "$tar_path"
+  gzip -c "$tar_path" >"$FIXTURE_DIR/vulpine_linux_amd64.tar.gz"
+  write_checksum vulpine_linux_amd64.tar.gz
 }
 
 test_unsafe_archive() {
@@ -671,7 +672,7 @@ test_unsafe_archive() {
   ENV_INSTALL_DIR=$CASE_ROOT/bin
   ENV_NO_MODIFY_PATH=1
   mkdir -p "$ENV_INSTALL_DIR"
-  printf 'old-fox\n' >"$ENV_INSTALL_DIR/fox"
+  printf 'old-vulpine\n' >"$ENV_INSTALL_DIR/vulpine"
   case "$fixture_kind" in
     extra) replace_fixture_with_extra_entry ;;
     symlink) replace_fixture_with_symlink ;;
@@ -681,16 +682,16 @@ test_unsafe_archive() {
   run_installer
   assert_nonzero || return 1
   assert_contains "$RUN_ERR" "unsafe archive" "unsafe archive error" || return 1
-  assert_content "$ENV_INSTALL_DIR/fox" old-fox
+  assert_content "$ENV_INSTALL_DIR/vulpine" old-vulpine
 }
 
 test_default_destination() {
   setup_case curl
   run_installer --no-modify-path
   assert_status 0 || return 1
-  target=$HOME_DIR/.local/bin/fox
+  target=$HOME_DIR/.local/bin/vulpine
   assert_executable "$target" || return 1
-  assert_content "$target" fox-test-binary || return 1
+  assert_content "$target" vulpine-test-binary || return 1
   assert_directory_empty "$TMP_DIR"
 }
 
@@ -700,10 +701,10 @@ test_custom_destination_precedence_and_atomic_result() {
   cli_dir=$CASE_ROOT/cli-bin
   run_installer --install-dir "$cli_dir" --no-modify-path
   assert_status 0 || return 1
-  assert_executable "$cli_dir/fox" || return 1
-  assert_content "$cli_dir/fox" fox-test-binary || return 1
-  assert_not_exists "$ENV_INSTALL_DIR/fox" || return 1
-  if find "$cli_dir" -name '.fox.install.*' -print | grep . >/dev/null 2>&1; then
+  assert_executable "$cli_dir/vulpine" || return 1
+  assert_content "$cli_dir/vulpine" vulpine-test-binary || return 1
+  assert_not_exists "$ENV_INSTALL_DIR/vulpine" || return 1
+  if find "$cli_dir" -name '.vulpine.install.*' -print | grep . >/dev/null 2>&1; then
     fail "destination staging file was not cleaned up"
   fi
 }
@@ -730,8 +731,8 @@ test_path_idempotency() {
   run_installer
   assert_status 0 || return 1
   profile=$HOME_DIR/.bashrc
-  begin_count=$(grep -Fxc '# >>> foxharness installer >>>' "$profile" || true)
-  end_count=$(grep -Fxc '# <<< foxharness installer <<<' "$profile" || true)
+  begin_count=$(grep -Fxc '# >>> vulpine installer >>>' "$profile" || true)
+  end_count=$(grep -Fxc '# <<< vulpine installer <<<' "$profile" || true)
   assert_eq 1 "$begin_count" "duplicate PATH begin marker" || return 1
   assert_eq 1 "$end_count" "duplicate PATH end marker" || return 1
   canonical_dir=$(CDPATH= cd "$ENV_INSTALL_DIR" && pwd -P)
@@ -753,8 +754,8 @@ test_path_block_updates_directory() {
   assert_status 0 || return 1
 
   profile=$HOME_DIR/.bashrc
-  begin_count=$(grep -Fxc '# >>> foxharness installer >>>' "$profile" || true)
-  end_count=$(grep -Fxc '# <<< foxharness installer <<<' "$profile" || true)
+  begin_count=$(grep -Fxc '# >>> vulpine installer >>>' "$profile" || true)
+  end_count=$(grep -Fxc '# <<< vulpine installer <<<' "$profile" || true)
   assert_eq 1 "$begin_count" "duplicate PATH begin marker after update" || return 1
   assert_eq 1 "$end_count" "duplicate PATH end marker after update" || return 1
   canonical_dir=$(CDPATH= cd "$ENV_INSTALL_DIR" && pwd -P)
@@ -861,26 +862,26 @@ test_malformed_profile_preserves_existing() {
   CASE_SHELL=/bin/bash
   ENV_INSTALL_DIR=$CASE_ROOT/bin
   mkdir -p "$ENV_INSTALL_DIR"
-  printf 'old-fox\n' >"$ENV_INSTALL_DIR/fox"
+  printf 'old-vulpine\n' >"$ENV_INSTALL_DIR/vulpine"
   for fixture in unterminated reversed duplicate
   do
     case "$fixture" in
       unterminated)
-        printf '# >>> foxharness installer >>>\n' >"$HOME_DIR/.bashrc"
+        printf '# >>> vulpine installer >>>\n' >"$HOME_DIR/.bashrc"
         ;;
       reversed)
-        printf '# <<< foxharness installer <<<\n# >>> foxharness installer >>>\n' >"$HOME_DIR/.bashrc"
+        printf '# <<< vulpine installer <<<\n# >>> vulpine installer >>>\n' >"$HOME_DIR/.bashrc"
         ;;
       duplicate)
-        printf '# >>> foxharness installer >>>\n# <<< foxharness installer <<<\n# >>> foxharness installer >>>\n# <<< foxharness installer <<<\n' >"$HOME_DIR/.bashrc"
+        printf '# >>> vulpine installer >>>\n# <<< vulpine installer <<<\n# >>> vulpine installer >>>\n# <<< vulpine installer <<<\n' >"$HOME_DIR/.bashrc"
         ;;
     esac
     : >"$DOWNLOAD_LOG"
     run_installer
     assert_nonzero || return 1
-    assert_contains "$RUN_ERR" "malformed foxharness installer block" "malformed profile error ($fixture)" || return 1
+    assert_contains "$RUN_ERR" "malformed vulpine installer block" "malformed profile error ($fixture)" || return 1
     assert_no_download || return 1
-    assert_content "$ENV_INSTALL_DIR/fox" old-fox || return 1
+    assert_content "$ENV_INSTALL_DIR/vulpine" old-vulpine || return 1
   done
 }
 
@@ -890,7 +891,7 @@ test_profile_symlink_preserves_existing() {
   CASE_SHELL=/bin/bash
   ENV_INSTALL_DIR=$CASE_ROOT/bin
   mkdir -p "$ENV_INSTALL_DIR"
-  printf 'old-fox\n' >"$ENV_INSTALL_DIR/fox"
+  printf 'old-vulpine\n' >"$ENV_INSTALL_DIR/vulpine"
   profile=$HOME_DIR/.bashrc
   case "$kind" in
     regular)
@@ -909,7 +910,7 @@ test_profile_symlink_preserves_existing() {
   assert_nonzero || return 1
   assert_contains "$RUN_ERR" "shell profile is a symbolic link" "profile symlink error" || return 1
   assert_no_download || return 1
-  assert_content "$ENV_INSTALL_DIR/fox" old-fox || return 1
+  assert_content "$ENV_INSTALL_DIR/vulpine" old-vulpine || return 1
   assert_symlink "$profile" || return 1
   if [ "$kind" = regular ]; then
     assert_content "$profile_target" managed-profile
@@ -923,15 +924,15 @@ test_profile_revalidated_after_download() {
   CASE_SHELL=/bin/bash
   ENV_INSTALL_DIR=$CASE_ROOT/bin
   mkdir -p "$ENV_INSTALL_DIR"
-  printf 'old-fox\n' >"$ENV_INSTALL_DIR/fox"
+  printf 'old-vulpine\n' >"$ENV_INSTALL_DIR/vulpine"
   profile=$HOME_DIR/.bashrc
   MUTATE_PROFILE_ON_CHECKSUM=$profile
 
   run_installer
   assert_nonzero || return 1
-  assert_contains "$RUN_ERR" "malformed foxharness installer block" "post-download profile validation" || return 1
-  assert_content "$ENV_INSTALL_DIR/fox" old-fox || return 1
-  assert_content "$profile" '# >>> foxharness installer >>>'
+  assert_contains "$RUN_ERR" "malformed vulpine installer block" "post-download profile validation" || return 1
+  assert_content "$ENV_INSTALL_DIR/vulpine" old-vulpine || return 1
+  assert_content "$profile" '# >>> vulpine installer >>>'
 }
 
 test_concurrent_profile_change_is_preserved() {
@@ -939,7 +940,7 @@ test_concurrent_profile_change_is_preserved() {
   CASE_SHELL=/bin/bash
   ENV_INSTALL_DIR=$CASE_ROOT/bin
   mkdir -p "$ENV_INSTALL_DIR"
-  printf 'old-fox\n' >"$ENV_INSTALL_DIR/fox"
+  printf 'old-vulpine\n' >"$ENV_INSTALL_DIR/vulpine"
   profile=$HOME_DIR/.bashrc
   printf 'managed-profile\n' >"$profile"
   MUTATE_PROFILE_DURING_CMP=$profile
@@ -947,7 +948,7 @@ test_concurrent_profile_change_is_preserved() {
   run_installer
   assert_nonzero || return 1
   assert_contains "$RUN_ERR" "shell profile changed during installation" "concurrent profile error" || return 1
-  assert_content "$ENV_INSTALL_DIR/fox" old-fox || return 1
+  assert_content "$ENV_INSTALL_DIR/vulpine" old-vulpine || return 1
   assert_contains "$profile" "concurrent-profile-change" "concurrent profile content"
 }
 
@@ -987,17 +988,17 @@ run_test "unsupported architecture is rejected" test_unsupported_arch
 run_test "curl is preferred over wget" test_curl_preferred
 run_test "wget is used when curl is unavailable" test_wget_fallback
 run_test "missing downloader fails before network access" test_missing_downloader
-run_test "CLI version overrides FOX_VERSION" test_version_precedence
-run_test "FOX_VERSION selects a pinned release" test_environment_version
+run_test "CLI version overrides VULPINE_VERSION" test_version_precedence
+run_test "VULPINE_VERSION selects a pinned release" test_environment_version
 run_test "invalid versions are rejected before download" test_invalid_versions
 run_test "empty scalar environment values are rejected unless CLI overrides" test_empty_scalar_environment_values
 run_test "argument errors and help are deterministic" test_argument_errors_and_help
 run_test "PATH boolean validation honors CLI precedence" test_path_boolean_validation_and_override
 run_test "PATH boolean values are case-insensitive" test_path_boolean_case_insensitive_values
-run_test "checksum mismatch preserves an existing fox" test_checksum_mismatch_preserves_existing
-run_test "malformed checksum preserves an existing fox" test_malformed_checksum_preserves_existing
+run_test "checksum mismatch preserves an existing vulpine" test_checksum_mismatch_preserves_existing
+run_test "malformed checksum preserves an existing vulpine" test_malformed_checksum_preserves_existing
 run_test "archive with extra entry is rejected" test_unsafe_archive extra
-run_test "archive with symlink fox is rejected" test_unsafe_archive symlink
+run_test "archive with symlink vulpine is rejected" test_unsafe_archive symlink
 run_test "archive with traversal name is rejected" test_unsafe_archive traversal
 run_test "default destination is HOME/.local/bin" test_default_destination
 run_test "custom destination precedence is atomic" test_custom_destination_precedence_and_atomic_result
@@ -1018,7 +1019,7 @@ run_test "symlink to colon installation directory is rejected" test_rejected_can
 run_test "symlink to carriage-return installation directory is rejected" test_rejected_canonical_install_directory carriage_return
 run_test "symlink to newline installation directory is rejected" test_rejected_canonical_install_directory newline
 run_test "symlink to trailing-newline directory is not redirected to its sibling" test_rejected_canonical_install_directory trailing_newline
-run_test "malformed profile block preserves existing fox" test_malformed_profile_preserves_existing
+run_test "malformed profile block preserves existing vulpine" test_malformed_profile_preserves_existing
 run_test "regular profile symlink is preserved" test_profile_symlink_preserves_existing regular
 run_test "dangling profile symlink is preserved" test_profile_symlink_preserves_existing dangling
 run_test "profile markers are revalidated after download" test_profile_revalidated_after_download

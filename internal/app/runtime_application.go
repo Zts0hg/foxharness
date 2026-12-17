@@ -6,21 +6,21 @@ import (
 	"path/filepath"
 	"reflect"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* RuntimeSession is the application-owned execution capability required from one live runtime session. */
 type RuntimeSession interface {
-	Run(context.Context, foxruntime.RunSpec) (foxruntime.RunResult, error)
+	Run(context.Context, vulpineruntime.RunSpec) (vulpineruntime.RunResult, error)
 }
 
 /* RuntimeApplicationConfig binds one selected session to UI-neutral run lifecycle hooks. */
 type RuntimeApplicationConfig struct {
 	Session   RuntimeSession
 	Info      SessionInfo
-	RunSpec   foxruntime.RunSpec
+	RunSpec   vulpineruntime.RunSpec
 	BeforeRun func(context.Context, RunCommand) error
-	AfterRun  func(context.Context, foxruntime.RunResult, error)
+	AfterRun  func(context.Context, vulpineruntime.RunResult, error)
 	Drain     func(context.Context) error
 }
 
@@ -73,10 +73,10 @@ func (a *RuntimeApplication) RunComplete(ctx context.Context, command RunCommand
 }
 
 /* execute retains the existing before/runtime/after ordering for both projections. */
-func (a *RuntimeApplication) execute(ctx context.Context, command RunCommand, sink NotificationSink) (foxruntime.RunResult, error) {
+func (a *RuntimeApplication) execute(ctx context.Context, command RunCommand, sink NotificationSink) (vulpineruntime.RunResult, error) {
 	if a.config.BeforeRun != nil {
 		if err := a.config.BeforeRun(ctx, command); err != nil {
-			return foxruntime.RunResult{}, err
+			return vulpineruntime.RunResult{}, err
 		}
 	}
 	spec := cloneRunSpec(a.config.RunSpec)
@@ -127,7 +127,7 @@ func (a *RuntimeApplication) Drain(ctx context.Context) error {
 	return a.config.Drain(ctx)
 }
 
-func cloneRunSpec(spec foxruntime.RunSpec) foxruntime.RunSpec {
+func cloneRunSpec(spec vulpineruntime.RunSpec) vulpineruntime.RunSpec {
 	spec.AllowedTools = cloneAllowedTools(spec.AllowedTools)
 	if spec.MaxTurns != nil {
 		value := *spec.MaxTurns

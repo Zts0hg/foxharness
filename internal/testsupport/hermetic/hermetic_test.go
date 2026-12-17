@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/testsupport/runtimecontract"
+	"github.com/Zts0hg/vulpine/internal/testsupport/runtimecontract"
 )
 
 func TestScriptedModelControlsStreamingFailuresSnapshotsAndBarrier(t *testing.T) {
@@ -140,7 +140,7 @@ func TestClockIDsRootsAndFileSystemAreExplicitAndDeterministic(t *testing.T) {
 		}
 	}
 	env := roots.Env()
-	if env["HOME"] != roots.Home || env["FOXHARNESS_CONFIG_DIR"] != roots.Config {
+	if env["HOME"] != roots.Home || env["VULPINE_CONFIG_DIR"] != roots.Config {
 		t.Fatalf("Env() = %#v", env)
 	}
 

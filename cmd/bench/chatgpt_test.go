@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/testsupport/entryfixture"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/testsupport/entryfixture"
 
 	"testing"
 )

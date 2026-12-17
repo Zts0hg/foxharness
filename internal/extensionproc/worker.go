@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
-	"github.com/Zts0hg/foxharness/internal/processtree"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
+	"github.com/Zts0hg/vulpine/internal/processtree"
 )
 
 const (

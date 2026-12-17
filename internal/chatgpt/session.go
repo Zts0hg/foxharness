@@ -21,8 +21,8 @@ const (
 )
 
 var connectionFailed = errors.New("ChatGPT connection failed, retry later")
-var loginRequired = errors.New("ChatGPT authorization required, run fox config login")
-var invalidGrant = errors.New("ChatGPT session expired, run fox config login")
+var loginRequired = errors.New("ChatGPT authorization required, run vulpine config login")
+var invalidGrant = errors.New("ChatGPT session expired, run vulpine config login")
 
 type grant struct {
 	Access   string          `json:"access_token"`
@@ -118,7 +118,7 @@ func (c *Client) form(ctx context.Context, action string, v url.Values) (grant, 
 		if v.Get("grant_type") == "refresh_token" {
 			operation = "authorization renewal"
 		}
-		failure := authorizationFailure(resp.StatusCode, operation, errors.New("ChatGPT authorization failed, retry sign-in with fox config login"))
+		failure := authorizationFailure(resp.StatusCode, operation, errors.New("ChatGPT authorization failed, retry sign-in with vulpine config login"))
 		return grant{}, requestError(ctx, err, failure)
 	}
 	return g, nil
@@ -207,7 +207,7 @@ func (c *Client) Logout(ctx context.Context, id string) error {
 				}
 			}
 			if err != nil {
-				warning = errors.New("signed out locally, remote revocation unconfirmed. Disconnect Fox in ChatGPT settings")
+				warning = errors.New("signed out locally, remote revocation unconfirmed. Disconnect Vulpine in ChatGPT settings")
 			}
 		}
 		a.clear()
@@ -215,7 +215,7 @@ func (c *Client) Logout(ctx context.Context, id string) error {
 		return true, nil
 	})
 	if err != nil {
-		return fmt.Errorf("local ChatGPT sign-out not confirmed, check fox config status: %w", err)
+		return fmt.Errorf("local ChatGPT sign-out not confirmed, check vulpine config status: %w", err)
 	}
 	return warning
 }

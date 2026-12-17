@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
 )
 
 func TestFileToolsAssessInvocationScopeAndEffects(t *testing.T) {

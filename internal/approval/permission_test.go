@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/permission"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 type recordingMessenger struct {

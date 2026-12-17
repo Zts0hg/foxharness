@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 func TestProfilesResolveToConfirmedFlatSnapshots(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/Zts0hg/foxharness/internal/subagent"
+	"github.com/Zts0hg/vulpine/internal/subagent"
 )
 
 /* ForkBinding identifies the admitted invocation's frozen parent and restrictions. */

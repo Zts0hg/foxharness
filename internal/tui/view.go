@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 	"github.com/charmbracelet/lipgloss"
 	xansi "github.com/charmbracelet/x/ansi"
 )
@@ -416,7 +416,7 @@ func (m Model) sidebarWidth() int {
 }
 
 func (m Model) renderHeader(width int) string {
-	name := headerStyle.Render("FOX-HARNESS")
+	name := headerStyle.Render("VULPINE")
 	badge := statusModelStyle.Render("[ ESTABLISHED ]")
 	subText := "// expert coding assistant // agent harness"
 	nameW := lipgloss.Width(name)
@@ -1800,7 +1800,7 @@ func (m Model) renderFooter(width int) string {
 	} else if m.running {
 		help = "Enter queue | Shift+Tab toggles next run | Esc cancel current run | Ctrl+F sidebar | Ctrl+C twice quit"
 	}
-	line := fmt.Sprintf("%s  %s  %s", statusModelStyle.Render("fox"), statusDimStyle.Render("│"), m.status+"  "+help)
+	line := fmt.Sprintf("%s  %s  %s", statusModelStyle.Render("vulpine"), statusDimStyle.Render("│"), m.status+"  "+help)
 	return footerStyle.Width(width).Render(fitLine(line, width))
 }
 

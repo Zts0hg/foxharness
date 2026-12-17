@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/collaboration"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/collaboration"
 )
 
 const gitBranchTimeout = 500 * time.Millisecond

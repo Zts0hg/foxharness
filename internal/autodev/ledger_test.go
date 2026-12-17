@@ -24,7 +24,7 @@ func newTestClock() *fakeClock {
 
 func ledgerPath(t *testing.T) string {
 	t.Helper()
-	return filepath.Join(t.TempDir(), ".foxharness", "autodev-state.json")
+	return filepath.Join(t.TempDir(), ".vulpine", "autodev-state.json")
 }
 
 func TestLoadLedgerMissingFileYieldsEmptyLedger(t *testing.T) {

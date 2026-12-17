@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /*
@@ -183,7 +183,7 @@ func (m Manifest) validateStructure() error {
 	if err := validateName(m.Name, 24); err != nil {
 		return fmt.Errorf("name: %w", err)
 	}
-	if m.Name == "fox" || m.Name == "core" {
+	if m.Name == "vulpine" || m.Name == "core" {
 		return fmt.Errorf("name %q is reserved for the host", m.Name)
 	}
 	if _, err := parseReleaseVersion(m.Version); err != nil {

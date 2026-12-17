@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 func TestDVBEN001CaseDeadlineCoversFactoryAndStopsUnstartedValidations(t *testing.T) {
@@ -813,7 +813,7 @@ func benchmarkHarnessFactory(t *testing.T, spec BenchmarkRuntimeSpec, composer b
 	home := t.TempDir()
 	return func(ctx context.Context, workDir string, _ *Case) (*Harness, error) {
 		return newTargetBenchmarkHarness(ctx, workDir, home, spec, benchmarkFinalProvider{},
-			func(foxruntime.RunAssembly) benchmarkPromptComposer { return composer }, nil)
+			func(vulpineruntime.RunAssembly) benchmarkPromptComposer { return composer }, nil)
 	}
 }
 

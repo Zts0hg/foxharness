@@ -12,7 +12,7 @@ func markerFromSearchArgs(args []string) string {
 		return ""
 	}
 	decoded, _ := url.QueryUnescape(args[len(args)-1])
-	start := strings.Index(decoded, "<!-- fox-autodev-item-id:")
+	start := strings.Index(decoded, "<!-- vulpine-autodev-item-id:")
 	if start < 0 {
 		return ""
 	}

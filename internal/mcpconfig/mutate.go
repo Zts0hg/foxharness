@@ -126,7 +126,7 @@ func mutate(home, work string, scope Scope, change func(*document) error) error 
 	if dir == "" {
 		return fmt.Errorf("scope directory is required")
 	}
-	dir = filepath.Join(dir, ".foxharness")
+	dir = filepath.Join(dir, ".vulpine")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}

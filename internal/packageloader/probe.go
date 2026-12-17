@@ -6,10 +6,10 @@ import (
 	"os"
 	"sort"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
-	"github.com/Zts0hg/foxharness/internal/extensionproc"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
+	"github.com/Zts0hg/vulpine/internal/extensionproc"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
 )
 
 /* CandidateProbe verifies executable registrations without granting core work. */

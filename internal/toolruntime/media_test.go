@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/media"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolexec"
-	"github.com/Zts0hg/foxharness/internal/toolresult"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/media"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolexec"
+	"github.com/Zts0hg/vulpine/internal/toolresult"
 )
 
 func TestExecutorPersistsImageBeforeReturningReference(t *testing.T) {

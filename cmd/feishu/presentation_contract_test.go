@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/feishu"
+	"github.com/Zts0hg/vulpine/internal/feishu"
 )
 
 func TestUIFEI001RequiredEnvironmentOrderingAndExit(t *testing.T) {
@@ -18,7 +18,7 @@ func TestUIFEI001RequiredEnvironmentOrderingAndExit(t *testing.T) {
 	for missingIndex, wantKey := range keys {
 		t.Run(wantKey, func(t *testing.T) {
 			cmd := exec.Command(os.Args[0], "-test.run=^TestUIFEI001ProcessHelper$")
-			env := append(os.Environ(), "FOX_UI_FEISHU_ENV_HELPER=1")
+			env := append(os.Environ(), "VULPINE_UI_FEISHU_ENV_HELPER=1")
 			for i, key := range keys {
 				value := ""
 				if i < missingIndex {
@@ -42,7 +42,7 @@ func TestUIFEI001RequiredEnvironmentOrderingAndExit(t *testing.T) {
 }
 
 func TestUIFEI001ProcessHelper(t *testing.T) {
-	if os.Getenv("FOX_UI_FEISHU_ENV_HELPER") != "1" {
+	if os.Getenv("VULPINE_UI_FEISHU_ENV_HELPER") != "1" {
 		return
 	}
 	main()

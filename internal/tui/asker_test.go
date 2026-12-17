@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 func TestAskerDeliversAnswers(t *testing.T) {

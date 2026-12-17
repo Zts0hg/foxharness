@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/checkpoint"
-	"github.com/Zts0hg/foxharness/internal/memory"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/checkpoint"
+	"github.com/Zts0hg/vulpine/internal/memory"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 func TestManifestVerifyDetectsFixtureTampering(t *testing.T) {

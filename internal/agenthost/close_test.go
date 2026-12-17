@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/packageinstall"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageinstall"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 /* TestPublicCloseCancelsBeforeBusyAndRejectsAdmissions exercises close from an active callback. */
@@ -112,7 +112,7 @@ func TestPublicCloseRetainsRecoveryAndGenerationUntilRetry(t *testing.T) {
 	defer h.Close(context.Background())
 	store := &finishFaultStore{FileStore: h.composition.store}
 	store.fail.Store(true)
-	h.composition.harness, err = foxruntime.NewRuntimeHarness(store, h.composition.dependencies())
+	h.composition.harness, err = vulpineruntime.NewRuntimeHarness(store, h.composition.dependencies())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestPublicCloseRetainsRecoveryAndGenerationUntilRetry(t *testing.T) {
 		if !failure.Retryable {
 			t.Fatal("recovery failure was not retryable")
 		}
-		if _, err := h.composition.harness.OpenSession(context.Background(), foxruntime.Embedded, session.ID(s.Info().ID)); !errors.Is(err, foxruntime.ErrSessionAlreadyOpen) {
+		if _, err := h.composition.harness.OpenSession(context.Background(), vulpineruntime.Embedded, session.ID(s.Info().ID)); !errors.Is(err, vulpineruntime.ErrSessionAlreadyOpen) {
 			t.Fatalf("live recovery lease=%v", err)
 		}
 		if err := h.composition.packages.Close(); err == nil {
@@ -183,7 +183,7 @@ type closeContextServices struct {
 }
 
 /* Capabilities supplies no executable external tools. */
-func (*closeContextServices) Capabilities() []foxruntime.ExternalCapability { return nil }
+func (*closeContextServices) Capabilities() []vulpineruntime.ExternalCapability { return nil }
 
 /* Reconnect is unused by the cleanup-only fixture. */
 func (*closeContextServices) Reconnect(context.Context, string) error { return nil }
@@ -206,7 +206,7 @@ func TestPublicIdleCloseUsesFreshBoundedContext(t *testing.T) {
 	}
 	defer h.Close(context.Background())
 	services := &closeContextServices{}
-	h.composition.harness, err = foxruntime.NewRuntimeHarness(h.composition.store, foxruntime.HarnessDependencies{NewSessionServices: func(context.Context, foxruntime.AgentSessionSnapshot) (foxruntime.SessionServices, error) {
+	h.composition.harness, err = vulpineruntime.NewRuntimeHarness(h.composition.store, vulpineruntime.HarnessDependencies{NewSessionServices: func(context.Context, vulpineruntime.AgentSessionSnapshot) (vulpineruntime.SessionServices, error) {
 		return services, nil
 	}})
 	if err != nil {
@@ -258,7 +258,7 @@ func TestPublicHostCloseStopsSessionAdmissionEvenWhenCleanupIsBusy(t *testing.T)
 
 /* delayedCloseServices makes service cleanup overlap a public reopen deterministically. */
 type delayedCloseServices struct {
-	foxruntime.SessionServices
+	vulpineruntime.SessionServices
 	entered  chan struct{}
 	release  chan struct{}
 	closeErr error
@@ -296,7 +296,7 @@ func TestPublicClosePreservesReopenedSessionOwnership(t *testing.T) {
 				}
 			}
 			defer unblock()
-			dependencies.NewSessionServices = func(ctx context.Context, snapshot foxruntime.AgentSessionSnapshot) (foxruntime.SessionServices, error) {
+			dependencies.NewSessionServices = func(ctx context.Context, snapshot vulpineruntime.AgentSessionSnapshot) (vulpineruntime.SessionServices, error) {
 				services, err := factory(ctx, snapshot)
 				if err != nil || !first.CompareAndSwap(false, true) {
 					return services, err
@@ -307,7 +307,7 @@ func TestPublicClosePreservesReopenedSessionOwnership(t *testing.T) {
 				}
 				return &delayedCloseServices{SessionServices: services, entered: entered, release: release, closeErr: closeErr}, nil
 			}
-			h.composition.harness, err = foxruntime.NewRuntimeHarness(h.composition.store, dependencies)
+			h.composition.harness, err = vulpineruntime.NewRuntimeHarness(h.composition.store, dependencies)
 			if err != nil {
 				t.Fatal(err)
 			}

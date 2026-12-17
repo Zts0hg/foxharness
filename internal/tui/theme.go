@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/tui/selector"
+	"github.com/Zts0hg/vulpine/internal/tui/selector"
 	"github.com/charmbracelet/lipgloss"
 )
 

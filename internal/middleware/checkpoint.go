@@ -3,13 +3,13 @@ package middleware
 import (
 	"context"
 	"encoding/json"
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 	"log"
 	"path/filepath"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/checkpoint"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/checkpoint"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 type checkpointMiddleware struct {

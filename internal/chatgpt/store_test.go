@@ -1,6 +1,7 @@
 package chatgpt
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -14,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 )
 
 type roundTrip func(*http.Request) (*http.Response, error)
@@ -53,7 +54,7 @@ func TestPrivateRegistrations(t *testing.T) {
 func TestUnsafeStore(t *testing.T) {
 	c := fixture(t)
 	seed(t, c, "one")
-	path := filepath.Join(c.home, ".foxharness", "chatgpt", "accounts.json")
+	path := filepath.Join(c.home, ".vulpine", "chatgpt", "accounts.json")
 	info, err := os.Stat(path)
 	if err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0600) {
 		t.Fatal(info, err)
@@ -80,12 +81,61 @@ func TestUnsafeStore(t *testing.T) {
 func TestPrivateStoreRejectsHardLinks(t *testing.T) {
 	c := fixture(t)
 	seed(t, c, "one")
-	file := filepath.Join(c.home, ".foxharness", "chatgpt", "accounts.json")
+	file := filepath.Join(c.home, ".vulpine", "chatgpt", "accounts.json")
 	if err := os.Link(file, file+".alias"); err != nil {
 		t.Skip(err)
 	}
 	if _, err := c.read(t.Context()); err == nil {
 		t.Fatal("accepted multiply linked credential file")
+	}
+}
+
+func TestPrivateStoreRejectsUnprotectedFormat(t *testing.T) {
+	c := fixture(t)
+	seed(t, c, "one")
+	path := filepath.Join(c.home, ".vulpine", "chatgpt", "accounts.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := protectStore(raw, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		_, payload, found := bytes.Cut(raw, []byte{0})
+		if !found {
+			t.Fatal("missing sealed store header")
+		}
+		if _, err := protectStore(payload, false); err == nil {
+			t.Fatal("accepted a sealed account file without its protected header")
+		}
+	}
+	for name, data := range map[string][]byte{
+		"unsupported version": bytes.Replace(plain, []byte("Vulpine-ChatGPT-Store-v1"), []byte("Other-ChatGPT-Store-v1"), 1),
+		"unrecognized header": bytes.Replace(plain, []byte(`{"Format":`), []byte(`{ "Format":`), 1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if privatefile.ContainsStore(string(data)) {
+				t.Fatal("fixture should fall outside the output guard")
+			}
+			file, err := protectStore(data, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, file, 0600); err != nil {
+				t.Fatal(err)
+			}
+			if token, err := c.token(t.Context(), "one"); token != "" || err == nil || !strings.Contains(err.Error(), "vulpine config login") {
+				t.Error("expected the client to refuse the grant and explain how to sign in again")
+			}
+			if accounts, err := c.Accounts(t.Context()); err == nil || len(accounts) != 0 {
+				t.Error("exposed an unsupported registration")
+			}
+			if after, err := os.ReadFile(path); err != nil || !bytes.Equal(after, file) {
+				t.Error("changed the unsupported account file", err)
+			}
+		})
 	}
 }
 
@@ -229,7 +279,7 @@ func TestPlanInterruptedLogout(t *testing.T) {
 func TestPlanWrittenStore(t *testing.T) {
 	c := fixture(t)
 	seed(t, c, "one")
-	data, err := os.ReadFile(filepath.Join(c.home, ".foxharness", "chatgpt", "accounts.json"))
+	data, err := os.ReadFile(filepath.Join(c.home, ".vulpine", "chatgpt", "accounts.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

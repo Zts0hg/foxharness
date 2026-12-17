@@ -118,9 +118,9 @@ func NewRoots(base string) (Roots, error) {
 /* Env returns explicit environment values for test-owned state. */
 func (r Roots) Env() map[string]string {
 	return map[string]string{
-		"HOME":                   r.Home,
-		"XDG_CONFIG_HOME":        r.Config,
-		"FOXHARNESS_CONFIG_DIR":  r.Config,
-		"FOXHARNESS_SESSION_DIR": r.Sessions,
+		"HOME":                r.Home,
+		"XDG_CONFIG_HOME":     r.Config,
+		"VULPINE_CONFIG_DIR":  r.Config,
+		"VULPINE_SESSION_DIR": r.Sessions,
 	}
 }

@@ -1,9 +1,9 @@
 # MCP client support
 
-Fox connects to MCP servers and exposes their tools through its normal runtime.
+Vulpine connects to MCP servers and exposes their tools through its normal runtime.
 CLI Exec, TUI, Feishu, AgentOps, Autodev, Benchmark, and authorized writable child
 agents use the same integration. MCP Resources browsing, Prompts, and exposing
-Fox as an MCP server are outside this release. Tools can still return embedded
+Vulpine as an MCP server are outside this release. Tools can still return embedded
 resources and resource links; a per-server helper reads known links when the
 caller also has permission for the originating tool.
 
@@ -12,27 +12,27 @@ caller also has permission for the originating tool.
 Install Node.js 18 or newer and Chrome, then run:
 
 ```sh
-fox mcp add browser --scope project --transport stdio -- npx -y @playwright/mcp@0.0.83 --headless --isolated
-fox mcp status
-fox exec "Open the page, take a screenshot, and analyze its layout"
+vulpine mcp add browser --scope project --transport stdio -- npx -y @playwright/mcp@0.0.83 --headless --isolated
+vulpine mcp status
+vulpine exec "Open the page, take a screenshot, and analyze its layout"
 ```
 
-`fox mcp --workdir /path/to/project status` selects a project explicitly.
+`vulpine mcp --workdir /path/to/project status` selects a project explicitly.
 The command runs before LLM configuration is loaded. `status` opens and closes
-**temporary probe connections**; it does not inspect or reconnect another Fox
+**temporary probe connections**; it does not inspect or reconnect another Vulpine
 process. `status NAME` probes only the selected server; `list` shows the effective
 redacted configuration without opening connections. In TUI, `/mcp` and
 `/mcp status` report the active session's actual connections.
 Playwright 0.0.83 returns some automatic snapshots as file links; call
 `browser_snapshot` for the inline accessibility snapshot. Its interaction tools
-accept `target` (an element reference or unique selector). Fox uses discovered
+accept `target` (an element reference or unique selector). Vulpine uses discovered
 schemas rather than hard-coding Playwright tool arguments.
 
 ## Configuration and scope
 
-Fox reads `~/.foxharness/mcp.json` and `<workDir>/.foxharness/mcp.json`.
+Vulpine reads `~/.vulpine/mcp.json` and `<workDir>/.vulpine/mcp.json`.
 A project definition **replaces the entire** same-named user definition,
-including credentials and enablement. Fox does not search parent directories.
+including credentials and enablement. Vulpine does not search parent directories.
 Missing files mean no MCP servers. Special files such as named pipes are rejected
 before reading. A malformed file is reported and is never
 overwritten by a management edit; invalid definitions disable only that server.
@@ -69,7 +69,7 @@ Subprocess working directories are the effective definition's scope directory.
 
 ## Management
 
-The same actions work as `fox mcp ...` and `/mcp ...` in TUI:
+The same actions work as `vulpine mcp ...` and `/mcp ...` in TUI:
 
 ```text
 add NAME --scope user|project --transport stdio -- COMMAND ARGS...
@@ -102,23 +102,23 @@ disabled, connecting, ready, authorization-required, failed, and closed states.
 configured header fields. OAuth is explicit:
 
 ```sh
-fox mcp add remote --scope user --transport streamable-http --url https://mcp.example.com/mcp --auth oauth
-fox mcp login remote
+vulpine mcp add remote --scope user --transport streamable-http --url https://mcp.example.com/mcp --auth oauth
+vulpine mcp login remote
 ```
 
-Open the displayed URL in a browser. Fox owns a temporary loopback callback,
+Open the displayed URL in a browser. Vulpine owns a temporary loopback callback,
 validates state/issuer, and uses PKCE. Login expires after five minutes and closes
 the listener on cancellation. OAuth configuration also accepts `client_id`,
 `issuer`, `client_secret_env`, `client_metadata_url`, `scopes`, and `redirect_port`
 through JSON. A client secret requires both `client_id` and the trusted `issuer`
-URL from that client registration. Fox rejects conflicting discovered issuers
+URL from that client registration. Vulpine rejects conflicting discovered issuers
 before presenting authorization or sending the secret. Changing the configured
 issuer also changes credential identity; log in again after such a change.
 Without an existing client ID or metadata URL, the authorization server must support dynamic client registration. Unsupported server registration is an
 explicit login failure, not an unattended browser prompt.
 
 Tokens and refresh configuration are stored in the user-local
-`~/.foxharness/mcp-credentials.json` with mode 0600 (directory 0700), separately
+`~/.vulpine/mcp-credentials.json` with mode 0600 (directory 0700), separately
 from project configuration. Refresh is serialized and persisted atomically.
 The authorized MCP resource is persisted and included in refresh requests,
 including after restart.
@@ -134,7 +134,7 @@ A live root session owns connections across its runs. Children borrow those
 connections, so an authorized writable child can continue the parent's browser
 page. Child completion does not close the parent connection. Independent roots,
 benchmark repeats, reconnects, and reopened sessions create separate connections;
-external shared browser profiles can still share state outside Fox. Use
+external shared browser profiles can still share state outside Vulpine. Use
 Playwright `--isolated` when independent browser state is needed. Feishu retains
 one live session per chat/user across messages, including failed or cancelled
 tasks. Its browser state and MCP configuration persist until explicit reconnect,
@@ -158,7 +158,7 @@ Terminal close still releases external connections if persisting run completion
 fails; the persistence error remains available for recovery. Cleanup runs once.
 Protocol frames/SSE events are limited to 32 MiB, subprocess stderr to 64 KiB.
 MCP tool `isError` is distinct from a transport failure. A call whose response is
-lost may already have executed: Fox reports uncertainty and does not replay it.
+lost may already have executed: Vulpine reports uncertainty and does not replay it.
 Reconnect is explicit and can lose browser state. Other servers/internal tools
 remain usable when a server fails; status and startup diagnostics identify it.
 Active call timeouts and resource connection failures mark the server unavailable
@@ -196,7 +196,7 @@ MCP capability.
 ```sh
 go test ./...
 go test -race ./internal/mcpconfig ./internal/mcpauth ./internal/mcpclient ./internal/mcpintegration ./internal/runtime ./internal/childruntime
-FOX_MCP_PLAYWRIGHT=1 go test ./internal/mcpintegration -run TestPlaywrightAcceptance -count=1 -v
+VULPINE_MCP_PLAYWRIGHT=1 go test ./internal/mcpintegration -run TestPlaywrightAcceptance -count=1 -v
 ```
 
 Ordinary tests use local fixtures and skip live browser dependencies. The
@@ -205,8 +205,8 @@ clicking, child continuity, screenshots, persistence, and actual HTTP request
 encoding for both provider families. It passed with Node 22.18.0 and Playwright
 MCP 0.0.83. It requires an installed Chrome browser.
 
-The separate live-model subtest runs only when `FOX_MCP_LIVE_MODEL` is set, with
-`FOX_MCP_LIVE_PROTOCOL`, `FOX_MCP_LIVE_BASE_URL`, and `FOX_MCP_LIVE_API_KEY`.
+The separate live-model subtest runs only when `VULPINE_MCP_LIVE_MODEL` is set, with
+`VULPINE_MCP_LIVE_PROTOCOL`, `VULPINE_MCP_LIVE_BASE_URL`, and `VULPINE_MCP_LIVE_API_KEY`.
 It asks the model to identify a visual property from the screenshot. On
 2026-10-04, `glm-5.3-flash` through the existing Zhipu Claude-compatible endpoint
 correctly identified the controlled page's orange badge, passing the live-model
@@ -214,9 +214,9 @@ acceptance together with the complete browser workflow. The earlier `glm-5.2`
 run answered blue and failed; selecting a model that can process the image is
 necessary. Successful request encoding alone does not prove visual reasoning.
 
-For example, supply the endpoint and key through `FOX_MCP_LIVE_BASE_URL` and
-`FOX_MCP_LIVE_API_KEY`, then run:
+For example, supply the endpoint and key through `VULPINE_MCP_LIVE_BASE_URL` and
+`VULPINE_MCP_LIVE_API_KEY`, then run:
 
 ```sh
-FOX_MCP_PLAYWRIGHT=1 FOX_MCP_LIVE_PROTOCOL=claude FOX_MCP_LIVE_MODEL=glm-5.3-flash go test ./internal/mcpintegration -run '^TestPlaywrightAcceptance$' -count=1 -v
+VULPINE_MCP_PLAYWRIGHT=1 VULPINE_MCP_LIVE_PROTOCOL=claude VULPINE_MCP_LIVE_MODEL=glm-5.3-flash go test ./internal/mcpintegration -run '^TestPlaywrightAcceptance$' -count=1 -v
 ```

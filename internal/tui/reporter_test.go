@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 /* TestChannelNotificationSinkReportsCompactionTrigger pins the baseline

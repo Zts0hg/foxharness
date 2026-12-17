@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/packageinstall"
-	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/slash"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageinstall"
+	"github.com/Zts0hg/vulpine/internal/session"
+	"github.com/Zts0hg/vulpine/internal/slash"
 )
 
 /* installSkillFixture installs a declared generic skill without publishing other files as entries. */

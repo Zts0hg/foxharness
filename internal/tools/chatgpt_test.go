@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/testsupport/hermetic"
+	"github.com/Zts0hg/vulpine/internal/testsupport/hermetic"
 )
 
 func TestPlanGuardFileTools(t *testing.T) {
 	h := t.TempDir()
-	dir := filepath.Join(h, ".foxharness", "chatgpt")
+	dir := filepath.Join(h, ".vulpine", "chatgpt")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func TestPlanGuardFileTools(t *testing.T) {
 	if err := os.WriteFile(path, []byte(data), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cases := []string{".foxharness/chatgpt/accounts.json"}
+	cases := []string{".vulpine/chatgpt/accounts.json"}
 	if os.Symlink(path, filepath.Join(h, "alias")) == nil {
 		cases = append(cases, "alias")
 	}
@@ -35,14 +35,14 @@ func TestPlanGuardFileTools(t *testing.T) {
 			t.Error("disclosed grant via", p)
 		}
 	}
-	result, err := NewBashTool(h).Execute(t.Context(), json.RawMessage(`{"command":"cat .foxharness/chatgpt/accounts.json"}`))
+	result, err := NewBashTool(h).Execute(t.Context(), json.RawMessage(`{"command":"cat .vulpine/chatgpt/accounts.json"}`))
 	if strings.Contains(result, "fixture-only") {
 		t.Error("credential in tool result", err)
 	}
-	if _, err := NewEditFileTool(h).Execute(t.Context(), json.RawMessage(`{"path":".foxharness/chatgpt/accounts.json","old_string":"sample","new_string":"other"}`)); err == nil {
+	if _, err := NewEditFileTool(h).Execute(t.Context(), json.RawMessage(`{"path":".vulpine/chatgpt/accounts.json","old_string":"sample","new_string":"other"}`)); err == nil {
 		t.Error("edited credentials")
 	}
-	if _, err := NewWriteFileTool(h).Execute(t.Context(), json.RawMessage(`{"path":".foxharness/chatgpt/accounts.json","content":"other"}`)); err == nil {
+	if _, err := NewWriteFileTool(h).Execute(t.Context(), json.RawMessage(`{"path":".vulpine/chatgpt/accounts.json","content":"other"}`)); err == nil {
 		t.Error("overwrote credentials")
 	}
 }
@@ -50,7 +50,7 @@ func TestPlanGuardFileTools(t *testing.T) {
 /* TestPlanHostAliases keeps explicitly selected homes independent of process HOME. */
 func TestPlanHostAliases(t *testing.T) {
 	home, work := t.TempDir(), t.TempDir()
-	store := filepath.Join(home, ".foxharness", "chatgpt", "accounts.json")
+	store := filepath.Join(home, ".vulpine", "chatgpt", "accounts.json")
 	if err := os.MkdirAll(filepath.Dir(store), 0700); err != nil {
 		t.Fatal(err)
 	}

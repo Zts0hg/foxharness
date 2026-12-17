@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/collaboration"
-	"github.com/Zts0hg/foxharness/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/collaboration"
+	"github.com/Zts0hg/vulpine/internal/slash"
 )
 
 func TestHandlePromptCommandReadyRetainsForkPartialOutcomeAsFailure(t *testing.T) {

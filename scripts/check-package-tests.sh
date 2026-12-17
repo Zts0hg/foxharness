@@ -2,8 +2,8 @@
 set -eu
 
 missing=""
-cache_dir="${GOCACHE:-${TMPDIR:-/tmp}/foxharness-go-build-cache}"
-tmp_file="$(mktemp "${TMPDIR:-/tmp}/foxharness-package-tests.XXXXXX")"
+cache_dir="${GOCACHE:-${TMPDIR:-/tmp}/vulpine-go-build-cache}"
+tmp_file="$(mktemp "${TMPDIR:-/tmp}/vulpine-package-tests.XXXXXX")"
 trap 'rm -f "$tmp_file"' EXIT
 
 mkdir -p "$cache_dir"

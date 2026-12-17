@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 )
 
 // ForkRunner is the dependency the Executor uses to delegate fork-mode
@@ -204,7 +204,7 @@ func (e *Executor) planArguments(cmd *Command, args []string, sessionID string, 
 //
 // rawArgs is the un-parsed argument string typed after the command name
 // (or supplied by the model's tool call). sessionID is used for
-// ${FOXHARNESS_SESSION_ID} substitution and may be empty.
+// ${VULPINE_SESSION_ID} substitution and may be empty.
 func (e *Executor) Execute(ctx context.Context, cmd *Command, rawArgs, sessionID string) (ExecutionResult, error) {
 	plan, err := e.Plan(cmd, rawArgs, sessionID)
 	if err != nil {

@@ -9,9 +9,9 @@ import (
 
 func writeConfig(t *testing.T, repoRoot, content string) {
 	t.Helper()
-	dir := filepath.Join(repoRoot, ".foxharness")
+	dir := filepath.Join(repoRoot, ".vulpine")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatalf("mkdir .foxharness: %v", err)
+		t.Fatalf("mkdir .vulpine: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "autodev.yml"), []byte(content), 0o644); err != nil {
 		t.Fatalf("write autodev.yml: %v", err)

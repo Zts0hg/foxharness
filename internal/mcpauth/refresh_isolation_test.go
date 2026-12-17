@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
 	"golang.org/x/oauth2"
 )
 

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* ErrUnverifiedProject distinguishes a shared project record from a local installation. */
@@ -34,7 +34,7 @@ func (s *Stores) receipts(scope agent.Scope) *projectReceipts {
 
 /* generation opens the local evidence for a single project generation under the scope lock. */
 func (p *projectReceipts) generation(name, digest string, create bool) (*os.Root, error) {
-	home, err := openDirectory(p.home, ".foxharness", create)
+	home, err := openDirectory(p.home, ".vulpine", create)
 	if err != nil {
 		return nil, err
 	}

@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/automemory"
-	"github.com/Zts0hg/foxharness/internal/permission"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/subagent"
+	"github.com/Zts0hg/vulpine/internal/automemory"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
+	"github.com/Zts0hg/vulpine/internal/subagent"
 )
 
 type captureProvider struct {
@@ -219,7 +219,7 @@ func TestRunnerInheritsParentMemoryPolicy(t *testing.T) {
 		profile        ParentProfile
 		wantPersistent bool
 	}{
-		{ParentProfile(foxruntime.Embedded), false},
+		{ParentProfile(vulpineruntime.Embedded), false},
 		{CLIExec, true},
 		{TUIInteractive, true},
 		{FeishuRemote, true},

@@ -1,12 +1,12 @@
 package agenthost
 
 import (
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 	"testing"
 )
 
 func TestExplicitChatGPTModel(t *testing.T) {
-	t.Setenv("FOXHARNESS_LLM_API_KEY", "unrelated")
+	t.Setenv("VULPINE_LLM_API_KEY", "unrelated")
 	home := t.TempDir()
 	cfg := agent.Config{WorkDir: home, UserHome: home, DefaultModel: "plan", Models: []agent.ModelDefinition{{ID: "plan", Provider: agent.ProviderResponses, Auth: agent.AuthChatGPT, ChatGPTAccount: "one", Model: "gpt-new"}}}
 	_, models, err := resolveConfig(cfg)

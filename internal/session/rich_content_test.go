@@ -3,8 +3,8 @@ package session
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/Zts0hg/foxharness/internal/media"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/media"
+	"github.com/Zts0hg/vulpine/internal/schema"
 	"image"
 	"image/png"
 	"path/filepath"

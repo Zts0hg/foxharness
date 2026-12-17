@@ -1,5 +1,5 @@
 // Package checkpoint provides file checkpoints and rewind support for
-// foxharness sessions.
+// vulpine sessions.
 //
 // A checkpointer stores file backups under the active session directory,
 // records snapshots in a JSONL log, and can restore files to the state they

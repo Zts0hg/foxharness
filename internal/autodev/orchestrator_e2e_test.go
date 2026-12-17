@@ -260,7 +260,7 @@ func (c *e2eCore) Drain(context.Context) error { return nil }
 func (c *e2eCore) Close(context.Context) error { return nil }
 
 func issueMarkerFromPrompt(prompt string) string {
-	const prefix = "<!-- fox-autodev-item-id:"
+	const prefix = "<!-- vulpine-autodev-item-id:"
 	start := strings.Index(prompt, prefix)
 	if start < 0 {
 		return ""
@@ -336,7 +336,7 @@ func singleFeatureDir(t *testing.T, workDir string) string {
 // proving durable state transitions mid-run.
 func ledgerStatusOnDisk(t *testing.T, repoRoot, slug string) Status {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"))
+	data, err := os.ReadFile(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"))
 	if err != nil {
 		return ""
 	}
@@ -416,7 +416,7 @@ func TestOrchestratorEndToEndDrainsBacklog(t *testing.T) {
 		}
 	}
 
-	led, err := LoadLedger(filepath.Join(repoRoot, ".foxharness", "autodev-state.json"), newTestClock())
+	led, err := LoadLedger(filepath.Join(repoRoot, ".vulpine", "autodev-state.json"), newTestClock())
 	if err != nil {
 		t.Fatal(err)
 	}

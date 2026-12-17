@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 )
 
 // Deps carries the dependencies injected into Run. Keeping them explicit lets the
@@ -22,7 +22,7 @@ type Deps struct {
 	NewProvider ProviderFactory
 }
 
-// Run is the entry point for the `fox config` subcommand. subArgs selects the
+// Run is the entry point for the `vulpine config` subcommand. subArgs selects the
 // action directly (add / list / default [id]); with no recognized action it opens
 // an interactive menu.
 func Run(ctx context.Context, deps Deps, subArgs []string) error {
@@ -36,7 +36,7 @@ func Run(ctx context.Context, deps Deps, subArgs []string) error {
 	// `list` and `default <id>` may run non-interactively.
 	needsPrompt := action == "login" || action == "" || action == "add" || (action == "default" && len(subArgs) < 2)
 	if needsPrompt && !deps.Interactive {
-		fmt.Fprintln(stderrOrDefault(deps.Stderr), "fox config requires an interactive terminal; non-interactive configuration is not supported yet.")
+		fmt.Fprintln(stderrOrDefault(deps.Stderr), "vulpine config requires an interactive terminal; non-interactive configuration is not supported yet.")
 		return fmt.Errorf("non-interactive terminal")
 	}
 

@@ -14,11 +14,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/permission"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 /* toolRequest retains provider-visible definitions and the actual tool response. */
@@ -123,7 +123,7 @@ func TestCompositionMountsHostToolsBeforePermissionAndFreezing(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer c.close(context.Background())
-			s, err := c.harness.CreateSession(context.Background(), foxruntime.Embedded, foxruntime.SessionOptions{WorkDir: config.WorkDir})
+			s, err := c.harness.CreateSession(context.Background(), vulpineruntime.Embedded, vulpineruntime.SessionOptions{WorkDir: config.WorkDir})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -290,7 +290,7 @@ func TestCompositionRejectsInvalidConfigurationAndRunOptionsBeforeEffects(t *tes
 		t.Fatal(err)
 	}
 	defer c.close(context.Background())
-	s, err := c.harness.CreateSession(context.Background(), foxruntime.Embedded, foxruntime.SessionOptions{WorkDir: config.WorkDir})
+	s, err := c.harness.CreateSession(context.Background(), vulpineruntime.Embedded, vulpineruntime.SessionOptions{WorkDir: config.WorkDir})
 	if err != nil {
 		t.Fatal(err)
 	}

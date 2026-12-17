@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 // BenchmarkRuntimeSpec is the immutable resolved construction input for one benchmark runtime.
@@ -22,8 +22,8 @@ type BenchmarkRuntimeSpec struct {
 }
 
 /* ResolveRuntimeSpec derives benchmark fidelity from the authoritative runtime profile and resolved run. */
-func ResolveRuntimeSpec(runSpec foxruntime.RunSpec, external ...[]foxruntime.ExternalCapability) (BenchmarkRuntimeSpec, error) {
-	profile, err := foxruntime.ResolveProfile(foxruntime.BenchmarkEval)
+func ResolveRuntimeSpec(runSpec vulpineruntime.RunSpec, external ...[]vulpineruntime.ExternalCapability) (BenchmarkRuntimeSpec, error) {
+	profile, err := vulpineruntime.ResolveProfile(vulpineruntime.BenchmarkEval)
 	if err != nil {
 		return BenchmarkRuntimeSpec{}, err
 	}
@@ -36,7 +36,7 @@ func ResolveRuntimeSpec(runSpec foxruntime.RunSpec, external ...[]foxruntime.Ext
 	}
 	profileSnapshot := profile.Snapshot()
 	runSnapshot := resolved.Snapshot()
-	if profileSnapshot.Name != foxruntime.BenchmarkEval || runSnapshot.Profile != foxruntime.BenchmarkEval {
+	if profileSnapshot.Name != vulpineruntime.BenchmarkEval || runSnapshot.Profile != vulpineruntime.BenchmarkEval {
 		return BenchmarkRuntimeSpec{}, fmt.Errorf("benchmark runtime resolved unexpected profile %q", runSnapshot.Profile)
 	}
 

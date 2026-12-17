@@ -13,5 +13,5 @@ func planFixture(data []byte) ([]byte, error) {
 		return nil, err
 	}
 	defer windows.LocalFree(windows.Handle(unsafe.Pointer(out.Data)))
-	return append([]byte(nil), unsafe.Slice(out.Data, int(out.Size))...), nil
+	return append([]byte("Vulpine-ChatGPT-DPAPI-v1\x00"), unsafe.Slice(out.Data, int(out.Size))...), nil
 }

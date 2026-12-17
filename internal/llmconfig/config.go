@@ -24,7 +24,7 @@ const (
 
 // ErrNoProviderConfigured is returned when no LLM provider configuration is
 // supplied from settings, environment, or CLI inputs. Callers use it to offer
-// onboarding guidance (for example, pointing the user at `fox config`) instead
+// onboarding guidance (for example, pointing the user at `vulpine config`) instead
 // of surfacing the bare field-level error.
 var ErrNoProviderConfigured = errors.New("no LLM provider configured")
 
@@ -40,7 +40,7 @@ type Profile struct {
 	APIKey         string `json:"api_key,omitempty"`
 }
 
-// Settings contains the LLM section of ~/.foxharness/settings.json.
+// Settings contains the LLM section of ~/.vulpine/settings.json.
 type Settings struct {
 	DefaultProvider string             `json:"default_provider,omitempty"`
 	Providers       map[string]Profile `json:"providers,omitempty"`
@@ -58,7 +58,7 @@ type CLIOverrides struct {
 	APIKey     string
 }
 
-// EnvOverrides contains LLM fields supplied by foxharness-scoped environment
+// EnvOverrides contains LLM fields supplied by vulpine-scoped environment
 // variables.
 type EnvOverrides struct {
 	ProviderID string
@@ -90,20 +90,20 @@ type ResolvedConfig struct {
 // EnvLookup returns the value of an environment variable name.
 type EnvLookup func(name string) string
 
-// EnvOverridesFromLookup reads all supported FOXHARNESS_LLM_* overrides using
+// EnvOverridesFromLookup reads all supported VULPINE_LLM_* overrides using
 // lookup.
 func EnvOverridesFromLookup(lookup EnvLookup) EnvOverrides {
 	if lookup == nil {
 		lookup = func(string) string { return "" }
 	}
 	return EnvOverrides{
-		ProviderID: strings.TrimSpace(lookup("FOXHARNESS_LLM_PROVIDER")),
-		Protocol:   strings.TrimSpace(lookup("FOXHARNESS_LLM_PROTOCOL")),
-		BaseURL:    strings.TrimSpace(lookup("FOXHARNESS_LLM_BASE_URL")),
-		Model:      strings.TrimSpace(lookup("FOXHARNESS_LLM_MODEL")),
-		Auth:       strings.TrimSpace(lookup("FOXHARNESS_LLM_AUTH")),
-		APIKeyEnv:  strings.TrimSpace(lookup("FOXHARNESS_LLM_API_KEY_ENV")),
-		APIKey:     strings.TrimSpace(lookup("FOXHARNESS_LLM_API_KEY")),
+		ProviderID: strings.TrimSpace(lookup("VULPINE_LLM_PROVIDER")),
+		Protocol:   strings.TrimSpace(lookup("VULPINE_LLM_PROTOCOL")),
+		BaseURL:    strings.TrimSpace(lookup("VULPINE_LLM_BASE_URL")),
+		Model:      strings.TrimSpace(lookup("VULPINE_LLM_MODEL")),
+		Auth:       strings.TrimSpace(lookup("VULPINE_LLM_AUTH")),
+		APIKeyEnv:  strings.TrimSpace(lookup("VULPINE_LLM_API_KEY_ENV")),
+		APIKey:     strings.TrimSpace(lookup("VULPINE_LLM_API_KEY")),
 	}
 }
 
@@ -175,7 +175,7 @@ func Resolve(settings Settings, env EnvOverrides, cli CLIOverrides, lookup EnvLo
 /* ValidatePlan rejects credentials and endpoint overrides incompatible with ChatGPT. */
 func (cfg ResolvedConfig) ValidatePlan() error {
 	if cfg.Protocol != ProtocolResponses || cfg.Auth != AuthChatGPT || cfg.ChatGPTAccount == "" || cfg.Model == "" {
-		return errors.New("ChatGPT requires openai-responses, chatgpt authentication, a registration and a model. Run fox config login")
+		return errors.New("ChatGPT requires openai-responses, chatgpt authentication, a registration and a model. Run vulpine config login")
 	}
 	if cfg.BaseURL != "" || cfg.APIKey != "" || cfg.APIKeyEnv != "" {
 		return errors.New("remove base URL and API key overrides from the ChatGPT profile")

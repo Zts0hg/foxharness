@@ -6,9 +6,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 type recordingNotificationSink struct {
@@ -22,7 +22,7 @@ func (s *recordingNotificationSink) Notify(_ context.Context, notification Notif
 func TestApplicationMapsRuntimeFactsOnceIntoOwnedNotifications(t *testing.T) {
 	sink := &recordingNotificationSink{}
 	observer := NewRuntimeNotificationObserver(sink)
-	observer.ObserveRunFact(context.Background(), foxruntime.RuntimeFact{
+	observer.ObserveRunFact(context.Background(), vulpineruntime.RuntimeFact{
 		SessionID: "session-1",
 		RunID:     "run-1",
 		Fact: engine.Fact{
@@ -50,7 +50,7 @@ func TestApplicationNotificationsDoNotExposeArtifactPayload(t *testing.T) {
 
 func TestApplicationMapsRuntimeResultIntoDefensiveOwnedDTO(t *testing.T) {
 	runtimeErr := errors.New("provider failed")
-	source := foxruntime.RunResult{
+	source := vulpineruntime.RunResult{
 		SessionID: "session-1", RunID: "run-1", CommittedMessage: "committed",
 		Outcome: engine.RunOutcome{
 			FinalMessage: "final", FinishReason: "stop", TurnCount: 3,
@@ -58,7 +58,7 @@ func TestApplicationMapsRuntimeResultIntoDefensiveOwnedDTO(t *testing.T) {
 			Partial: true, ErrorKind: "provider", Err: runtimeErr,
 		},
 		ArtifactPaths: []string{"/tmp/artifact"},
-		Warnings:      []foxruntime.RunWarning{{Sink: "telemetry", Operation: "write", Error: "offline"}},
+		Warnings:      []vulpineruntime.RunWarning{{Sink: "telemetry", Operation: "write", Error: "offline"}},
 	}
 
 	got := MapRuntimeRunResult(source)
@@ -79,7 +79,7 @@ func TestApplicationMapsRuntimeResultIntoDefensiveOwnedDTO(t *testing.T) {
 }
 
 func TestApplicationRuntimeMappingPreservesAbsentCollectionsAndSink(t *testing.T) {
-	got := MapRuntimeRunResult(foxruntime.RunResult{})
+	got := MapRuntimeRunResult(vulpineruntime.RunResult{})
 	if got.ArtifactPaths != nil || got.Warnings != nil {
 		t.Fatalf("absent runtime collections mapped to %#v/%#v, want nil", got.ArtifactPaths, got.Warnings)
 	}

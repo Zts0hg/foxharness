@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/packageinstall"
-	"github.com/Zts0hg/foxharness/internal/slash"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageinstall"
+	"github.com/Zts0hg/vulpine/internal/slash"
 )
 
 /* TestPackageManagementPreservesStandaloneDiscovery covers non-Git projects nested below a command root. */
@@ -20,7 +20,7 @@ func TestPackageManagementPreservesStandaloneDiscovery(t *testing.T) {
 			work := filepath.Join(parent, "sub")
 			addCommand := func(dir, name string) {
 				t.Helper()
-				commands := filepath.Join(dir, ".foxharness", "commands")
+				commands := filepath.Join(dir, ".vulpine", "commands")
 				if err := os.MkdirAll(commands, 0700); err != nil {
 					t.Fatal(err)
 				}
@@ -34,7 +34,7 @@ func TestPackageManagementPreservesStandaloneDiscovery(t *testing.T) {
 			}
 			want := "parent"
 			if existing {
-				if err := os.Mkdir(filepath.Join(work, ".foxharness"), 0700); err != nil {
+				if err := os.Mkdir(filepath.Join(work, ".vulpine"), 0700); err != nil {
 					t.Fatal(err)
 				}
 				want = ""

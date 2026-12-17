@@ -7,10 +7,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/engine"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 /* requireFailure checks the public stable code while retaining the underlying cause. */
@@ -139,7 +139,7 @@ func TestPublicSessionRejectsConcurrentAndObserverReentryAndCancelsNonblockingly
 /* TestPublicResultMappingRetainsCompleteCanonicalEvidence covers error results without legacy presentation filtering. */
 func TestPublicResultMappingRetainsCompleteCanonicalEvidence(t *testing.T) {
 	cause := errors.New("model failed after partial work")
-	internal := foxruntime.RunResult{SessionID: "session", RunID: "run", Outcome: engine.RunOutcome{FinalMessage: "partial answer", FinishReason: "provider_error", TurnCount: 2, Usage: schema.Usage{InputTokens: 17, OutputTokens: 5, CacheCreationTokens: 3, CacheReadTokens: 7}, ErrorKind: "provider", Err: cause}, CommittedMessage: "committed text", ArtifactPaths: []string{"/artifact"}, Warnings: []foxruntime.RunWarning{{Sink: "transcript", Operation: "write", Error: "observational failure"}}}
+	internal := vulpineruntime.RunResult{SessionID: "session", RunID: "run", Outcome: engine.RunOutcome{FinalMessage: "partial answer", FinishReason: "provider_error", TurnCount: 2, Usage: schema.Usage{InputTokens: 17, OutputTokens: 5, CacheCreationTokens: 3, CacheReadTokens: 7}, ErrorKind: "provider", Err: cause}, CommittedMessage: "committed text", ArtifactPaths: []string{"/artifact"}, Warnings: []vulpineruntime.RunWarning{{Sink: "transcript", Operation: "write", Error: "observational failure"}}}
 	result, err := mapRunResult(internal, cause)
 	failure := requireFailure(t, err, agent.CodeExecutionFailed)
 	if result.RunID != "run" || result.SessionID != "session" || result.FinalMessage != "partial answer" || result.CommittedMessage != "committed text" || result.Partial || result.FinishReason != "provider_error" || result.Usage.CacheReadTokens != 7 || result.Usage.CacheCreationTokens != 3 || result.Artifacts[0].Path != "/artifact" || result.Warnings[0].Source != "transcript" || failure.RunID != "run" || !errors.Is(err, cause) {
@@ -150,7 +150,7 @@ func TestPublicResultMappingRetainsCompleteCanonicalEvidence(t *testing.T) {
 	if internal.ArtifactPaths[0] != "/artifact" || internal.Warnings[0].Error != "observational failure" {
 		t.Fatal("public result mutated core evidence")
 	}
-	result, err = mapRunResult(foxruntime.RunResult{}, context.Canceled)
+	result, err = mapRunResult(vulpineruntime.RunResult{}, context.Canceled)
 	requireFailure(t, err, agent.CodeCancelled)
 	if result.RunID != "" || result.Status != agent.StatusCancelled {
 		t.Fatalf("invented run=%#v", result)

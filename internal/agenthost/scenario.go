@@ -5,17 +5,17 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/childruntime"
-	"github.com/Zts0hg/foxharness/internal/packageloader"
-	"github.com/Zts0hg/foxharness/internal/permission"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/scenarioexec"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/slash/skilltool"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/childruntime"
+	"github.com/Zts0hg/vulpine/internal/packageloader"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/scenarioexec"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/slash/skilltool"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 /* dispatcher binds one shared scenario engine to the caller's existing runtime session. */
@@ -65,7 +65,7 @@ func (s *embeddedSession) resolveScenarioOptions(ctx context.Context, options ag
 	if err != nil {
 		return agent.RunOptions{}, err
 	}
-	profile, err := foxruntime.ResolveProfile(foxruntime.Embedded)
+	profile, err := vulpineruntime.ResolveProfile(vulpineruntime.Embedded)
 	if err != nil {
 		return agent.RunOptions{}, err
 	}
@@ -137,11 +137,11 @@ func (s *embeddedSession) fork(ctx context.Context, request scenarioexec.ForkReq
 		maxTurns = *spec.MaxTurns
 	}
 	result := scenarioexec.ForkResult{}
-	observation := childruntime.ChildObservation{Observer: newRunObserver(ctx, observer), Completed: func(internal foxruntime.ChildRunResult, outer error) {
+	observation := childruntime.ChildObservation{Observer: newRunObserver(ctx, observer), Completed: func(internal vulpineruntime.ChildRunResult, outer error) {
 		result.Executed = internal.RunID != ""
 		result.Run, _ = mapRunResult(internal.Runtime, outer)
 	}}
-	runner := childruntime.NewForkRunner(childruntime.Config{Provider: p, WorkDir: c.config.WorkDir, HomeDir: c.config.UserHome, ParentProfile: childruntime.ParentProfile(foxruntime.Embedded), ProviderProtocol: model.Protocol, Model: model.Model, Effort: spec.Effort, Services: s.core.Services(), ParentTools: spec.AllowedTools, Permission: coordinator, MaxTurns: maxTurns}, childruntime.ForkBinding{ParentSessionID: s.Info().ID, DelegationID: request.InvocationID}, observation)
+	runner := childruntime.NewForkRunner(childruntime.Config{Provider: p, WorkDir: c.config.WorkDir, HomeDir: c.config.UserHome, ParentProfile: childruntime.ParentProfile(vulpineruntime.Embedded), ProviderProtocol: model.Protocol, Model: model.Model, Effort: spec.Effort, Services: s.core.Services(), ParentTools: spec.AllowedTools, Permission: coordinator, MaxTurns: maxTurns}, childruntime.ForkBinding{ParentSessionID: s.Info().ID, DelegationID: request.InvocationID}, observation)
 	ctx = packageloader.WithInvocation(ctx, request.InvocationID)
 	result.Report, err = runner.Run(ctx, request.Prompt, request.AgentType, spec.AllowedTools)
 	return result, err

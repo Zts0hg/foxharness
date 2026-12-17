@@ -5,22 +5,22 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/mcpauth"
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/mcpauth"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"time"
 )
 
 /* Manager implements management for a workspace and an optional active session. */
 type Manager struct {
 	home, work string
-	current    func() *foxruntime.AgentSession
+	current    func() *vulpineruntime.AgentSession
 	Connector  Connector
 }
 
 /* NewManager uses current for TUI ownership; nil denotes an independent CLI process. */
-func NewManager(home, work string, current func() *foxruntime.AgentSession) *Manager {
+func NewManager(home, work string, current func() *vulpineruntime.AgentSession) *Manager {
 	return &Manager{home: home, work: work, current: current}
 }
 
@@ -52,7 +52,7 @@ func (m *Manager) ExecuteMCP(ctx context.Context, c app.MCPCommand, prompt app.M
 			if s := m.current(); s != nil {
 				services := s.Services()
 				if provider, ok := services.(interface {
-					MCPServices() (foxruntime.SessionServices, error)
+					MCPServices() (vulpineruntime.SessionServices, error)
 				}); ok {
 					services, err = provider.MCPServices()
 					if err != nil {
@@ -83,7 +83,7 @@ func (m *Manager) ExecuteMCP(ctx context.Context, c app.MCPCommand, prompt app.M
 			result.Servers = append(result.Servers, app.MCPServerStatus{Name: s.Name, Scope: string(s.Scope), Transport: s.Transport, State: s.State, Protocol: s.Protocol, Reason: s.Reason, ToolCount: s.ToolCount, Generation: s.Generation})
 		}
 		if c.Name != "" && len(result.Servers) == 0 {
-			return result, fmt.Errorf("MCP server not found; use fox mcp list to inspect configuration")
+			return result, fmt.Errorf("MCP server not found; use vulpine mcp list to inspect configuration")
 		}
 		return result, nil
 	case "reconnect":
@@ -109,7 +109,7 @@ func (m *Manager) ExecuteMCP(ctx context.Context, c app.MCPCommand, prompt app.M
 		auth := mcpauth.NewManager(m.home)
 		if c.Action == "login" {
 			if prompt == nil {
-				return result, fmt.Errorf("interactive login requires a URL prompt; run fox mcp login %s", c.Name)
+				return result, fmt.Errorf("interactive login requires a URL prompt; run vulpine mcp login %s", c.Name)
 			}
 			err = auth.Login(ctx, s, mcpauth.LoginPrompt(prompt))
 		} else {

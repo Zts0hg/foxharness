@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 )
 
 const (
@@ -30,7 +30,7 @@ func NewProvider(config llmconfig.ResolvedConfig) (LLMProvider, error) {
 
 // NewProbeProvider builds a provider configured for a single connectivity-check
 // request: one attempt (no retries) with a short per-request timeout. It is
-// used by the `fox config` wizard to verify a provider works before saving, so
+// used by the `vulpine config` wizard to verify a provider works before saving, so
 // a misconfigured or unauthorized endpoint fails fast instead of retrying with
 // backoff like a production request.
 func NewProbeProvider(config llmconfig.ResolvedConfig) (LLMProvider, error) {
@@ -53,5 +53,5 @@ func normalizeProviderProtocol(protocol string) string {
 
 /* unsupportedProtocol keeps normal and probe diagnostics aligned. */
 func unsupportedProtocol(protocol string) error {
-	return fmt.Errorf("unsupported provider protocol %q, expected %q, %q or %q (use fox config login for ChatGPT profiles)", protocol, ProviderProtocolOpenAI, ProviderProtocolClaude, llmconfig.ProtocolResponses)
+	return fmt.Errorf("unsupported provider protocol %q, expected %q, %q or %q (use vulpine config login for ChatGPT profiles)", protocol, ProviderProtocolOpenAI, ProviderProtocolClaude, llmconfig.ProtocolResponses)
 }

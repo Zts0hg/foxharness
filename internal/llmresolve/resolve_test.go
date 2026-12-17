@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 )
 
 func TestFromUserSettingsLoadsConfiguredProvider(t *testing.T) {
 	home := t.TempDir()
-	settingsDir := filepath.Join(home, ".foxharness")
+	settingsDir := filepath.Join(home, ".vulpine")
 	if err := os.MkdirAll(settingsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -52,5 +52,10 @@ func TestFromUserSettingsWrapsResolveFailures(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "resolve LLM configuration") {
 		t.Fatalf("error = %q, want wrapping context", err.Error())
+	}
+	for _, want := range []string{"~/.vulpine/settings.json", "vulpine config"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("missing %q in configuration error: %v", want, err)
+		}
 	}
 }

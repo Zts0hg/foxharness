@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"golang.org/x/oauth2"
 )
@@ -97,7 +97,7 @@ func TestOAuthLoginRefreshRestartLogoutAndScope(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	info, err := os.Stat(filepath.Join(home, ".foxharness", "mcp-credentials.json"))
+	info, err := os.Stat(filepath.Join(home, ".vulpine", "mcp-credentials.json"))
 	if err != nil || info.Mode().Perm() != 0600 {
 		t.Fatalf("credential permissions: %v %v", info, err)
 	}
@@ -291,7 +291,7 @@ func TestRefreshFailureAndStoreFailureAreExplicit(t *testing.T) {
 	if _, err := m.Token(ctx, server); err == nil || strings.Contains(err.Error(), "secret-do-not-leak") || !strings.Contains(err.Error(), "login") {
 		t.Fatalf("unsafe refresh error: %v", err)
 	}
-	if err := os.Mkdir(filepath.Join(home, ".foxharness", "mcp-credentials.json.lock"), 0700); err != nil {
+	if err := os.Mkdir(filepath.Join(home, ".vulpine", "mcp-credentials.json.lock"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	short, cancel := context.WithCancel(ctx)
@@ -362,7 +362,7 @@ func TestInvalidOAuthCallbacksAndCancellationDoNotStoreCredentials(t *testing.T)
 			if err == nil {
 				t.Fatal("invalid login succeeded")
 			}
-			if _, err := os.Stat(filepath.Join(home, ".foxharness", "mcp-credentials.json")); !os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(home, ".vulpine", "mcp-credentials.json")); !os.IsNotExist(err) {
 				t.Fatal("invalid flow persisted credentials")
 			}
 			if callbackURL != "" {

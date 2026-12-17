@@ -5,21 +5,21 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 /* composedServiceFixture supplies the narrow provider independently of loader internals. */
 type composedServiceFixture struct {
-	foxruntime.SessionServices
-	handle  foxruntime.SessionServices
+	vulpineruntime.SessionServices
+	handle  vulpineruntime.SessionServices
 	failure error
 }
 
 /* MCPServices exposes the true handle or its ownership failure. */
-func (s composedServiceFixture) MCPServices() (foxruntime.SessionServices, error) {
+func (s composedServiceFixture) MCPServices() (vulpineruntime.SessionServices, error) {
 	return s.handle, s.failure
 }
 
@@ -38,7 +38,7 @@ func TestMountUnwrapsCompositeOwnerAndBorrower(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer host.Close(context.Background())
-	for _, handle := range []foxruntime.SessionServices{host, host.Borrow(), nil} {
+	for _, handle := range []vulpineruntime.SessionServices{host, host.Borrow(), nil} {
 		registry := tools.NewRegistry()
 		if err := Mount(registry, composedServiceFixture{handle: handle}); err != nil {
 			t.Fatal(err)

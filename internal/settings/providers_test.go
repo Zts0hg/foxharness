@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 )
 
 func TestSetProviderUpsertsAndCreatesMap(t *testing.T) {
@@ -40,7 +40,7 @@ func TestSetProviderRejectsInvalidInput(t *testing.T) {
 
 func TestSetProviderPersistPreservesUnknownFieldsAnd0600(t *testing.T) {
 	home := t.TempDir()
-	dir := filepath.Join(home, ".foxharness")
+	dir := filepath.Join(home, ".vulpine")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestSetDefaultProviderSetsAndRejectsUnknown(t *testing.T) {
 
 func TestLoadAndSaveLLMEffort(t *testing.T) {
 	home := t.TempDir()
-	dir := filepath.Join(home, ".foxharness")
+	dir := filepath.Join(home, ".vulpine")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestLoadAndSaveLLMEffort(t *testing.T) {
 
 func TestSetEffortAutoClearsLastPersistedEffort(t *testing.T) {
 	home := t.TempDir()
-	dir := filepath.Join(home, ".foxharness")
+	dir := filepath.Join(home, ".vulpine")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

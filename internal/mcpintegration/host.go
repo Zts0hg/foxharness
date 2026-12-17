@@ -12,12 +12,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/mcpauth"
-	"github.com/Zts0hg/foxharness/internal/mcpclient"
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/mcpauth"
+	"github.com/Zts0hg/vulpine/internal/mcpclient"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 )
 
 /* Client is the protocol behavior owned by a host's server generation. */
@@ -64,8 +64,8 @@ type Host struct {
 }
 
 /* Factory creates session resources for both new and reopened runtime sessions. */
-func Factory(home string) func(context.Context, foxruntime.AgentSessionSnapshot) (foxruntime.SessionServices, error) {
-	return func(ctx context.Context, s foxruntime.AgentSessionSnapshot) (foxruntime.SessionServices, error) {
+func Factory(home string) func(context.Context, vulpineruntime.AgentSessionSnapshot) (vulpineruntime.SessionServices, error) {
+	return func(ctx context.Context, s vulpineruntime.AgentSessionSnapshot) (vulpineruntime.SessionServices, error) {
 		h, err := New(ctx, home, s.WorkDir, nil)
 		if h != nil {
 			for _, status := range h.Statuses() {
@@ -137,7 +137,7 @@ func (h *Host) connect(ctx context.Context, s *serverState, definition mcpconfig
 		s.status.Reason = "MCP connection failed; verify configuration or reconnect"
 		if strings.Contains(strings.ToLower(err.Error()), "auth") {
 			s.status.State = "authorization-required"
-			s.status.Reason = "Authorization required; run fox mcp login"
+			s.status.Reason = "Authorization required; run vulpine mcp login"
 		}
 		return
 	}
@@ -169,18 +169,18 @@ func (h *Host) Statuses() []Status {
 }
 
 /* Capabilities returns host-controlled names; remote annotations grant no read-only privilege. */
-func (h *Host) Capabilities() []foxruntime.ExternalCapability {
+func (h *Host) Capabilities() []vulpineruntime.ExternalCapability {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	var out []foxruntime.ExternalCapability
+	var out []vulpineruntime.ExternalCapability
 	for name, entry := range h.servers {
 		if entry.status.State != "ready" {
 			continue
 		}
 		for _, tool := range entry.tools {
-			out = append(out, foxruntime.ExternalCapability{Name: ToolName(name, tool.Name)})
+			out = append(out, vulpineruntime.ExternalCapability{Name: ToolName(name, tool.Name)})
 		}
-		out = append(out, foxruntime.ExternalCapability{Name: ResourceToolName(name)})
+		out = append(out, vulpineruntime.ExternalCapability{Name: ResourceToolName(name)})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
@@ -298,11 +298,11 @@ func (h *Host) Close(ctx context.Context) error {
 }
 
 /* Borrow returns tools and capabilities without connection ownership or reconnect authority. */
-func (h *Host) Borrow() foxruntime.SessionServices { return &borrowed{host: h} }
+func (h *Host) Borrow() vulpineruntime.SessionServices { return &borrowed{host: h} }
 
 type borrowed struct{ host *Host }
 
-func (b *borrowed) Capabilities() []foxruntime.ExternalCapability { return b.host.Capabilities() }
+func (b *borrowed) Capabilities() []vulpineruntime.ExternalCapability { return b.host.Capabilities() }
 func (b *borrowed) Reconnect(context.Context, string) error {
 	return fmt.Errorf("borrowed MCP services cannot reconnect")
 }
@@ -377,7 +377,7 @@ func (h *Host) invoke(ctx context.Context, entry *serverState, generation uint64
 				entry.status.Reason = "MCP call failed; side effects or browser state may be uncertain. No replay was attempted; reconnect explicitly."
 				if authorizationRequired {
 					entry.status.State = "authorization-required"
-					entry.status.Reason = "Authorization required; run fox mcp login, then reconnect explicitly. No replay was attempted."
+					entry.status.Reason = "Authorization required; run vulpine mcp login, then reconnect explicitly. No replay was attempted."
 				} else if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 					entry.status.Reason = "MCP call timed out; side effects or browser state may be uncertain. No replay was attempted; reconnect explicitly."
 				}

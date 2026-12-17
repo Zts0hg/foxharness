@@ -3,8 +3,8 @@ package tools
 import (
 	"context"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 )
 
 // InvocationContext identifies the parent run and exact model tool call whose

@@ -24,7 +24,7 @@ const (
 /* AuthMode selects the existing provider's authentication behavior. */
 type AuthMode string
 
-/* AuthChatGPT uses an explicit registration created by fox config login. */
+/* AuthChatGPT uses an explicit registration created by vulpine config login. */
 const AuthChatGPT AuthMode = "chatgpt"
 
 const (
@@ -67,7 +67,7 @@ type Config struct {
 	WorkDir string `json:"workDir"`
 	/* ProjectRoot optionally selects the package project scope explicitly. */
 	ProjectRoot string `json:"projectRoot,omitempty"`
-	/* UserHome is the operating-system home root, not its .foxharness child. */
+	/* UserHome is the operating-system home root, not its .vulpine child. */
 	UserHome string `json:"userHome,omitempty"`
 	/* Models declares selectable existing-provider configurations. */
 	Models []ModelDefinition `json:"models,omitempty"`

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* TestSnapshotCanReleaseRejectedSelection permits cleanup without closing other packages. */
@@ -64,7 +64,7 @@ func storeFixture(t *testing.T) (*Stores, string, string) {
 /* publishFixture creates only test-owned generation content. */
 func publishFixture(t *testing.T, base string, record Record) string {
 	t.Helper()
-	dir := filepath.Join(base, ".foxharness", "package-cache", record.Name, record.Generation)
+	dir := filepath.Join(base, ".vulpine", "package-cache", record.Name, record.Generation)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestStoresScopePrecedenceAndMetadata(t *testing.T) {
 	publishFixture(t, home, user)
 	publishFixture(t, project, local)
 	selectFixture(t, stores, agent.ScopeUser, user)
-	path := filepath.Join(home, ".foxharness", "packages.json")
+	path := filepath.Join(home, ".vulpine", "packages.json")
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -202,10 +202,10 @@ func TestInvalidProjectSelectionNeverFallsBack(t *testing.T) {
 	user := testRecord("1.0.0", "a")
 	publishFixture(t, home, user)
 	selectFixture(t, stores, agent.ScopeUser, user)
-	if err := os.MkdirAll(filepath.Join(project, ".foxharness"), 0700); err != nil {
+	if err := os.MkdirAll(filepath.Join(project, ".vulpine"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(project, ".foxharness", "packages.json")
+	path := filepath.Join(project, ".vulpine", "packages.json")
 	if err := os.WriteFile(path, []byte(`{"formatVersion":1,"packages":{"sample":{"generation":"../escape"}}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestStoreMutationFailureRetainsSelection(t *testing.T) {
 	stores, _, project := storeFixture(t)
 	old := testRecord("1.0.0", "a")
 	selectFixture(t, stores, agent.ScopeProject, old)
-	path := filepath.Join(project, ".foxharness", "packages.json")
+	path := filepath.Join(project, ".vulpine", "packages.json")
 	before, _ := os.ReadFile(path)
 	marker := errors.New("injected candidate failure")
 	committed, err := stores.Update(context.Background(), agent.ScopeProject, func(tx *Transaction) error {
@@ -307,7 +307,7 @@ func TestStoresSameAuthorityAndAbsentScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	snapshot.Close()
-	if _, err := os.Stat(filepath.Join(base, ".foxharness")); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(base, ".vulpine")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("empty discovery mutated scope: %v", err)
 	}
 	record := testRecord("1.0.0", "a")
@@ -332,7 +332,7 @@ func TestStoresRejectSymlinkAuthorities(t *testing.T) {
 			generation := publishFixture(t, project, record)
 			selectFixture(t, stores, agent.ScopeProject, record)
 			outside := t.TempDir()
-			target := filepath.Join(project, ".foxharness")
+			target := filepath.Join(project, ".vulpine")
 			switch name {
 			case "record":
 				target = filepath.Join(target, "packages.json")

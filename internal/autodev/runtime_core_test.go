@@ -6,33 +6,33 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 type runtimeCoreSessionFake struct {
-	specs   []foxruntime.RunSpec
-	results []foxruntime.RunResult
+	specs   []vulpineruntime.RunSpec
+	results []vulpineruntime.RunResult
 	errs    []error
 }
 
-func (f *runtimeCoreSessionFake) Run(ctx context.Context, spec foxruntime.RunSpec) (foxruntime.RunResult, error) {
+func (f *runtimeCoreSessionFake) Run(ctx context.Context, spec vulpineruntime.RunSpec) (vulpineruntime.RunResult, error) {
 	f.specs = append(f.specs, spec)
 	index := len(f.specs) - 1
 	if spec.Observer != nil {
-		spec.Observer.ObserveRunFact(ctx, foxruntime.RuntimeFact{
+		spec.Observer.ObserveRunFact(ctx, vulpineruntime.RuntimeFact{
 			SessionID: "session-1", RunID: "run-1",
 			Fact: engine.Fact{Kind: engine.FactRunStarted, Sequence: 1},
 		})
-		spec.Observer.ObserveRunFact(ctx, foxruntime.RuntimeFact{
+		spec.Observer.ObserveRunFact(ctx, vulpineruntime.RuntimeFact{
 			SessionID: "session-1", RunID: "run-1",
 			Fact: engine.Fact{Kind: engine.FactToolCall, Sequence: 2, Turn: 1, Name: "read_file", Content: `{"path":"README.md"}`},
 		})
-		spec.Observer.ObserveRunFact(ctx, foxruntime.RuntimeFact{
+		spec.Observer.ObserveRunFact(ctx, vulpineruntime.RuntimeFact{
 			SessionID: "session-1", RunID: "run-1",
 			Fact: engine.Fact{Kind: engine.FactToolResult, Sequence: 3, Turn: 1, Name: "read_file", Content: "contents"},
 		})
-		spec.Observer.ObserveRunFact(ctx, foxruntime.RuntimeFact{
+		spec.Observer.ObserveRunFact(ctx, vulpineruntime.RuntimeFact{
 			SessionID: "session-1", RunID: "run-1",
 			Fact: engine.Fact{Kind: engine.FactMessage, Sequence: 4, Content: "committed"},
 		})
@@ -69,7 +69,7 @@ func (r *runtimeCoreReporterFake) OnRunError(context.Context, string, string, er
 
 func TestM18RuntimeCoreRunnerMapsCanonicalFactsAndCommittedOutcome(t *testing.T) {
 	sessionFake := &runtimeCoreSessionFake{
-		results: []foxruntime.RunResult{{
+		results: []vulpineruntime.RunResult{{
 			SessionID: "session-1", RunID: "run-1", CommittedMessage: "committed",
 			Outcome: engine.RunOutcome{FinalMessage: "final"},
 		}},
@@ -78,9 +78,9 @@ func TestM18RuntimeCoreRunnerMapsCanonicalFactsAndCommittedOutcome(t *testing.T)
 	reporter := &runtimeCoreReporterFake{}
 	runner, err := NewRuntimeCoreRunner(RuntimeCoreRunnerConfig{
 		Session:  sessionFake,
-		BaseSpec: foxruntime.RunSpec{Model: "model-a", WorkDir: "/wt/item"},
+		BaseSpec: vulpineruntime.RunSpec{Model: "model-a", WorkDir: "/wt/item"},
 		WorkDir:  "/wt/item",
-		AfterRun: func(context.Context, foxruntime.RunResult, error) {
+		AfterRun: func(context.Context, vulpineruntime.RunResult, error) {
 			reporter.events = append(reporter.events, "after")
 		},
 	})
@@ -107,7 +107,7 @@ func TestM18RuntimeCoreRunnerMapsCanonicalFactsAndCommittedOutcome(t *testing.T)
 func TestM18RuntimeCoreRunnerPreservesTurnLimitPartialAndLifecycle(t *testing.T) {
 	cause := errors.New("超过最大 Turn 数限制: 2")
 	sessionFake := &runtimeCoreSessionFake{
-		results: []foxruntime.RunResult{{
+		results: []vulpineruntime.RunResult{{
 			SessionID: "session-1", RunID: "run-1", CommittedMessage: "committed partial",
 			Outcome: engine.RunOutcome{FinalMessage: "uncommitted", Partial: true, ErrorKind: "turn_limit", Err: cause},
 		}},
@@ -184,11 +184,11 @@ func TestM18RuntimeCoreRunnerFreezesCallerOwnedBaseSpec(t *testing.T) {
 	maxTurns := 4
 	allowed := []string{"read_file"}
 	sessionFake := &runtimeCoreSessionFake{
-		results: []foxruntime.RunResult{{SessionID: "session-1", RunID: "run-1"}},
+		results: []vulpineruntime.RunResult{{SessionID: "session-1", RunID: "run-1"}},
 		errs:    []error{nil},
 	}
 	runner, err := NewRuntimeCoreRunner(RuntimeCoreRunnerConfig{
-		Session: sessionFake, BaseSpec: foxruntime.RunSpec{MaxTurns: &maxTurns, AllowedTools: allowed},
+		Session: sessionFake, BaseSpec: vulpineruntime.RunSpec{MaxTurns: &maxTurns, AllowedTools: allowed},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -204,11 +204,11 @@ func TestM18RuntimeCoreRunnerFreezesCallerOwnedBaseSpec(t *testing.T) {
 
 func TestRuntimeCoreRunnerPreservesExplicitEmptyAllowedTools(t *testing.T) {
 	sessionFake := &runtimeCoreSessionFake{
-		results: []foxruntime.RunResult{{SessionID: "session-1", RunID: "run-1"}},
+		results: []vulpineruntime.RunResult{{SessionID: "session-1", RunID: "run-1"}},
 		errs:    []error{nil},
 	}
 	runner, err := NewRuntimeCoreRunner(RuntimeCoreRunnerConfig{
-		Session: sessionFake, BaseSpec: foxruntime.RunSpec{AllowedTools: []string{}},
+		Session: sessionFake, BaseSpec: vulpineruntime.RunSpec{AllowedTools: []string{}},
 	})
 	if err != nil {
 		t.Fatal(err)

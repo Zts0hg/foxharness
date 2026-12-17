@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/processtree"
+	"github.com/Zts0hg/vulpine/internal/processtree"
 )
 
 type darwinReadOnlyBashRunner struct {

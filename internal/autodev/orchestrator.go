@@ -89,7 +89,7 @@ func (o *Orchestrator) Run(ctx context.Context) error {
 	if err := validateConcurrency(o.deps.Config.Concurrency); err != nil {
 		return err
 	}
-	led, err := LoadLedger(filepath.Join(o.deps.RepoRoot, ".foxharness", "autodev-state.json"), o.deps.Clock)
+	led, err := LoadLedger(filepath.Join(o.deps.RepoRoot, ".vulpine", "autodev-state.json"), o.deps.Clock)
 	if err != nil {
 		return err
 	}

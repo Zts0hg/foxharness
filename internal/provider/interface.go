@@ -1,7 +1,7 @@
 // Package provider provides an abstraction layer for LLM (Large Language Model) providers.
 //
 // It defines a common interface that different LLM backends can implement,
-// allowing the foxharness engine to work with various providers (OpenAI-compatible,
+// allowing the vulpine engine to work with various providers (OpenAI-compatible,
 // Anthropic, etc.) through a unified API.
 //
 // Key Components:
@@ -19,7 +19,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // GenerateResponse wraps the assistant message produced by an LLM provider

@@ -17,15 +17,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/autodev"
-	"github.com/Zts0hg/foxharness/internal/collaboration"
-	"github.com/Zts0hg/foxharness/internal/effort"
-	"github.com/Zts0hg/foxharness/internal/mcpcmd"
-	"github.com/Zts0hg/foxharness/internal/settings"
-	"github.com/Zts0hg/foxharness/internal/shellcmd"
-	"github.com/Zts0hg/foxharness/internal/slash"
-	"github.com/Zts0hg/foxharness/internal/tui/selector"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/autodev"
+	"github.com/Zts0hg/vulpine/internal/collaboration"
+	"github.com/Zts0hg/vulpine/internal/effort"
+	"github.com/Zts0hg/vulpine/internal/mcpcmd"
+	"github.com/Zts0hg/vulpine/internal/settings"
+	"github.com/Zts0hg/vulpine/internal/shellcmd"
+	"github.com/Zts0hg/vulpine/internal/slash"
+	"github.com/Zts0hg/vulpine/internal/tui/selector"
 	tea "github.com/charmbracelet/bubbletea"
 	xansi "github.com/charmbracelet/x/ansi"
 )
@@ -64,7 +64,7 @@ type Config struct {
 	ProviderProtocol  string
 
 	// Registry, when non-nil, attaches a file-based slash command registry
-	// to the TUI so that prompt commands from .foxharness/ and .claude/
+	// to the TUI so that prompt commands from .vulpine/ and .claude/
 	// command and skill directories appear alongside the built-ins.
 	Registry *slash.Registry
 
@@ -3900,7 +3900,7 @@ func entriesFromMessageHistory(records []app.ConversationRecord) []entry {
 			if strings.TrimSpace(record.Content) != "" {
 				entries = append(entries, entry{
 					role:  "assistant",
-					title: "foxharness",
+					title: "vulpine",
 					body:  record.Content,
 					time:  when,
 				})

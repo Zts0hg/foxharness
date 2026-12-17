@@ -2,7 +2,7 @@ package slash
 
 import (
 	"errors"
-	"github.com/Zts0hg/foxharness/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
 	"io/fs"
 	"log"
 	"os"
@@ -18,9 +18,9 @@ import (
 const maxCommandFileSize = 1024 * 1024
 
 const (
-	// foxharnessDir is the native directory name searched at both user-level
+	// vulpineDir is the native directory name searched at both user-level
 	// and project-level for command and skill files.
-	foxharnessDir = ".foxharness"
+	vulpineDir = ".vulpine"
 
 	// claudeDir is searched for compatibility with Claude Code slash commands.
 	claudeDir = ".claude"
@@ -42,13 +42,13 @@ skips unreadable files.
 */
 func DiscoverCommands(workDir, userHome string) (userCmds []*Command, projectCmds []*Command, err error) {
 	userCmds = append(userCmds, loadCommandsFromRoot(userHome, claudeDir, SourceClaudeUser)...)
-	userCmds = append(userCmds, loadCommandsFromRoot(userHome, foxharnessDir, SourceFoxUser)...)
+	userCmds = append(userCmds, loadCommandsFromRoot(userHome, vulpineDir, SourceVulpineUser)...)
 
 	if projectRoot := findProjectConfigRoot(workDir, claudeDir); projectRoot != "" {
 		projectCmds = append(projectCmds, loadCommandsFromRoot(projectRoot, claudeDir, SourceClaudeProject)...)
 	}
-	if projectRoot := findProjectConfigRoot(workDir, foxharnessDir); projectRoot != "" {
-		projectCmds = append(projectCmds, loadCommandsFromRoot(projectRoot, foxharnessDir, SourceFoxProject)...)
+	if projectRoot := findProjectConfigRoot(workDir, vulpineDir); projectRoot != "" {
+		projectCmds = append(projectCmds, loadCommandsFromRoot(projectRoot, vulpineDir, SourceVulpineProject)...)
 	}
 
 	userCmds = dedupCommands(userCmds)
@@ -60,8 +60,8 @@ func DiscoverCommands(workDir, userHome string) (userCmds []*Command, projectCmd
 	return userCmds, projectCmds, nil
 }
 
-func findProjectFoxharness(workDir string) string {
-	return findProjectConfigRoot(workDir, foxharnessDir)
+func findProjectVulpine(workDir string) string {
+	return findProjectConfigRoot(workDir, vulpineDir)
 }
 
 /*
@@ -92,10 +92,10 @@ func findProjectConfigRoot(workDir, configDir string) string {
 	for dir := abs; ; {
 		candidate := filepath.Join(dir, configDir)
 		if info, err := os.Stat(candidate); err == nil && info.IsDir() &&
-			(configDir != foxharnessDir || !packageOnlyRoot(candidate)) {
+			(configDir != vulpineDir || !packageOnlyRoot(candidate)) {
 			return dir
 		}
-		// Stop at the git root if encountered without a .foxharness directory.
+		// Stop at the git root if encountered without a .vulpine directory.
 		gitDir := filepath.Join(dir, ".git")
 		if _, err := os.Stat(gitDir); err == nil {
 			return ""

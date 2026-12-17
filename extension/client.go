@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* HostCallbacks binds protocol requests to host-owned execution authority. */

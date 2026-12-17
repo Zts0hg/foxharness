@@ -1,4 +1,4 @@
-// Package tools provides a tool registry and built-in tool implementations for the foxharness agent.
+// Package tools provides a tool registry and built-in tool implementations for the vulpine agent.
 //
 // The tool system allows the LLM agent to extend its capabilities by invoking
 // external functions. Tools can perform file operations, execute shell commands,
@@ -27,10 +27,10 @@ import (
 	"log"
 	"sort"
 
-	"github.com/Zts0hg/foxharness/internal/middleware"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/middleware"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 )
 
 // Registry defines the interface for tool registration and execution.
@@ -110,7 +110,7 @@ type ResultTool interface {
 // Imported command and skill prompts may reference a tool by a name that
 // differs from this harness's canonical one — for example the externally
 // sourced CodexSpec commands call the interactive question tool
-// "AskUserQuestion" (the upstream naming) while fox registers it as
+// "AskUserQuestion" (the upstream naming) while vulpine registers it as
 // "ask_user_question". Editing those prompts is not durable because they are
 // re-imported on update, so the registry resolves aliases instead: it
 // advertises one tool definition per alias (identical schema, the alias as the

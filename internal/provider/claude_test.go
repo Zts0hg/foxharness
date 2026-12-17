@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/anthropics/anthropic-sdk-go/option"
 )
@@ -42,7 +42,7 @@ func TestClaudeProviderTranslatesMessagesToolsAndToolUseResponse(t *testing.T) {
 			Name:      "read_file",
 			Arguments: json.RawMessage(`{"path":"README.md"}`),
 		}}},
-		{Role: schema.RoleUser, ToolCallID: "toolu-1", Content: "# foxharness"},
+		{Role: schema.RoleUser, ToolCallID: "toolu-1", Content: "# vulpine"},
 	}, []schema.ToolDefinition{{
 		Name:        "read_file",
 		Description: "Read a file",

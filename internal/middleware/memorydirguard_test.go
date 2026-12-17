@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 func guardCall(name, path string) schema.ToolCall {
@@ -28,11 +28,11 @@ func TestMemoryDirGuardAllowsWritesInsideMemoryDir(t *testing.T) {
 	// The agent is instructed to address memory files by workDir-relative paths;
 	// memDir lives under workDir so the relative form resolves into it.
 	workDir := "/work"
-	memDir := workDir + "/.foxharness/memory"
+	memDir := workDir + "/.vulpine/memory"
 	g := NewMemoryDirGuard(workDir, []string{memDir})
 
 	for _, name := range []string{"write_file", "edit_file"} {
-		dec := decide(t, g, guardCall(name, ".foxharness/memory/x.md"))
+		dec := decide(t, g, guardCall(name, ".vulpine/memory/x.md"))
 		if dec.Type != DecisionAllow {
 			t.Fatalf("%s inside memory dir = %v, want allow", name, dec.Type)
 		}
@@ -41,15 +41,15 @@ func TestMemoryDirGuardAllowsWritesInsideMemoryDir(t *testing.T) {
 
 func TestMemoryDirGuardDeniesInvisibleMemoryTargets(t *testing.T) {
 	workDir := "/work"
-	memDir := workDir + "/.foxharness/memory"
+	memDir := workDir + "/.vulpine/memory"
 	g := NewMemoryDirGuard(workDir, []string{memDir})
 
 	for _, path := range []string{
-		".foxharness/memory/topic/x.md",
-		".foxharness/memory/MEMORY.md",
-		".foxharness/memory/not-markdown.txt",
-		".foxharness/memory/BadName.md",
-		".foxharness/memory/bad](link.md",
+		".vulpine/memory/topic/x.md",
+		".vulpine/memory/MEMORY.md",
+		".vulpine/memory/not-markdown.txt",
+		".vulpine/memory/BadName.md",
+		".vulpine/memory/bad](link.md",
 	} {
 		dec := decide(t, g, guardCall("write_file", path))
 		if dec.Type != DecisionDeny {
@@ -77,7 +77,7 @@ func TestMemoryDirGuardAllowsRelativeWorkDirMemoryWrite(t *testing.T) {
 		}
 	})
 
-	memDir := filepath.Join(tmp, "home", ".foxharness", "memory")
+	memDir := filepath.Join(tmp, "home", ".vulpine", "memory")
 	if err := os.MkdirAll(memDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestMemoryDirGuardAllowsRelativeWorkDirMemoryWrite(t *testing.T) {
 // by where the tool writes, matching the tools' resolution.
 func TestMemoryDirGuardDeniesAbsoluteMemoryPath(t *testing.T) {
 	workDir := "/work"
-	memDir := "/home/dev/.foxharness/memory"
+	memDir := "/home/dev/.vulpine/memory"
 	g := NewMemoryDirGuard(workDir, []string{memDir})
 	dec := decide(t, g, guardCall("write_file", filepath.Join(memDir, "x.md")))
 	if dec.Type != DecisionDeny {
@@ -108,7 +108,7 @@ func TestMemoryDirGuardDeniesAbsoluteMemoryPath(t *testing.T) {
 }
 
 func TestMemoryDirGuardDeniesWritesOutsideMemoryDir(t *testing.T) {
-	g := NewMemoryDirGuard("/work", []string{"/home/dev/.foxharness/memory"})
+	g := NewMemoryDirGuard("/work", []string{"/home/dev/.vulpine/memory"})
 	for _, name := range []string{"write_file", "edit_file"} {
 		dec := decide(t, g, guardCall(name, "/etc/passwd"))
 		if dec.Type != DecisionDeny {
@@ -123,7 +123,7 @@ func TestMemoryDirGuardDeniesWritesOutsideMemoryDir(t *testing.T) {
 }
 
 func TestMemoryDirGuardAllowsReadFileAnywhere(t *testing.T) {
-	g := NewMemoryDirGuard("/work", []string{"/home/dev/.foxharness/memory"})
+	g := NewMemoryDirGuard("/work", []string{"/home/dev/.vulpine/memory"})
 	dec := decide(t, g, guardCall("read_file", "src/main.go"))
 	if dec.Type != DecisionAllow {
 		t.Fatalf("read_file = %v, want allow (read-only)", dec.Type)
@@ -131,7 +131,7 @@ func TestMemoryDirGuardAllowsReadFileAnywhere(t *testing.T) {
 }
 
 func TestMemoryDirGuardDeniesBashAndOtherTools(t *testing.T) {
-	g := NewMemoryDirGuard("/work", []string{"/home/dev/.foxharness/memory"})
+	g := NewMemoryDirGuard("/work", []string{"/home/dev/.vulpine/memory"})
 	for _, name := range []string{"bash", "subagent", "some_mcp_tool"} {
 		dec := decide(t, g, guardCall(name, ""))
 		if dec.Type != DecisionDeny {

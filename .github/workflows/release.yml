@@ -48,27 +48,27 @@ jobs:
         include:
           - goos: darwin
             goarch: amd64
-            binary: fox
+            binary: vulpine
             archive_ext: tar.gz
           - goos: darwin
             goarch: arm64
-            binary: fox
+            binary: vulpine
             archive_ext: tar.gz
           - goos: linux
             goarch: amd64
-            binary: fox
+            binary: vulpine
             archive_ext: tar.gz
           - goos: linux
             goarch: arm64
-            binary: fox
+            binary: vulpine
             archive_ext: tar.gz
           - goos: windows
             goarch: amd64
-            binary: fox.exe
+            binary: vulpine.exe
             archive_ext: zip
           - goos: windows
             goarch: arm64
-            binary: fox.exe
+            binary: vulpine.exe
             archive_ext: zip
 
     steps:
@@ -89,13 +89,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          go build -trimpath -ldflags="-s -w" -o "dist/${{ matrix.binary }}" ./cmd/fox
+          go build -trimpath -ldflags="-s -w" -o "dist/${{ matrix.binary }}" ./cmd/vulpine
 
       - name: Package
         run: |
           set -euo pipefail
-          artifact="fox_${GITHUB_REF_NAME}_${{ matrix.goos }}_${{ matrix.goarch }}"
-          latest_artifact="fox_${{ matrix.goos }}_${{ matrix.goarch }}"
+          artifact="vulpine_${GITHUB_REF_NAME}_${{ matrix.goos }}_${{ matrix.goarch }}"
+          latest_artifact="vulpine_${{ matrix.goos }}_${{ matrix.goarch }}"
           if [ "${{ matrix.archive_ext }}" = "zip" ]; then
             (cd dist && zip -9 "../${artifact}.zip" "${{ matrix.binary }}")
             cp "${artifact}.zip" "${latest_artifact}.zip"
@@ -111,12 +111,12 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fox-${{ matrix.goos }}-${{ matrix.goarch }}
+          name: vulpine-${{ matrix.goos }}-${{ matrix.goarch }}
           path: |
-            fox_${{ github.ref_name }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive_ext }}
-            fox_${{ github.ref_name }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive_ext }}.sha256
-            fox_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive_ext }}
-            fox_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive_ext }}.sha256
+            vulpine_${{ github.ref_name }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive_ext }}
+            vulpine_${{ github.ref_name }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive_ext }}.sha256
+            vulpine_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive_ext }}
+            vulpine_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive_ext }}.sha256
           if-no-files-found: error
 
   release:

@@ -3,7 +3,7 @@ package feishu
 import (
 	"context"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 /* TextMessenger is the Feishu-owned outbound text capability. */

@@ -1,11 +1,11 @@
 package configcmd
 
-// OnboardingMessage returns the actionable guidance shown when foxharness starts
-// with no configured LLM provider. It names `fox config` as the remediation step
+// OnboardingMessage returns the actionable guidance shown when vulpine starts
+// with no configured LLM provider. It names `vulpine config` as the remediation step
 // and deliberately avoids assuming any vendor or required environment variable.
 func OnboardingMessage() string {
 	return "No LLM provider is configured.\n\n" +
-		"Add one interactively with:\n" +
-		"    fox config\n\n" +
-		"Then start fox again."
+		"Run the setup wizard to add a provider in ~/.vulpine/settings.json.\n" +
+		"    vulpine config\n\n" +
+		"Then start vulpine again."
 }

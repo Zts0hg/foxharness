@@ -9,17 +9,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/metrics"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/tracing"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/metrics"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
+	"github.com/Zts0hg/vulpine/internal/tracing"
 )
 
 /* Journal is one run-scoped observation bundle shared by runtime journal and mechanism decorators. */
 type Journal struct {
-	assembly   foxruntime.RunAssembly
+	assembly   vulpineruntime.RunAssembly
 	transcript *session.TranscriptLog
 	recorder   *metrics.Recorder
 	aggregator *metrics.Aggregator
@@ -35,7 +35,7 @@ type Journal struct {
 }
 
 /* New constructs a run-local journal using the existing persisted artifact paths. */
-func New(assembly foxruntime.RunAssembly) (*Journal, error) {
+func New(assembly vulpineruntime.RunAssembly) (*Journal, error) {
 	if assembly.Session.ID == "" || assembly.Session.RootDir == "" || assembly.Run.RunID == "" || assembly.Run.RootDir == "" {
 		return nil, errors.New("runtime journal requires session and run identity paths")
 	}
@@ -63,7 +63,7 @@ func New(assembly foxruntime.RunAssembly) (*Journal, error) {
 }
 
 /* RecordArtifact persists transcript-compatible facts that are not authoritative session state. */
-func (j *Journal) RecordArtifact(_ context.Context, fact foxruntime.RuntimeFact) error {
+func (j *Journal) RecordArtifact(_ context.Context, fact vulpineruntime.RuntimeFact) error {
 	if err := j.validateFact(fact); err != nil {
 		return err
 	}
@@ -130,7 +130,7 @@ func stripRuntimeNoticePrefix(content string) string {
 }
 
 /* RecordTelemetry finalizes run-level metrics and tracing on the canonical terminal fact. */
-func (j *Journal) RecordTelemetry(_ context.Context, fact foxruntime.RuntimeFact) error {
+func (j *Journal) RecordTelemetry(_ context.Context, fact vulpineruntime.RuntimeFact) error {
 	if err := j.validateFact(fact); err != nil {
 		return err
 	}
@@ -182,7 +182,7 @@ func (j *Journal) WrapTools(base engine.ToolExecutor) engine.ToolExecutor {
 	return &journalTools{journal: j, base: base}
 }
 
-func (j *Journal) validateFact(fact foxruntime.RuntimeFact) error {
+func (j *Journal) validateFact(fact vulpineruntime.RuntimeFact) error {
 	if fact.SessionID != j.assembly.Session.ID || fact.RunID != j.assembly.Run.RunID {
 		return fmt.Errorf("runtime journal fact identity %s/%s does not match %s/%s", fact.SessionID, fact.RunID, j.assembly.Session.ID, j.assembly.Run.RunID)
 	}
@@ -516,8 +516,8 @@ func isNilJournalCollaborator(value any) bool {
 	}
 }
 
-var _ foxruntime.SessionArtifactJournal = (*Journal)(nil)
-var _ foxruntime.TelemetryJournal = (*Journal)(nil)
+var _ vulpineruntime.SessionArtifactJournal = (*Journal)(nil)
+var _ vulpineruntime.TelemetryJournal = (*Journal)(nil)
 var _ engine.ModelInvoker = journalModel{}
 var _ engine.ToolExecutor = (*journalTools)(nil)
 var _ engine.TurnBoundaryToolExecutor = (*journalTools)(nil)

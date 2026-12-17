@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* Stores binds user/project directory authorities. Close follows all operations. */
@@ -73,9 +73,9 @@ project root is also home. The normal home store always retains user scope.
 func (s *Stores) openScope(scope agent.Scope, create bool) (*os.Root, error) {
 	switch scope {
 	case agent.ScopeUser:
-		return openDirectory(s.user, ".foxharness", create)
+		return openDirectory(s.user, ".vulpine", create)
 	case agent.ScopeProject:
-		root, err := openDirectory(s.project, ".foxharness", create)
+		root, err := openDirectory(s.project, ".vulpine", create)
 		if err != nil || !s.sameBase {
 			return root, err
 		}

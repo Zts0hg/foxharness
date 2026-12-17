@@ -1,9 +1,9 @@
 package llmresolve
 
 import (
-	"github.com/Zts0hg/foxharness/internal/effort"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/settings"
+	"github.com/Zts0hg/vulpine/internal/effort"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/settings"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,7 +12,7 @@ import (
 
 func TestPlanSelection(t *testing.T) {
 	home := t.TempDir()
-	dir := filepath.Join(home, ".foxharness")
+	dir := filepath.Join(home, ".vulpine")
 	if err := os.Mkdir(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func TestPlanSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg, err := FromUserSettings(home, llmconfig.CLIOverrides{Model: "test"}, func(name string) string {
-		if name == "FOXHARNESS_LLM_MODEL" {
+		if name == "VULPINE_LLM_MODEL" {
 			return "env"
 		}
 		return ""
@@ -58,10 +58,10 @@ func TestPlanSelection(t *testing.T) {
 
 func TestPlanGuardReplacement(t *testing.T) {
 	h := t.TempDir()
-	if err := os.Mkdir(filepath.Join(h, ".foxharness"), 0700); err != nil {
+	if err := os.Mkdir(filepath.Join(h, ".vulpine"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(h, ".foxharness", "settings.json")
+	path := filepath.Join(h, ".vulpine", "settings.json")
 	if err := os.WriteFile(path, []byte(`{"llm":{"default_provider":"test","providers":{"test":{"other":42,"base_url":"https://example.com","api_key":"old","api_key_env":"KEY"}}}}`), 0600); err != nil {
 		t.Fatal(err)
 	}

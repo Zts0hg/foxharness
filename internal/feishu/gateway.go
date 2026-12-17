@@ -1,5 +1,5 @@
 // Package feishu provides Feishu (Lark) integration components for the
-// foxharness agent framework.  It implements an HTTP webhook gateway that
+// vulpine agent framework.  It implements an HTTP webhook gateway that
 // receives message events from the Feishu bot platform, converts them into
 // Task values, and dispatches them to a Runner for execution.  It also
 // exposes an approval callback endpoint so that human operators can approve
@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/approval"
+	"github.com/Zts0hg/vulpine/internal/approval"
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	"github.com/larksuite/oapi-sdk-go/v3/core/httpserverext"
 	larkevent "github.com/larksuite/oapi-sdk-go/v3/event"

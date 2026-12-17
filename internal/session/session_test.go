@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 func TestSessionRunAndMessageLog(t *testing.T) {
@@ -243,15 +243,15 @@ func TestFileStoreStoresSessionsUnderHomeProjectDirectory(t *testing.T) {
 	}
 
 	projectKey := encodeProjectPath(cleanAbsPath(workDir))
-	wantBase := filepath.Join(homeDir, ".foxharness", "projects", projectKey, "sessions")
+	wantBase := filepath.Join(homeDir, ".vulpine", "projects", projectKey, "sessions")
 	if got := filepath.Dir(sess.RootDir); got != wantBase {
 		t.Fatalf("session parent dir = %q, want %q", got, wantBase)
 	}
 	if _, err := os.Stat(filepath.Join(sess.RootDir, "session.json")); err != nil {
 		t.Fatalf("session metadata was not created under home project dir: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(workDir, ".foxharness")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("Create() wrote project-local .foxharness; stat err = %v", err)
+	if _, err := os.Stat(filepath.Join(workDir, ".vulpine")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("Create() wrote project-local .vulpine; stat err = %v", err)
 	}
 	if sess.WorkDir != cleanAbsPath(workDir) {
 		t.Fatalf("session WorkDir = %q, want absolute cleaned workDir %q", sess.WorkDir, cleanAbsPath(workDir))
@@ -259,8 +259,8 @@ func TestFileStoreStoresSessionsUnderHomeProjectDirectory(t *testing.T) {
 }
 
 func TestEncodeProjectPathMatchesClaudeStyleWithoutHash(t *testing.T) {
-	got := encodeProjectPath("/Users/xiaoming/code/foxharness-go")
-	want := "-Users-xiaoming-code-foxharness-go"
+	got := encodeProjectPath("/Users/xiaoming/code/vulpine-go")
+	want := "-Users-xiaoming-code-vulpine-go"
 	if got != want {
 		t.Fatalf("encodeProjectPath() = %q, want %q", got, want)
 	}
@@ -268,7 +268,7 @@ func TestEncodeProjectPathMatchesClaudeStyleWithoutHash(t *testing.T) {
 
 func TestExportedEncodeProjectPathMatchesUnexported(t *testing.T) {
 	samples := []string{
-		"/Users/xiaoming/code/foxharness-go",
+		"/Users/xiaoming/code/vulpine-go",
 		"/tmp/work",
 		"C:\\Users\\dev\\proj",
 		"",
@@ -280,7 +280,7 @@ func TestExportedEncodeProjectPathMatchesUnexported(t *testing.T) {
 			t.Fatalf("EncodeProjectPath(%q) = %q, want %q", p, got, want)
 		}
 	}
-	if got, want := EncodeProjectPath("/Users/xiaoming/code/foxharness-go"), "-Users-xiaoming-code-foxharness-go"; got != want {
+	if got, want := EncodeProjectPath("/Users/xiaoming/code/vulpine-go"), "-Users-xiaoming-code-vulpine-go"; got != want {
 		t.Fatalf("EncodeProjectPath() = %q, want %q", got, want)
 	}
 }
@@ -368,7 +368,7 @@ func TestFileStoreDoesNotReadLegacyProjectLocalSessions(t *testing.T) {
 	store := NewFileStoreWithHome(workDir, homeDir)
 
 	legacyID := "legacy-session"
-	legacyRoot := filepath.Join(workDir, ".foxharness", "sessions", legacyID)
+	legacyRoot := filepath.Join(workDir, ".vulpine", "sessions", legacyID)
 	if err := os.MkdirAll(legacyRoot, 0755); err != nil {
 		t.Fatalf("MkdirAll(legacyRoot) error = %v", err)
 	}
@@ -393,7 +393,7 @@ func TestFileStoreDoesNotReadLegacyProjectLocalSessions(t *testing.T) {
 	if _, err := store.Latest(LookupOptions{}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Latest() with only legacy sessions error = %v, want ErrNotFound", err)
 	}
-	if _, err := os.Stat(filepath.Join(homeDir, ".foxharness", "projects")); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(homeDir, ".vulpine", "projects")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("legacy lookup should not create home project dirs; stat err = %v", err)
 	}
 }

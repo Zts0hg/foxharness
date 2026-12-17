@@ -20,7 +20,7 @@ func TestLoadRejectsFIFOAndSymlinkToFIFOWithoutBlocking(t *testing.T) {
 				if scope == UserScope {
 					base = home
 				}
-				dir := filepath.Join(base, ".foxharness")
+				dir := filepath.Join(base, ".vulpine")
 				if err := os.MkdirAll(dir, 0700); err != nil {
 					t.Fatal(err)
 				}

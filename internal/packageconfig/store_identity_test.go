@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* TestGitAddressPathClassification distinguishes a colon in a local name from SCP and URL syntax. */
@@ -104,7 +104,7 @@ func TestProjectSelectionRequiresLocalEvidence(t *testing.T) {
 			record := testRecord("1.0.0", "a")
 			publishFixture(t, project, record)
 			selectFixture(t, stores, agent.ScopeProject, record)
-			path := filepath.Join(project, ".foxharness", "packages.json")
+			path := filepath.Join(project, ".vulpine", "packages.json")
 			raw, err := os.ReadFile(path)
 			if err != nil {
 				t.Fatal(err)
@@ -115,7 +115,7 @@ func TestProjectSelectionRequiresLocalEvidence(t *testing.T) {
 			case "project":
 				project = t.TempDir()
 				publishFixture(t, project, record)
-				path = filepath.Join(project, ".foxharness", "packages.json")
+				path = filepath.Join(project, ".vulpine", "packages.json")
 			case "source":
 				raw = []byte(strings.ReplaceAll(string(raw), record.Source.Path, "/other/source"))
 			case "generation":

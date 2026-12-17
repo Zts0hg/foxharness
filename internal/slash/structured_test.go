@@ -7,13 +7,13 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 )
 
 /* TestStructuredArgumentsPreserveValuesThroughPreparedExecution covers T018-S01. */
 func TestStructuredArgumentsPreserveValuesThroughPreparedExecution(t *testing.T) {
 	executor := NewExecutor()
-	command := &Command{Content: "[$0]|[$1]|[$2]|[$3]|[$4]|${FOXHARNESS_SESSION_ID}"}
+	command := &Command{Content: "[$0]|[$1]|[$2]|[$3]|[$4]|${VULPINE_SESSION_ID}"}
 	args := []string{"", " ", `a"b`, "'literal'", "two words"}
 	plan, err := executor.PlanArguments(command, args, "session")
 	if err != nil {

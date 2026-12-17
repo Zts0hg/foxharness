@@ -4,33 +4,33 @@ package childruntime
 import (
 	"context"
 	"errors"
-	"github.com/Zts0hg/foxharness/internal/mcpintegration"
-	"github.com/Zts0hg/foxharness/internal/media"
-	"github.com/Zts0hg/foxharness/internal/packageloader"
+	"github.com/Zts0hg/vulpine/internal/mcpintegration"
+	"github.com/Zts0hg/vulpine/internal/media"
+	"github.com/Zts0hg/vulpine/internal/packageloader"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/internal/automemory"
-	"github.com/Zts0hg/foxharness/internal/compaction"
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/memory"
-	"github.com/Zts0hg/foxharness/internal/modelinvoke"
-	"github.com/Zts0hg/foxharness/internal/permission"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/registryexec"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/runtimecompaction"
-	"github.com/Zts0hg/foxharness/internal/runtimejournal"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/subagent"
-	"github.com/Zts0hg/foxharness/internal/toolresult"
-	"github.com/Zts0hg/foxharness/internal/toolruntime"
-	"github.com/Zts0hg/foxharness/internal/tools"
-	"github.com/Zts0hg/foxharness/internal/turnpolicy"
+	"github.com/Zts0hg/vulpine/internal/automemory"
+	"github.com/Zts0hg/vulpine/internal/compaction"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/memory"
+	"github.com/Zts0hg/vulpine/internal/modelinvoke"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/registryexec"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/runtimecompaction"
+	"github.com/Zts0hg/vulpine/internal/runtimejournal"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
+	"github.com/Zts0hg/vulpine/internal/subagent"
+	"github.com/Zts0hg/vulpine/internal/toolresult"
+	"github.com/Zts0hg/vulpine/internal/toolruntime"
+	"github.com/Zts0hg/vulpine/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/turnpolicy"
 )
 
 /* Config freezes concrete dependencies and the parent profile for child invocations. */
@@ -42,7 +42,7 @@ type Config struct {
 	ProviderProtocol  string
 	Model             string
 	Effort            string
-	Services          foxruntime.SessionServices
+	Services          vulpineruntime.SessionServices
 	ParentTools       []string
 	Permission        *permission.Coordinator
 	ParentEvidence    permission.EvidenceProvider
@@ -65,7 +65,7 @@ const (
 type Runner struct {
 	config      Config
 	journals    childJournalSet
-	wrapCleanup func(foxruntime.ChildCleanup) foxruntime.ChildCleanup
+	wrapCleanup func(vulpineruntime.ChildCleanup) vulpineruntime.ChildCleanup
 }
 
 /* childJournalSet keeps one journal per child run so concurrent children never
@@ -75,7 +75,7 @@ type childJournalSet struct {
 	journals map[session.RunID]*runtimejournal.Journal
 }
 
-func (s *childJournalSet) get(assembly foxruntime.RunAssembly) (*runtimejournal.Journal, error) {
+func (s *childJournalSet) get(assembly vulpineruntime.RunAssembly) (*runtimejournal.Journal, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.journals == nil {
@@ -166,7 +166,7 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 	if err != nil {
 		return rejectedResult(request, invocationID), err
 	}
-	parentProfile, err := foxruntime.ResolveProfile(foxruntime.ProfileName(r.config.ParentProfile))
+	parentProfile, err := vulpineruntime.ResolveProfile(vulpineruntime.ProfileName(r.config.ParentProfile))
 	if err != nil {
 		return nil, err
 	}
@@ -184,17 +184,17 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 	}
 	var compactorMu sync.Mutex
 	var compactor *compaction.Compactor
-	dependencies := foxruntime.HarnessDependencies{
-		InitializeSession: func(_ context.Context, snapshot foxruntime.AgentSessionSnapshot) error {
+	dependencies := vulpineruntime.HarnessDependencies{
+		InitializeSession: func(_ context.Context, snapshot vulpineruntime.AgentSessionSnapshot) error {
 			return memory.NewSessionStore(r.config.WorkDir, snapshot.RootDir).EnsureFiles()
 		},
-		NewArtifactJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.SessionArtifactJournal, error) {
+		NewArtifactJournal: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.SessionArtifactJournal, error) {
 			return r.journals.get(assembly)
 		},
-		NewTelemetryJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.TelemetryJournal, error) {
+		NewTelemetryJournal: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.TelemetryJournal, error) {
 			return r.journals.get(assembly)
 		},
-		NewModel: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ModelInvoker, error) {
+		NewModel: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ModelInvoker, error) {
 			journal, err := r.journals.get(assembly)
 			if err != nil {
 				return nil, err
@@ -210,7 +210,7 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 			}
 			return journal.WrapModel(modelinvoke.New(r.config.Provider, modelinvoke.Config{ResolveImage: media.NewStore(assembly.Session.RootDir).Resolve, OnSuccess: compactor.ResetCircuitBreaker})), nil
 		},
-		NewTools: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+		NewTools: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ToolExecutor, error) {
 			journal, err := r.journals.get(assembly)
 			if err != nil {
 				return nil, err
@@ -226,17 +226,17 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 				filepath.Join(assembly.Session.RootDir, "tool-results"),
 			).WithImageStore(media.NewStore(assembly.Session.RootDir))), nil
 		},
-		NewPolicy: func(context.Context, foxruntime.RunAssembly) (engine.TurnPolicy, error) {
+		NewPolicy: func(context.Context, vulpineruntime.RunAssembly) (engine.TurnPolicy, error) {
 			return turnpolicy.New(turnpolicy.Config{}), nil
 		},
-		NewContext: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.ContextCollector, foxruntime.ContextCompactor, error) {
+		NewContext: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.ContextCollector, vulpineruntime.ContextCompactor, error) {
 			compactorMu.Lock()
 			defer compactorMu.Unlock()
 			if compactor == nil {
 				return nil, nil, errors.New("child runtime compactor was not initialized")
 			}
 			workingMemory := memory.NewSessionStore(r.config.WorkDir, assembly.Session.RootDir).WorkingMemoryPath()
-			collector := foxruntime.NewPromptCollector(r.config.WorkDir).
+			collector := vulpineruntime.NewPromptCollector(r.config.WorkDir).
 				WithReadOnlyMemory(workingMemory).
 				WithToolCapabilities(assembly.AllowedTools)
 			/* A child may read persistent memory only when its parent supplies it. */
@@ -247,13 +247,13 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 			return collector, runtimecompaction.New(compactor), nil
 		},
 	}
-	harness, err := foxruntime.NewRuntimeHarness(store, dependencies)
+	harness, err := vulpineruntime.NewRuntimeHarness(store, dependencies)
 	if err != nil {
 		return nil, err
 	}
 	permissionScope := newParentPermissionScope(r.config.Permission, r.config.ParentEvidence)
-	child, err := harness.NewChildRunnerFromFrozenParent(foxruntime.FrozenParentRun{
-		Profile: foxruntime.ProfileName(r.config.ParentProfile), SessionID: session.ID(request.ParentSessionID),
+	child, err := harness.NewChildRunnerFromFrozenParent(vulpineruntime.FrozenParentRun{
+		Profile: vulpineruntime.ProfileName(r.config.ParentProfile), SessionID: session.ID(request.ParentSessionID),
 		RunID: session.RunID(request.ParentRunID), WorkDir: r.config.WorkDir,
 		ProviderProtocol: r.config.ProviderProtocol, Model: r.config.Model, Effort: r.config.Effort,
 		Services: r.config.Services, AllowedTools: parentTools, Permission: permissionScope, Context: ctx,
@@ -267,11 +267,11 @@ func (r *Runner) Run(ctx context.Context, request subagent.Request) (*subagent.R
 		maxTurns = &value
 	}
 	observation := observationFromContext(ctx)
-	var cleanup foxruntime.ChildCleanup = supervisor
+	var cleanup vulpineruntime.ChildCleanup = supervisor
 	if r.wrapCleanup != nil {
 		cleanup = r.wrapCleanup(cleanup)
 	}
-	result, runErr := child.Run(ctx, foxruntime.ChildRunRequest{
+	result, runErr := child.Run(ctx, vulpineruntime.ChildRunRequest{
 		InvocationID: invocationID, DelegationID: delegationID, Agent: string(agent.ID),
 		AgentInstructions: agent.Instructions, AgentAllowedTools: agent.AllowedTools,
 		Task: request.Task, ReadOnly: request.ReadOnly, AllowedTools: request.AllowedTools,
@@ -300,14 +300,14 @@ func isNilProvider(value provider.LLMProvider) bool {
 	}
 }
 
-func (r *Runner) parentTools(profile foxruntime.Profile) ([]string, error) {
+func (r *Runner) parentTools(profile vulpineruntime.Profile) ([]string, error) {
 	if r.config.ParentTools != nil {
 		return cloneToolNames(r.config.ParentTools), nil
 	}
 	if r.config.Services != nil {
 		profile = profile.WithExternalCapabilities(r.config.Services.Capabilities())
 	}
-	resolved, err := profile.Resolve(foxruntime.RunSpec{})
+	resolved, err := profile.Resolve(vulpineruntime.RunSpec{})
 	if err != nil {
 		return nil, err
 	}
@@ -323,7 +323,7 @@ func newCompactor(modelProvider provider.LLMProvider, model, sessionDir string) 
 	return compaction.NewCompactor(modelProvider, config)
 }
 
-func (r *Runner) buildRegistry(store *session.FileStore, assembly foxruntime.RunAssembly, supervisor *tools.BashProcessSupervisor) (tools.Registry, error) {
+func (r *Runner) buildRegistry(store *session.FileStore, assembly vulpineruntime.RunAssembly, supervisor *tools.BashProcessSupervisor) (tools.Registry, error) {
 	registry := tools.NewRegistry()
 	registry.Register(tools.NewReadFileTool(r.config.WorkDir).WithUserHome(r.config.HomeDir))
 	if assembly.Spec.ReadOnly {
@@ -353,18 +353,18 @@ func (r *Runner) buildRegistry(store *session.FileStore, assembly foxruntime.Run
 type permissionScope struct {
 	coordinator *permission.Coordinator
 	parent      permission.EvidenceProvider
-	request     *foxruntime.ChildPermissionRequest
+	request     *vulpineruntime.ChildPermissionRequest
 	leaf        bool
 }
 
-func newParentPermissionScope(coordinator *permission.Coordinator, evidence permission.EvidenceProvider) foxruntime.PermissionScope {
+func newParentPermissionScope(coordinator *permission.Coordinator, evidence permission.EvidenceProvider) vulpineruntime.PermissionScope {
 	if coordinator == nil {
 		return nil
 	}
 	return &permissionScope{coordinator: coordinator, parent: evidence}
 }
 
-func (s *permissionScope) ChildScope(_ context.Context, request foxruntime.ChildPermissionRequest) (foxruntime.PermissionScope, error) {
+func (s *permissionScope) ChildScope(_ context.Context, request vulpineruntime.ChildPermissionRequest) (vulpineruntime.PermissionScope, error) {
 	if s == nil || s.coordinator == nil {
 		return nil, errors.New("child permission coordinator is required")
 	}
@@ -378,7 +378,7 @@ func (s *permissionScope) ChildScope(_ context.Context, request foxruntime.Child
 	}, nil
 }
 
-func (s *permissionScope) evidenceProvider(store *session.FileStore, assembly foxruntime.RunAssembly) permission.EvidenceProvider {
+func (s *permissionScope) evidenceProvider(store *session.FileStore, assembly vulpineruntime.RunAssembly) permission.EvidenceProvider {
 	return func(request permission.Request) permission.Evidence {
 		parent := permission.BuildEvidence(nil, nil, request)
 		if s.parent != nil {
@@ -401,7 +401,7 @@ func (s *permissionScope) evidenceProvider(store *session.FileStore, assembly fo
 	}
 }
 
-func adaptResult(result foxruntime.ChildRunResult) *subagent.Result {
+func adaptResult(result vulpineruntime.ChildRunResult) *subagent.Result {
 	return &subagent.Result{
 		InvocationID: result.InvocationID, SessionID: string(result.SessionID), RunID: string(result.RunID),
 		ParentSessionID: string(result.ParentSessionID), ParentRunID: string(result.ParentRunID),
@@ -425,17 +425,17 @@ func rejectedResult(request subagent.Request, invocationID string) *subagent.Res
 	}
 }
 
-func adaptStatus(status foxruntime.ChildOutcomeStatus) subagent.OutcomeStatus {
+func adaptStatus(status vulpineruntime.ChildOutcomeStatus) subagent.OutcomeStatus {
 	switch status {
-	case foxruntime.ChildSucceeded:
+	case vulpineruntime.ChildSucceeded:
 		return subagent.OutcomeSucceeded
-	case foxruntime.ChildCancelled:
+	case vulpineruntime.ChildCancelled:
 		return subagent.OutcomeCancelled
-	case foxruntime.ChildTurnExhausted:
+	case vulpineruntime.ChildTurnExhausted:
 		return subagent.OutcomeTurnExhausted
-	case foxruntime.ChildRejected:
+	case vulpineruntime.ChildRejected:
 		return subagent.OutcomeRejected
-	case foxruntime.ChildStartFailed:
+	case vulpineruntime.ChildStartFailed:
 		return subagent.OutcomeStartFailed
 	default:
 		return subagent.OutcomeFailed

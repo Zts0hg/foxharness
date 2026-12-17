@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* scenarioExecutorFixture supplies controlled dispatch without bypassing the application stage body. */
@@ -31,11 +31,11 @@ func TestInteractiveScenarioFreezesBindingAndRejectsConflictingOperations(t *tes
 	defer cancel()
 	entered, release := make(chan struct{}), make(chan struct{})
 	var a *InteractiveRuntimeApplication
-	var specs []foxruntime.RunSpec
+	var specs []vulpineruntime.RunSpec
 	before, after, mutations := 0, 0, 0
-	runner := coreLibraryBaselineSession(func(_ context.Context, spec foxruntime.RunSpec) (foxruntime.RunResult, error) {
+	runner := coreLibraryBaselineSession(func(_ context.Context, spec vulpineruntime.RunSpec) (vulpineruntime.RunResult, error) {
 		specs = append(specs, spec)
-		return foxruntime.RunResult{SessionID: "frozen", RunID: "run"}, nil
+		return vulpineruntime.RunResult{SessionID: "frozen", RunID: "run"}, nil
 	})
 	executor := &scenarioExecutorFixture{invoke: func(ctx context.Context, command ScenarioCommand, binding ScenarioBinding, _ ScenarioSink) (ScenarioOutcome, error) {
 		if command.EntryID != "fixture:run" || string(command.Arguments) != `{"value":" a b "}` || binding.State.Session.ID != "frozen" {
@@ -57,13 +57,13 @@ func TestInteractiveScenarioFreezesBindingAndRejectsConflictingOperations(t *tes
 	var err error
 	a, err = NewInteractiveRuntimeApplication(InteractiveRuntimeApplicationConfig{Initial: InteractiveRuntimeBinding{Session: runner, State: func() InteractiveSessionState {
 		return InteractiveSessionState{Session: SessionInfo{ID: "frozen", Directory: "/frozen"}}
-	}, Scenarios: executor, BeforeRun: func(context.Context, RunCommand) error { before++; return nil }, AfterRun: func(context.Context, foxruntime.RunResult, error) { after++ }, Compact: func(context.Context, CompactCommand) (CompactOutcome, error) {
+	}, Scenarios: executor, BeforeRun: func(context.Context, RunCommand) error { before++; return nil }, AfterRun: func(context.Context, vulpineruntime.RunResult, error) { after++ }, Compact: func(context.Context, CompactCommand) (CompactOutcome, error) {
 		mutations++
 		return CompactOutcome{}, nil
 	}, Rewind: func(context.Context, RewindCommand) RewindOutcome { mutations++; return RewindOutcome{} }, RestoreLatestInput: func(context.Context) (RestoreInputOutcome, error) { mutations++; return RestoreInputOutcome{}, nil }}, NewSession: func(context.Context) (InteractiveRuntimeBinding, error) {
 		mutations++
 		return InteractiveRuntimeBinding{}, nil
-	}, Model: "first", Effort: "high", CollaborationMode: "default", RunSpec: foxruntime.RunSpec{AllowedTools: []string{"read_file"}}, Permissions: &interactivePermissionStub{}})
+	}, Model: "first", Effort: "high", CollaborationMode: "default", RunSpec: vulpineruntime.RunSpec{AllowedTools: []string{"read_file"}}, Permissions: &interactivePermissionStub{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestInteractiveScenarioCancellationReachesPreparationAndReleasesAdmission(t
 		<-ctx.Done()
 		return ScenarioOutcome{Status: "cancelled"}, ctx.Err()
 	}}
-	a, err := NewInteractiveRuntimeApplication(InteractiveRuntimeApplicationConfig{Initial: InteractiveRuntimeBinding{Session: &interactiveRuntimeSessionStub{result: foxruntime.RunResult{RunID: "after"}}, State: func() InteractiveSessionState { return InteractiveSessionState{} }, Scenarios: executor}, Permissions: &interactivePermissionStub{}})
+	a, err := NewInteractiveRuntimeApplication(InteractiveRuntimeApplicationConfig{Initial: InteractiveRuntimeBinding{Session: &interactiveRuntimeSessionStub{result: vulpineruntime.RunResult{RunID: "after"}}, State: func() InteractiveSessionState { return InteractiveSessionState{} }, Scenarios: executor}, Permissions: &interactivePermissionStub{}})
 	if err != nil {
 		t.Fatal(err)
 	}

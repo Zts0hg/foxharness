@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolresult"
-	"github.com/Zts0hg/foxharness/internal/toolruntime"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolresult"
+	"github.com/Zts0hg/vulpine/internal/toolruntime"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 type richTool struct{ result tools.ExecutionResult }

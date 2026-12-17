@@ -93,6 +93,9 @@ func TestLogin(t *testing.T) {
 			got, err := c.Login(ctx, id, func(link string) {
 				u, _ := url.Parse(link)
 				q = u.Query()
+				if mode == "new" && q.Get("agent_name_hint") != "Vulpine" {
+					t.Error("unexpected product name during registration")
+				}
 				if q.Get("nonce") == "" || q.Get("client_id") == "" || !allowed(q.Get("scope")) || q.Get("resource") != resource {
 					t.Error("incomplete request")
 				}
@@ -115,7 +118,11 @@ func TestLogin(t *testing.T) {
 				if e != nil {
 					t.Error(e)
 				} else {
+					body, readErr := io.ReadAll(resp.Body)
 					resp.Body.Close()
+					if readErr != nil || !strings.Contains(string(body), "Return to Vulpine to check sign-in.") {
+						t.Error("missing Vulpine sign-in instructions", readErr)
+					}
 				}
 			})
 			if strings.HasSuffix(mode, "-429") || strings.HasSuffix(mode, "-503") {

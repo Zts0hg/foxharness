@@ -12,12 +12,16 @@ import (
 )
 
 // TestPlanWrittenStore checks the cross-package file format on each OS.
-const sealedStoreHeader = "FoxHarness-ChatGPT-DPAPI-v1\x00"
+const sealedStoreHeader = "Vulpine-ChatGPT-DPAPI-v1\x00"
 
 /* protectStore uses the current user's Windows Data Protection key. */
 func protectStore(data []byte, seal bool) ([]byte, error) {
 	if !seal {
-		data = bytes.TrimPrefix(data, []byte(sealedStoreHeader))
+		var found bool
+		data, found = bytes.CutPrefix(data, []byte(sealedStoreHeader))
+		if !found {
+			return nil, errors.New("missing ChatGPT account store header")
+		}
 	}
 	if len(data) == 0 {
 		return nil, errors.New("empty ChatGPT account store")

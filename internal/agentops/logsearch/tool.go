@@ -10,9 +10,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/privatefile"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/toolpolicy"
+	"github.com/Zts0hg/vulpine/internal/privatefile"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/toolpolicy"
 )
 
 /* Tool searches configured local service logs without permitting path escape. */

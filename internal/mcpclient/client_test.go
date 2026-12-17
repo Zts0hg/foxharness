@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/mcpauth"
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/mcpauth"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -28,7 +28,7 @@ type refreshFailureTransport struct {
 func (r *refreshFailureTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if r.failed.Load() {
 		r.attempts.Add(1)
-		return nil, errors.New("authorization refresh failed; run fox mcp login for this server; secret-detail")
+		return nil, errors.New("authorization refresh failed; run vulpine mcp login for this server; secret-detail")
 	}
 	return http.DefaultTransport.RoundTrip(req)
 }
@@ -77,15 +77,15 @@ func fixtureServer() *mcp.Server {
 }
 
 func TestStdioFixtureProcess(t *testing.T) {
-	if os.Getenv("FOX_MCP_DESCENDANT") == "1" {
+	if os.Getenv("VULPINE_MCP_DESCENDANT") == "1" {
 		time.Sleep(250 * time.Millisecond)
-		_ = os.WriteFile(os.Getenv("FOX_MCP_MARKER"), []byte("survived"), 0600)
+		_ = os.WriteFile(os.Getenv("VULPINE_MCP_MARKER"), []byte("survived"), 0600)
 		os.Exit(0)
 	}
-	if os.Getenv("FOX_MCP_FIXTURE") != "1" {
+	if os.Getenv("VULPINE_MCP_FIXTURE") != "1" {
 		return
 	}
-	switch os.Getenv("FOX_MCP_MODE") {
+	switch os.Getenv("VULPINE_MCP_MODE") {
 	case "stderr":
 		_, _ = os.Stderr.Write([]byte(strings.Repeat("x", 65537)))
 		time.Sleep(time.Hour)
@@ -94,7 +94,7 @@ func TestStdioFixtureProcess(t *testing.T) {
 		time.Sleep(time.Hour)
 	case "descendant":
 		child := exec.Command(os.Args[0], "-test.run=^TestStdioFixtureProcess$")
-		child.Env = append(os.Environ(), "FOX_MCP_DESCENDANT=1")
+		child.Env = append(os.Environ(), "VULPINE_MCP_DESCENDANT=1")
 		if err := child.Start(); err != nil {
 			os.Exit(3)
 		}
@@ -114,7 +114,7 @@ func TestAllTransportsAndProtocolVersions(t *testing.T) {
 				if transport == "stdio" {
 					definition.Command = os.Args[0]
 					definition.Args = []string{"-test.run=^TestStdioFixtureProcess$"}
-					definition.Env = map[string]string{"FOX_MCP_FIXTURE": "1"}
+					definition.Env = map[string]string{"VULPINE_MCP_FIXTURE": "1"}
 				} else {
 					var handler http.Handler
 					if transport == "sse" {
@@ -311,7 +311,7 @@ func TestStdioLimitsAndFailedStartupReapDescendants(t *testing.T) {
 	for _, mode := range []string{"stderr", "frame", "descendant"} {
 		t.Run(mode, func(t *testing.T) {
 			marker := filepath.Join(t.TempDir(), "survived")
-			definition := mcpconfig.Definition{Transport: "stdio", Command: os.Args[0], Args: []string{"-test.run=^TestStdioFixtureProcess$"}, Env: map[string]string{"FOX_MCP_FIXTURE": "1", "FOX_MCP_MODE": mode, "FOX_MCP_MARKER": marker}, StartupTimeoutSeconds: 0.1}
+			definition := mcpconfig.Definition{Transport: "stdio", Command: os.Args[0], Args: []string{"-test.run=^TestStdioFixtureProcess$"}, Env: map[string]string{"VULPINE_MCP_FIXTURE": "1", "VULPINE_MCP_MODE": mode, "VULPINE_MCP_MARKER": marker}, StartupTimeoutSeconds: 0.1}
 			start := time.Now()
 			_, err := Connect(context.Background(), mcpconfig.Server{Definition: definition}, nil, Options{})
 			if err == nil || time.Since(start) > 2*time.Second {

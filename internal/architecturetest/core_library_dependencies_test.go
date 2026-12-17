@@ -14,7 +14,7 @@ func TestCoreLibraryDependencyRules(t *testing.T) {
 	allowed := map[string][]string{
 		"agent":                   {},
 		"extension":               {"agent"},
-		"fox":                     {"agent", "internal/agenthost"},
+		"vulpine":                 {"agent", "internal/agenthost"},
 		"internal/packageconfig":  {"agent"},
 		"internal/packageinstall": {"agent", "internal/packageconfig", "internal/processtree"},
 		"internal/extensionproc":  {"agent", "extension", "internal/processtree"},
@@ -34,14 +34,14 @@ func TestCoreLibraryDependencyRules(t *testing.T) {
 		},
 	}
 	targets := []string{
-		"agent", "extension", "fox", "internal/agenthost", "internal/packageconfig",
+		"agent", "extension", "vulpine", "internal/agenthost", "internal/packageconfig",
 		"internal/packageinstall", "internal/extensionproc", "internal/packageloader",
 		"internal/scenarioexec", "internal/packagecmd", "internal/runtime", "internal/engine",
 		"internal/app", "internal/session", "internal/provider", "internal/modelinvoke",
 		"internal/tools", "internal/registryexec", "internal/toolruntime", "internal/permission",
 		"internal/compaction", "internal/runtimecompaction", "internal/runtimejournal",
 		"internal/childruntime", "internal/mcpintegration", "internal/schema", "internal/slash",
-		"internal/processtree", "internal/tui", "internal/cli", "internal/autodev", "cmd/fox",
+		"internal/processtree", "internal/tui", "internal/cli", "internal/autodev", "cmd/vulpine",
 		"internal/unreviewed",
 	}
 	for from, dependencies := range allowed {
@@ -66,7 +66,7 @@ ceilings and keeps presentation dependent on application-owned scenario ports.
 func TestCoreLibraryBackEdgesRemainForbidden(t *testing.T) {
 	for _, from := range []string{"internal/runtime", "internal/engine", "internal/app", "internal/tui", "internal/cli", "internal/feishu", "internal/agentops"} {
 		for _, to := range []string{
-			"agent", "extension", "fox", "internal/agenthost", "internal/packageconfig",
+			"agent", "extension", "vulpine", "internal/agenthost", "internal/packageconfig",
 			"internal/packageinstall", "internal/extensionproc", "internal/packageloader",
 			"internal/scenarioexec", "internal/packagecmd",
 		} {

@@ -7,10 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/chatgpt"
-	"github.com/Zts0hg/foxharness/internal/effort"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/chatgpt"
+	"github.com/Zts0hg/vulpine/internal/effort"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/google/jsonschema-go/jsonschema"
 	"io"
 	"strings"
@@ -137,7 +137,7 @@ func responseContent(m schema.Message) any {
 	return m.Content
 }
 
-/* request preserves the complete ordered conversation and Fox tool identities. */
+/* request preserves the complete ordered conversation and Vulpine tool identities. */
 func (p *responsesProvider) request(messages []schema.Message, tools []schema.ToolDefinition, options GenerateOptions) ([]byte, error) {
 	input := make([]map[string]any, 0, len(messages))
 	for _, m := range messages {
@@ -153,7 +153,7 @@ func (p *responsesProvider) request(messages []schema.Message, tools []schema.To
 			input = append(input, map[string]any{"role": role, "content": responseContent(m)})
 		}
 		for _, call := range m.ToolCalls {
-			input = append(input, map[string]any{"type": "function_call", "namespace": "fox", "name": call.Name, "call_id": call.ID, "arguments": string(call.Arguments)})
+			input = append(input, map[string]any{"type": "function_call", "namespace": "vulpine", "name": call.Name, "call_id": call.ID, "arguments": string(call.Arguments)})
 		}
 	}
 	body := map[string]any{"model": p.config.Model, "stream": true, "store": false, "input": input}
@@ -162,7 +162,7 @@ func (p *responsesProvider) request(messages []schema.Message, tools []schema.To
 		for _, tool := range tools {
 			funcs = append(funcs, map[string]any{"type": "function", "name": tool.Name, "description": tool.Description, "parameters": tool.InputSchema, "strict": false})
 		}
-		body["tools"] = []any{map[string]any{"type": "namespace", "name": "fox", "description": "Tools executed by Fox Harness", "tools": funcs}}
+		body["tools"] = []any{map[string]any{"type": "namespace", "name": "vulpine", "description": "Tools executed by Vulpine", "tools": funcs}}
 	}
 	level, err := effort.ExplicitForProvider(p.config.Protocol, options.Effort)
 	if err != nil {
@@ -287,7 +287,7 @@ func (e responseEvent) complete(strict bool) (*GenerateResponse, error) {
 			}
 		case "function_call":
 			var args map[string]json.RawMessage
-			if item.CallID == "" || seen[item.CallID] || item.Name == "" || (item.Namespace != "" && item.Namespace != "fox") || json.Unmarshal([]byte(item.Arguments), &args) != nil || args == nil {
+			if item.CallID == "" || seen[item.CallID] || item.Name == "" || (item.Namespace != "" && item.Namespace != "vulpine") || json.Unmarshal([]byte(item.Arguments), &args) != nil || args == nil {
 				return nil, errors.New("invalid ChatGPT tool call")
 			}
 			seen[item.CallID] = true
@@ -300,7 +300,7 @@ func (e responseEvent) complete(strict bool) (*GenerateResponse, error) {
 	if msg.Content == "" && len(msg.ToolCalls) == 0 {
 		return nil, errors.New("ChatGPT returned no text or tool calls")
 	}
-	// Fox adds cache reads separately. Responses includes them in input_tokens.
+	// Vulpine adds cache reads separately. Responses includes them in input_tokens.
 	cached := min(max(res.Usage.Details.Cached, 0), max(res.Usage.In, 0))
 	return &GenerateResponse{Message: msg, Usage: schema.Usage{InputTokens: res.Usage.In - cached, OutputTokens: res.Usage.Out, CacheReadTokens: cached}}, nil
 }

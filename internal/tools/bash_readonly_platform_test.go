@@ -12,7 +12,7 @@ import (
 )
 
 func TestPlatformReadOnlyBashContainsWritesReadsAndEnvironment(t *testing.T) {
-	t.Setenv("FOX_READ_ONLY_SECRET", "must-not-leak")
+	t.Setenv("VULPINE_READ_ONLY_SECRET", "must-not-leak")
 	workDir := t.TempDir()
 	outsideDir := t.TempDir()
 	inside := filepath.Join(workDir, "inside.txt")
@@ -65,7 +65,7 @@ func TestPlatformReadOnlyBashContainsWritesReadsAndEnvironment(t *testing.T) {
 	environmentRequest := base
 	environmentRequest.Command = "/usr/bin/env"
 	environmentResult := runner.Run(context.Background(), environmentRequest)
-	if strings.Contains(environmentResult.Output, "FOX_READ_ONLY_SECRET") || strings.Contains(environmentResult.Output, "must-not-leak") {
+	if strings.Contains(environmentResult.Output, "VULPINE_READ_ONLY_SECRET") || strings.Contains(environmentResult.Output, "must-not-leak") {
 		t.Fatalf("platform sandbox inherited parent environment: %#v", environmentResult)
 	}
 }

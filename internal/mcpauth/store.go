@@ -15,7 +15,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
 	"golang.org/x/oauth2"
 )
 
@@ -64,7 +64,7 @@ func (m *Manager) withLock(ctx context.Context, name string, operation func(*os.
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	dir := filepath.Join(m.home, ".foxharness")
+	dir := filepath.Join(m.home, ".vulpine")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return fmt.Errorf("credential directory unavailable")
 	}
@@ -170,7 +170,7 @@ func (m *Manager) Token(ctx context.Context, server mcpconfig.Server) (string, e
 			var ok bool
 			record, ok = records[identity]
 			if !ok {
-				return false, fmt.Errorf("authorization required; run fox mcp login for this server")
+				return false, fmt.Errorf("authorization required; run vulpine mcp login for this server")
 			}
 			return false, nil
 		}); err != nil {
@@ -181,7 +181,7 @@ func (m *Manager) Token(ctx context.Context, server mcpconfig.Server) (string, e
 			return nil
 		}
 		if record.Token.RefreshToken == "" {
-			return fmt.Errorf("authorization expired; run fox mcp login for this server")
+			return fmt.Errorf("authorization expired; run vulpine mcp login for this server")
 		}
 		refreshCtx := context.WithValue(ctx, oauth2.HTTPClient, oauthClient())
 		resource := record.Resource
@@ -199,7 +199,7 @@ func (m *Manager) Token(ctx context.Context, server mcpconfig.Server) (string, e
 			oauth2.SetAuthURLParam("resource", resource),
 		)
 		if err != nil {
-			return fmt.Errorf("authorization refresh failed; run fox mcp login for this server")
+			return fmt.Errorf("authorization refresh failed; run vulpine mcp login for this server")
 		}
 		record.Token = *updated
 		if err := m.withStore(ctx, func(records map[string]credential) (bool, error) {

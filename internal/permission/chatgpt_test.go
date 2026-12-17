@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/provider"
 	"io"
 	"net/http"
 	"os"
@@ -13,6 +11,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/testsupport/hermetic"
 )
 
 type planTransport struct {
@@ -75,11 +77,11 @@ func (tr *planTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 /* TestPlanAuxiliaryReview exercises the complete provider path without a real account. */
 func TestPlanAuxiliaryReview(t *testing.T) {
 	home := t.TempDir()
-	dir := filepath.Join(home, ".foxharness", "chatgpt")
+	dir := filepath.Join(home, ".vulpine", "chatgpt")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	raw := fmt.Sprintf(`{"Host":%q,"Accounts":{"selected":{"ID":"selected","Subject":"test","Access":"fixture-access","Scope":"chatgpt.tokens.use.direct","Expires":4102444800},"other":{"ID":"other","Subject":"other","Access":"wrong","Scope":"chatgpt.tokens.use.direct","Expires":4102444800}}}`, "test")
+	raw := fmt.Sprintf(`{"Format":%q,"Host":"test","Accounts":{"selected":{"ID":"selected","Subject":"test","Access":"fixture-access","Scope":"chatgpt.tokens.use.direct","Expires":4102444800},"other":{"ID":"other","Subject":"other","Access":"wrong","Scope":"chatgpt.tokens.use.direct","Expires":4102444800}}}`, hermetic.ChatGPTStoreFormat)
 	fixture, err := planFixture([]byte(raw))
 	if err != nil {
 		t.Fatal(err)

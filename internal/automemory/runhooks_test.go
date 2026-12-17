@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 func TestPerRunHooksNewTrackerWatchesMemoryDirs(t *testing.T) {

@@ -46,7 +46,7 @@ func TestPublicAPITypeBoundary(t *testing.T) {
 		{
 			name:          "cross file alias uses its own import names",
 			body:          `func New() hidden { panic("fixture") }`,
-			extra:         "package fox\nimport private \"" + modulePath + "/internal/agenthost\"\ntype hidden = private.Host\n",
+			extra:         "package vulpine\nimport private \"" + modulePath + "/internal/agenthost\"\ntype hidden = private.Host\n",
 			wantViolation: true,
 		},
 		{
@@ -94,8 +94,8 @@ func New[t any](value t) t { return value }`,
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			source := "package fox\nimport (\n\"context\"\n\"" + modulePath + "/agent\"\nhost \"" + modulePath + "/internal/agenthost\"\n)\n" + tc.body
-			if err := os.WriteFile(filepath.Join(dir, "fox.go"), []byte(source), 0o600); err != nil {
+			source := "package vulpine\nimport (\n\"context\"\n\"" + modulePath + "/agent\"\nhost \"" + modulePath + "/internal/agenthost\"\n)\n" + tc.body
+			if err := os.WriteFile(filepath.Join(dir, "vulpine.go"), []byte(source), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			if tc.extra != "" {
@@ -119,7 +119,7 @@ TestPublicPackagesDoNotExposeInternalTypes checks implemented public packages.
 Absent forthcoming packages are reported as absent rather than scanned green.
 */
 func TestPublicPackagesDoNotExposeInternalTypes(t *testing.T) {
-	for _, name := range []string{"agent", "extension", "fox"} {
+	for _, name := range []string{"agent", "extension", "vulpine"} {
 		t.Run(name, func(t *testing.T) {
 			dir := filepath.Join(moduleRoot(t), name)
 			if _, err := os.Stat(dir); os.IsNotExist(err) && name != "agent" {

@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/approval"
+	"github.com/Zts0hg/vulpine/internal/approval"
 )
 
 func newFileDeliveryStoreAtPath(path string) (*FileDeliveryStore, error) {

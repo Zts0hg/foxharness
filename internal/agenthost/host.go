@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/agent"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 /* host owns public session admissions and startup package resources. */
@@ -54,12 +54,12 @@ func (h *host) open(ctx context.Context, id string, options agent.SessionOptions
 	h.mu.Unlock()
 	defaults := cloneOptions(options.Defaults)
 	_, _, err := h.composition.resolveOptions(defaults)
-	var core *foxruntime.AgentSession
+	var core *vulpineruntime.AgentSession
 	if err == nil {
 		if id == "" {
-			core, err = h.composition.harness.CreateSession(ctx, foxruntime.Embedded, foxruntime.SessionOptions{WorkDir: h.composition.config.WorkDir})
+			core, err = h.composition.harness.CreateSession(ctx, vulpineruntime.Embedded, vulpineruntime.SessionOptions{WorkDir: h.composition.config.WorkDir})
 		} else {
-			core, err = h.composition.harness.OpenSession(ctx, foxruntime.Embedded, session.ID(id))
+			core, err = h.composition.harness.OpenSession(ctx, vulpineruntime.Embedded, session.ID(id))
 		}
 	}
 	h.mu.Lock()

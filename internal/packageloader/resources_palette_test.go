@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
 )
 
 /* TestPackageSkillDiscoveryExcludesHiddenAndSupportingSkills applies the same discovery boundary to package resources. */

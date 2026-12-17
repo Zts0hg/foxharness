@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/internal/testsupport/runtimecontract"
+	"github.com/Zts0hg/vulpine/internal/testsupport/runtimecontract"
 )
 
 /* ModelExchange is one scripted model step with optional synchronization. */

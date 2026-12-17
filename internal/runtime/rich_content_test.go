@@ -2,7 +2,7 @@ package runtime
 
 import (
 	"encoding/json"
-	"github.com/Zts0hg/foxharness/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/engine"
 	"testing"
 )
 

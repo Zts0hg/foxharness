@@ -8,11 +8,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/effort"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/effort"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
 /* resolveConfig freezes explicit configuration without consulting provider environment or settings. */
@@ -89,21 +89,21 @@ func resolveConfig(config agent.Config) (agent.Config, map[string]llmconfig.Reso
 }
 
 /* resolveOptions selects one configured provider and validates all supported bounds before runtime admission. */
-func (c *composition) resolveOptions(options agent.RunOptions) (llmconfig.ResolvedConfig, foxruntime.RunSpec, error) {
+func (c *composition) resolveOptions(options agent.RunOptions) (llmconfig.ResolvedConfig, vulpineruntime.RunSpec, error) {
 	id := options.Model
 	if id == "" {
 		id = c.config.DefaultModel
 	}
 	model, ok := c.models[id]
 	if !ok {
-		return llmconfig.ResolvedConfig{}, foxruntime.RunSpec{}, fmt.Errorf("model selection %q is unavailable", id)
+		return llmconfig.ResolvedConfig{}, vulpineruntime.RunSpec{}, fmt.Errorf("model selection %q is unavailable", id)
 	}
 	reasoning, err := effort.Validate(model.Protocol, options.Effort)
 	if err != nil {
-		return model, foxruntime.RunSpec{}, err
+		return model, vulpineruntime.RunSpec{}, err
 	}
-	spec := foxruntime.RunSpec{ProviderProtocol: model.Protocol, Model: model.Model, Effort: reasoning, WorkDir: c.config.WorkDir, AllowedTools: intersectTools(c.config.AllowedTools, options.AllowedTools), MaxTurns: options.MaxTurns, TaskTimeout: options.Timeout}
-	profile, err := foxruntime.ResolveProfile(foxruntime.Embedded)
+	spec := vulpineruntime.RunSpec{ProviderProtocol: model.Protocol, Model: model.Model, Effort: reasoning, WorkDir: c.config.WorkDir, AllowedTools: intersectTools(c.config.AllowedTools, options.AllowedTools), MaxTurns: options.MaxTurns, TaskTimeout: options.Timeout}
+	profile, err := vulpineruntime.ResolveProfile(vulpineruntime.Embedded)
 	if err != nil {
 		return model, spec, err
 	}

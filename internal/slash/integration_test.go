@@ -23,23 +23,23 @@ func TestIntegration_DiscoverRegisterLookupExecute(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
 
-	writeIntegrationFile(t, workDir, ".foxharness/commands/review.md", `---
+	writeIntegrationFile(t, workDir, ".vulpine/commands/review.md", `---
 description: "Review code"
 arguments: "scope"
 ---
 Review the following: $scope`)
 
-	writeIntegrationFile(t, workDir, ".foxharness/commands/db/migrate.md", `---
+	writeIntegrationFile(t, workDir, ".vulpine/commands/db/migrate.md", `---
 description: "Run migrations"
 ---
 Migrate now`)
 
-	writeIntegrationFile(t, workDir, ".foxharness/skills/go-test/SKILL.md", `---
+	writeIntegrationFile(t, workDir, ".vulpine/skills/go-test/SKILL.md", `---
 description: "Run tests"
 ---
 Run go tests`)
 
-	writeIntegrationFile(t, userHome, ".foxharness/commands/global.md", "Global helper")
+	writeIntegrationFile(t, userHome, ".vulpine/commands/global.md", "Global helper")
 
 	r := NewRegistry(workDir).WithUserHome(userHome)
 	if err := r.Load(); err != nil {
@@ -71,8 +71,8 @@ Run go tests`)
 func TestIntegration_ProjectOverridesUser(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	writeIntegrationFile(t, userHome, ".foxharness/commands/x.md", "user version")
-	writeIntegrationFile(t, workDir, ".foxharness/commands/x.md", "project version")
+	writeIntegrationFile(t, userHome, ".vulpine/commands/x.md", "user version")
+	writeIntegrationFile(t, workDir, ".vulpine/commands/x.md", "project version")
 
 	r := NewRegistry(workDir).WithUserHome(userHome)
 	if err := r.Load(); err != nil {
@@ -91,7 +91,7 @@ func TestIntegration_ProjectOverridesUser(t *testing.T) {
 func TestIntegration_BuiltinAndFileBasedCoexist(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	writeIntegrationFile(t, workDir, ".foxharness/commands/review.md", "review body")
+	writeIntegrationFile(t, workDir, ".vulpine/commands/review.md", "review body")
 
 	r := NewRegistry(workDir).WithUserHome(userHome)
 	r.Register(&Command{Type: CommandBuiltin, Name: "help", Source: SourceBuiltin, Frontmatter: Frontmatter{UserInvocable: true}})
@@ -112,7 +112,7 @@ func TestIntegration_BuiltinAndFileBasedCoexist(t *testing.T) {
 func TestIntegration_RefreshPicksUpNewFiles(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	commandsDir := filepath.Join(workDir, ".foxharness", "commands")
+	commandsDir := filepath.Join(workDir, ".vulpine", "commands")
 	if err := os.MkdirAll(commandsDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestIntegration_RefreshPicksUpNewFiles(t *testing.T) {
 		t.Fatal("late should not be loaded yet")
 	}
 
-	writeIntegrationFile(t, workDir, ".foxharness/commands/late.md", "late")
+	writeIntegrationFile(t, workDir, ".vulpine/commands/late.md", "late")
 	if err := r.Refresh(); err != nil {
 		t.Fatalf("Refresh: %v", err)
 	}

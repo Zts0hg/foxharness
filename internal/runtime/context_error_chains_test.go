@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/prompt"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/prompt"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 /* failingPromptCollector answers one fixed collection failure. */

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 func writeCall(name, path string) schema.ToolCall {
@@ -23,9 +23,9 @@ func writeCallWithContent(name, path, content string) schema.ToolCall {
 // a memory-directory write sets the flag only when the tool actually succeeded.
 func TestTrackerMarksSuccessOnlyOnNonErrorMemoryWrite(t *testing.T) {
 	workDir := "/work/proj"
-	memDir := workDir + "/.foxharness/memory"
+	memDir := workDir + "/.vulpine/memory"
 	tr := NewTracker(workDir, []string{memDir})
-	call := writeCall("write_file", ".foxharness/memory/user-role.md")
+	call := writeCall("write_file", ".vulpine/memory/user-role.md")
 
 	tr.MarkSuccess(call, schema.ToolResult{IsError: true, Output: "edit old_string mismatch"})
 	if tr.WroteMemory() {
@@ -40,9 +40,9 @@ func TestTrackerMarksSuccessOnlyOnNonErrorMemoryWrite(t *testing.T) {
 
 func TestTrackerMarksSuccessForEditFile(t *testing.T) {
 	workDir := "/work/proj"
-	memDir := workDir + "/.foxharness/projects/key/memory"
+	memDir := workDir + "/.vulpine/projects/key/memory"
 	tr := NewTracker(workDir, []string{memDir})
-	tr.MarkSuccess(writeCall("edit_file", ".foxharness/projects/key/memory/x.md"), schema.ToolResult{})
+	tr.MarkSuccess(writeCall("edit_file", ".vulpine/projects/key/memory/x.md"), schema.ToolResult{})
 	if !tr.WroteMemory() {
 		t.Fatalf("a successful edit_file into the memory dir must set the flag")
 	}
@@ -50,15 +50,15 @@ func TestTrackerMarksSuccessForEditFile(t *testing.T) {
 
 func TestTrackerMarksSuccessForEmptyWriteForgetInMemoryDir(t *testing.T) {
 	workDir := "/work/proj"
-	memDir := filepath.Join(workDir, ".foxharness", "memory")
+	memDir := filepath.Join(workDir, ".vulpine", "memory")
 	tr := NewTracker(workDir, []string{memDir})
 
-	tr.MarkSuccess(writeCallWithContent("write_file", ".foxharness/memory/user-role.md", ""), schema.ToolResult{IsError: true})
+	tr.MarkSuccess(writeCallWithContent("write_file", ".vulpine/memory/user-role.md", ""), schema.ToolResult{IsError: true})
 	if tr.WroteMemory() {
 		t.Fatalf("a failed empty write must not set the flag")
 	}
 
-	tr.MarkSuccess(writeCallWithContent("write_file", ".foxharness/memory/user-role.md", ""), schema.ToolResult{})
+	tr.MarkSuccess(writeCallWithContent("write_file", ".vulpine/memory/user-role.md", ""), schema.ToolResult{})
 	if !tr.WroteMemory() {
 		t.Fatalf("a successful empty write to a memory file must set the flag")
 	}
@@ -66,10 +66,10 @@ func TestTrackerMarksSuccessForEmptyWriteForgetInMemoryDir(t *testing.T) {
 
 func TestTrackerDoesNotTreatNestedEmptyWriteAsForget(t *testing.T) {
 	workDir := "/work/proj"
-	memDir := filepath.Join(workDir, ".foxharness", "memory")
+	memDir := filepath.Join(workDir, ".vulpine", "memory")
 	tr := NewTracker(workDir, []string{memDir})
 
-	tr.MarkSuccess(writeCallWithContent("write_file", ".foxharness/memory/topic/user-role.md", ""), schema.ToolResult{})
+	tr.MarkSuccess(writeCallWithContent("write_file", ".vulpine/memory/topic/user-role.md", ""), schema.ToolResult{})
 	if tr.WroteMemory() {
 		t.Fatalf("nested empty memory writes are not indexed and must not suppress extraction")
 	}
@@ -77,10 +77,10 @@ func TestTrackerDoesNotTreatNestedEmptyWriteAsForget(t *testing.T) {
 
 func TestTrackerDoesNotTreatUnsafeEmptyWriteAsForget(t *testing.T) {
 	workDir := "/work/proj"
-	memDir := filepath.Join(workDir, ".foxharness", "memory")
+	memDir := filepath.Join(workDir, ".vulpine", "memory")
 	tr := NewTracker(workDir, []string{memDir})
 
-	tr.MarkSuccess(writeCallWithContent("write_file", ".foxharness/memory/BadName.md", ""), schema.ToolResult{})
+	tr.MarkSuccess(writeCallWithContent("write_file", ".vulpine/memory/BadName.md", ""), schema.ToolResult{})
 	if tr.WroteMemory() {
 		t.Fatalf("unsafe memory filenames are not indexed and must not suppress extraction")
 	}
@@ -121,7 +121,7 @@ func TestTrackerDoesNotFlagNestedMemoryWrite(t *testing.T) {
 }
 
 func TestTrackerIgnoresNonMemoryAndNonWriteSuccess(t *testing.T) {
-	memDir := "/home/dev/.foxharness/memory"
+	memDir := "/home/dev/.vulpine/memory"
 	tr := NewTracker("/work/proj", []string{memDir})
 
 	// Successful write outside the memory dir.
@@ -140,7 +140,7 @@ func TestTrackerIgnoresNonMemoryAndNonWriteSuccess(t *testing.T) {
 }
 
 func TestTrackerCallHasNoPath(t *testing.T) {
-	tr := NewTracker("/work/proj", []string{"/home/dev/.foxharness/memory"})
+	tr := NewTracker("/work/proj", []string{"/home/dev/.vulpine/memory"})
 	args, _ := json.Marshal(map[string]string{})
 	tr.MarkSuccess(schema.ToolCall{ID: "c", Name: "write_file", Arguments: args}, schema.ToolResult{})
 	if tr.WroteMemory() {
@@ -156,11 +156,11 @@ func TestTrackerCallHasNoPath(t *testing.T) {
 // the mutual-exclusion flag and suppress extraction (P2-2/P2-B).
 func TestTrackerAbsoluteMemoryPathMatchesFileToolResolution(t *testing.T) {
 	workDir := "/work/proj"
-	memDir := "/home/dev/.foxharness/projects/key/memory"
+	memDir := "/home/dev/.vulpine/projects/key/memory"
 	tr := NewTracker(workDir, []string{memDir})
 
 	// The tool would write filepath.Join(workDir, "/home/.../x.md") =
-	// /work/proj/home/dev/.foxharness/projects/key/memory/x.md (NOT memDir).
+	// /work/proj/home/dev/.vulpine/projects/key/memory/x.md (NOT memDir).
 	tr.MarkSuccess(writeCall("write_file", filepath.Join(memDir, "x.md")), schema.ToolResult{})
 	if tr.WroteMemory() {
 		t.Fatalf("an absolute memory path must be classified by where the tool writes (under workDir), not flagged as a memory write")

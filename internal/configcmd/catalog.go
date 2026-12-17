@@ -1,6 +1,6 @@
 package configcmd
 
-import "github.com/Zts0hg/foxharness/internal/llmconfig"
+import "github.com/Zts0hg/vulpine/internal/llmconfig"
 
 // Preset is a built-in provider template used to pre-fill the add wizard. It is
 // ordinary data: the wizard copies its fields into a llmconfig.Profile, and no

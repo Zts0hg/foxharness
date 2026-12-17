@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="foxharness" width="100%">
+  <img src="assets/banner.png" alt="vulpine" width="100%">
 </p>
 
 <p align="center">
@@ -11,20 +11,20 @@
   <a href="https://opensource.org/licenses/AGPL-3.0"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge" alt="License"></a>
 </p>
 
-foxharness は Go 言語で作られた AI コーディングアシスタントです。ターミナル上で動作し、現在のプロジェクトを読み込んでローカルツールを呼び出すことができます。複数回の実行にわたってセッション履歴を保持し、リッチなインタラクティブターミナル UI（TUI）を提供します。
+vulpine は Go 言語で作られた AI コーディングアシスタントです。ターミナル上で動作し、現在のプロジェクトを読み込んでローカルツールを呼び出すことができます。複数回の実行にわたってセッション履歴を保持し、リッチなインタラクティブターミナル UI（TUI）を提供します。
 
-デフォルトのコマンド名は `fox` です。
+デフォルトのコマンド名は `vulpine` です。
 
 ## 機能
 
-- インタラクティブ TUI：プロジェクトディレクトリで `fox` を実行するだけで、継続的な対話が可能です。
-- ワンショット CLI モード：`fox exec` または `fox -p` で単一タスクを素早く実行できます。
+- インタラクティブ TUI：プロジェクトディレクトリで `vulpine` を実行するだけで、継続的な対話が可能です。
+- ワンショット CLI モード：`vulpine exec` または `vulpine -p` で単一タスクを素早く実行できます。
 - セッションの継続性：複数回の実行で同じセッションとメッセージ履歴を共有します。
 - プロジェクト指示：ワークスペース内の `AGENTS.md` を自動的に読み込み、プロジェクトのガイドラインとして反映します。
-- スキルとスラッシュコマンド：`.foxharness/` ディレクトリ配下のネイティブ形式に加え、`.claude/` ディレクトリ配下の Claude Code 互換形式にも対応します。
+- スキルとスラッシュコマンド：`.vulpine/` ディレクトリ配下のネイティブ形式に加え、`.claude/` ディレクトリ配下の Claude Code 互換形式にも対応します。
 - Formal Plan モード：実装前に計画を明示的に作成、修正、承認し、計画と実行チェックリストをセッション内に保存します。
 - ツール実行：ファイルの読み書き、ファジー編集、Bash コマンドの実行、サブエージェントへのタスク委譲をサポートします。
-- ローカルトレースデータ：`~/.foxharness` 配下に会話記録、パフォーマンスメトリクス、トレース、実行メタデータを保存します。
+- ローカルトレースデータ：`~/.vulpine` 配下に会話記録、パフォーマンスメトリクス、トレース、実行メタデータを保存します。
 
 ## インストール
 
@@ -33,30 +33,31 @@ foxharness は Go 言語で作られた AI コーディングアシスタント�
 macOS または Linux では、次のコマンドで最新リリースをインストールできます：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh
 ```
 
 インストーラーは OS とアーキテクチャを自動検出し、ダウンロードした
-アーカイブを検証して、`sudo` を使わずに `~/.local/bin/fox` へ
+アーカイブを検証して、`sudo` を使わずに `~/.local/bin/vulpine` へ
 インストールします。必要に応じて、このディレクトリをシェルの `PATH` に
 追加します。
 
-バージョンを固定してインストールする場合：
+バージョンを指定するには、[リリース一覧](https://github.com/Zts0hg/vulpine/releases)でお使いの環境向けの `vulpine_*` アーカイブと対応する `.sha256` ファイルがあるリリースを選び、以下の例の `vX.Y.Z` をそのタグに置き換えてください。
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | sh -s -- --version v0.1.30
+tag=vX.Y.Z
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --version "$tag"
 ```
 
 インストール先を指定する場合：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | sh -s -- --install-dir "$HOME/bin"
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --install-dir "$HOME/bin"
 ```
 
 シェルの設定ファイルにある `PATH` を変更しない場合：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | sh -s -- --no-modify-path
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | sh -s -- --no-modify-path
 ```
 
 パイプラインで環境変数を使う場合は、右側の `sh` プロセスに指定して
@@ -64,63 +65,64 @@ curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install
 インストーラーからは参照できません：
 
 ```sh
-curl -fsSL https://github.com/Zts0hg/foxharness/releases/latest/download/install.sh | FOX_VERSION=v0.1.30 FOX_INSTALL_DIR="$HOME/bin" FOX_NO_MODIFY_PATH=1 sh
+tag=vX.Y.Z
+curl -fsSL https://github.com/Zts0hg/vulpine/releases/latest/download/install.sh | VULPINE_VERSION="$tag" VULPINE_INSTALL_DIR="$HOME/bin" VULPINE_NO_MODIFY_PATH=1 sh
 ```
 
-対応する環境変数は `FOX_VERSION`、`FOX_INSTALL_DIR`、
-`FOX_NO_MODIFY_PATH` です。コマンドラインオプションは環境変数より優先されます。
+対応する環境変数は `VULPINE_VERSION`、`VULPINE_INSTALL_DIR`、
+`VULPINE_NO_MODIFY_PATH` です。コマンドラインオプションは環境変数より優先されます。
 
 ### Release バイナリを手動でインストール
 
 以下のページから、お使いのプラットフォームに合ったバイナリをダウンロードしてください：
 
 ```text
-https://github.com/Zts0hg/foxharness/releases
+https://github.com/Zts0hg/vulpine/releases
 ```
 
 macOS Apple Silicon：
 
 ```bash
-curl -fL https://github.com/Zts0hg/foxharness/releases/latest/download/fox_darwin_arm64.tar.gz | tar xz
-chmod +x fox
-sudo mv fox /usr/local/bin/fox
+curl -fL https://github.com/Zts0hg/vulpine/releases/latest/download/vulpine_darwin_arm64.tar.gz | tar xz
+chmod +x vulpine
+sudo mv vulpine /usr/local/bin/vulpine
 ```
 
 macOS Intel：
 
 ```bash
-curl -fL https://github.com/Zts0hg/foxharness/releases/latest/download/fox_darwin_amd64.tar.gz | tar xz
-chmod +x fox
-sudo mv fox /usr/local/bin/fox
+curl -fL https://github.com/Zts0hg/vulpine/releases/latest/download/vulpine_darwin_amd64.tar.gz | tar xz
+chmod +x vulpine
+sudo mv vulpine /usr/local/bin/vulpine
 ```
 
 Linux amd64：
 
 ```bash
-curl -fL https://github.com/Zts0hg/foxharness/releases/latest/download/fox_linux_amd64.tar.gz | tar xz
-chmod +x fox
-sudo mv fox /usr/local/bin/fox
+curl -fL https://github.com/Zts0hg/vulpine/releases/latest/download/vulpine_linux_amd64.tar.gz | tar xz
+chmod +x vulpine
+sudo mv vulpine /usr/local/bin/vulpine
 ```
 
 Linux arm64：
 
 ```bash
-curl -fL https://github.com/Zts0hg/foxharness/releases/latest/download/fox_linux_arm64.tar.gz | tar xz
-chmod +x fox
-sudo mv fox /usr/local/bin/fox
+curl -fL https://github.com/Zts0hg/vulpine/releases/latest/download/vulpine_linux_arm64.tar.gz | tar xz
+chmod +x vulpine
+sudo mv vulpine /usr/local/bin/vulpine
 ```
 
 Windows ユーザーはリリースページから以下のいずれかのアーカイブをダウンロードできます：
 
-- `fox_windows_amd64.zip`
-- `fox_windows_arm64.zip`
+- `vulpine_windows_amd64.zip`
+- `vulpine_windows_arm64.zip`
 
-展開後、`fox.exe` があるディレクトリを `PATH` 環境変数に追加してください。
+展開後、`vulpine.exe` があるディレクトリを `PATH` 環境変数に追加してください。
 
 macOS で Gatekeeper がダウンロードしたバイナリの実行をブロックする場合は、検疫フラグを削除してください：
 
 ```bash
-xattr -d com.apple.quarantine /usr/local/bin/fox
+xattr -d com.apple.quarantine /usr/local/bin/vulpine
 ```
 
 ### ソースからビルドしてインストール
@@ -128,29 +130,29 @@ xattr -d com.apple.quarantine /usr/local/bin/fox
 Go 1.25 以降が必要です。
 
 ```bash
-go install github.com/Zts0hg/foxharness/cmd/fox@latest
+go install github.com/Zts0hg/vulpine/cmd/vulpine@latest
 ```
 
 `$GOPATH/bin` が `PATH` に含まれていることを確認してください。
 
 ## 設定
 
-foxharness は組み込みの LLM provider を選びません。`fox` を実行する前に、
-ユーザー設定 `~/.foxharness/settings.json` に provider profile を設定してください。
+vulpine は組み込みの LLM provider を選びません。`vulpine` を実行する前に、
+ユーザー設定 `~/.vulpine/settings.json` に provider profile を設定してください。
 
 最も簡単な方法は、対話式ウィザードで profile を自動書き込みすることです：
 
 ```bash
-fox config
+vulpine config
 ```
 
-`fox config` は組み込みプリセット（OpenAI、Anthropic、Zhipu、DeepSeek、
+`vulpine config` は組み込みプリセット（OpenAI、Anthropic、Zhipu、DeepSeek、
 Moonshot、Qwen、MiniMax、Groq、Mistral、xAI、OpenRouter、ローカル Ollama）
 からの選択、または完全なカスタム入力を案内します。API キー環境変数の設定を
-検証し、接続テストを任意で行い、profile を保存します。`fox config list` で
-設定済み profile を一覧表示、`fox config default <名前>` で既定 provider を
-切替えできます。provider 未設定のまま `fox` を起動すると、エラーが
-`fox config` を指し示します。
+検証し、接続テストを任意で行い、profile を保存します。`vulpine config list` で
+設定済み profile を一覧表示、`vulpine config default <名前>` で既定 provider を
+切替えできます。provider 未設定のまま `vulpine` を起動すると、エラーが
+`vulpine config` を指し示します。
 
 ファイルを直接編集することもできます：
 
@@ -184,8 +186,8 @@ Moonshot、Qwen、MiniMax、Groq、Mistral、xAI、OpenRouter、ローカル Oll
 }
 ```
 
-設定は CLI フラグ、`FOXHARNESS_LLM_*` 環境変数、
-`~/.foxharness/settings.json`、デフォルトなし、の順で解決されます。必須の
+設定は CLI フラグ、`VULPINE_LLM_*` 環境変数、
+`~/.vulpine/settings.json`、デフォルトなし、の順で解決されます。必須の
 LLM 設定が不足している場合は、明確なエラーで起動に失敗します。
 
 通常の認証情報には `api_key_env` を使い、シークレットをシェルやシークレット
@@ -198,10 +200,10 @@ export OPENAI_API_KEY="your-api-key"
 リトライとタイムアウトのオプション設定：
 
 ```bash
-export FOXHARNESS_LLM_MAX_ATTEMPTS=4
-export FOXHARNESS_LLM_RETRY_INITIAL_DELAY=750ms
-export FOXHARNESS_LLM_RETRY_MAX_DELAY=8s
-export FOXHARNESS_LLM_REQUEST_TIMEOUT=60s
+export VULPINE_LLM_MAX_ATTEMPTS=4
+export VULPINE_LLM_RETRY_INITIAL_DELAY=750ms
+export VULPINE_LLM_RETRY_MAX_DELAY=8s
+export VULPINE_LLM_REQUEST_TIMEOUT=60s
 ```
 
 ### Provider Profiles と Protocol
@@ -209,16 +211,16 @@ export FOXHARNESS_LLM_REQUEST_TIMEOUT=60s
 名前付き profile を切り替えるには `-llm-provider` を使います：
 
 ```bash
-fox exec -llm-provider local "このプロジェクトに潜在的なバグがないか調べて"
+vulpine exec -llm-provider local "このプロジェクトに潜在的なバグがないか調べて"
 ```
 
 実行ごとに互換アダプターだけを上書きする場合は `-protocol` を使います：
 
 ```bash
-fox exec -protocol claude -base-url https://api.anthropic.com -model claude-sonnet-4-20250514 -api-key-env ANTHROPIC_API_KEY "このプロジェクトに潜在的なバグがないか調べて"
+vulpine exec -protocol claude -base-url https://api.anthropic.com -model claude-sonnet-4-20250514 -api-key-env ANTHROPIC_API_KEY "このプロジェクトに潜在的なバグがないか調べて"
 ```
 
-foxharness に `-provider` フラグはありません。flag の位置に置かれた場合は
+vulpine に `-provider` フラグはありません。flag の位置に置かれた場合は
 未知の flag として扱われます。provider profile の選択には `-llm-provider`、
 OpenAI/Claude 互換性の選択には `-protocol` を使ってください。
 
@@ -229,7 +231,7 @@ OpenAI/Claude 互換性の選択には `-protocol` を使ってください。
 | システムプロンプト | `system` ロールのメッセージとして送信。 | トップレベルの `system` フィールドで送信。 |
 | ツール呼び出し | アシスタントメッセージに `tool_calls` を含む。ツールの結果は `tool` ロールのメッセージとして返す。 | アシスタントのメッセージ内容に `tool_use` ブロックを含む。ツールの結果はユーザーメッセージ内の `tool_result` ブロックとして返す。 |
 | ツール Schema | 関数のパラメータを `tools[].function.parameters` の中にネストして指定。 | 入力 Schema を `tools[].input_schema` フィールドで送信。 |
-| レスポンス内容 | テキストとツール呼び出しがアシスタントメッセージの別々のフィールドに分かれている。 | テキストとツール呼び出しが混在するコンテンツブロックとして返り、フレームワークが foxharness のメッセージ形式に統一して変換する。 |
+| レスポンス内容 | テキストとツール呼び出しがアシスタントメッセージの別々のフィールドに分かれている。 | テキストとツール呼び出しが混在するコンテンツブロックとして返り、フレームワークが vulpine のメッセージ形式に統一して変換する。 |
 
 ## クイックスタート
 
@@ -237,31 +239,31 @@ OpenAI/Claude 互換性の選択には `-protocol` を使ってください。
 
 ```bash
 cd /path/to/your/project
-fox
+vulpine
 ```
 
 プロジェクトパスを直接指定することもできます：
 
 ```bash
-fox -C /path/to/your/project
+vulpine -C /path/to/your/project
 ```
 
 単発タスクを実行して結果を出力：
 
 ```bash
-fox exec "このプロジェクトに潜在する問題がないか調べて"
+vulpine exec "このプロジェクトに潜在する問題がないか調べて"
 ```
 
 スクリプトでの利用に便利な、非対話型のプリントモードにも対応しています：
 
 ```bash
-fox -p "このプロジェクトのアーキテクチャをまとめて"
+vulpine -p "このプロジェクトのアーキテクチャをまとめて"
 ```
 
 標準入力からタスクを読み込むことも可能です：
 
 ```bash
-echo "テストを実行して、失敗したケースを説明して" | fox exec -
+echo "テストを実行して、失敗したケースを説明して" | vulpine exec -
 ```
 
 ## TUI の操作方法
@@ -294,9 +296,9 @@ TUI でのキーボードショートカット：
 ## コマンドラインでの使い方
 
 ```bash
-fox [オプション] [プロンプト]       # インタラクティブ TUI を起動
-fox exec [オプション] [プロンプト]  # 単発タスクを実行して結果を出力
-fox -p [オプション] [プロンプト]    # 単発タスクを実行して結果を出力
+vulpine [オプション] [プロンプト]       # インタラクティブ TUI を起動
+vulpine exec [オプション] [プロンプト]  # 単発タスクを実行して結果を出力
+vulpine -p [オプション] [プロンプト]    # 単発タスクを実行して結果を出力
 ```
 
 主なオプション：
@@ -321,16 +323,16 @@ fox -p [オプション] [プロンプト]    # 単発タスクを実行して�
 使用例：
 
 ```bash
-fox exec "コードの確認だけして、ファイルは変更しないで"
-fox exec -continue "前回見つかったバグを修正して"
-fox exec -session 20260517-192517-a504c5 "このセッションを続けて、今の進捗をまとめて"
-fox exec -llm-provider local "このプロジェクトにテストを追加して"
-fox exec -llm-provider primary -model gpt-4.1 "このプロジェクトのアーキテクチャをまとめて"
+vulpine exec "コードの確認だけして、ファイルは変更しないで"
+vulpine exec -continue "前回見つかったバグを修正して"
+vulpine exec -session 20260517-192517-a504c5 "このセッションを続けて、今の進捗をまとめて"
+vulpine exec -llm-provider local "このプロジェクトにテストを追加して"
+vulpine exec -llm-provider primary -model gpt-4.1 "このプロジェクトのアーキテクチャをまとめて"
 ```
 
 ## プロジェクト指示
 
-foxharness はプロジェクトルートの以下のファイルから、プロジェクト固有の指示を読み込みます：
+vulpine はプロジェクトルートの以下のファイルから、プロジェクト固有の指示を読み込みます：
 
 ```text
 AGENTS.md
@@ -356,25 +358,25 @@ AGENTS.md
 
 ## スラッシュコマンドとスキル
 
-foxharness はネイティブの foxharness ディレクトリと Claude Code 互換ディレクトリの両方から、プロジェクトレベルおよびユーザーレベルのスラッシュコマンドを読み込みます：
+vulpine はネイティブの vulpine ディレクトリと Claude Code 互換ディレクトリの両方から、プロジェクトレベルおよびユーザーレベルのスラッシュコマンドを読み込みます：
 
 ```text
-.foxharness/commands/<command>.md
-.foxharness/skills/<skill-name>/SKILL.md
+.vulpine/commands/<command>.md
+.vulpine/skills/<skill-name>/SKILL.md
 .claude/commands/<command>.md
 .claude/skills/<skill-name>/SKILL.md
-~/.foxharness/commands/<command>.md
-~/.foxharness/skills/<skill-name>/SKILL.md
+~/.vulpine/commands/<command>.md
+~/.vulpine/skills/<skill-name>/SKILL.md
 ~/.claude/commands/<command>.md
 ~/.claude/skills/<skill-name>/SKILL.md
 ```
 
-プロジェクトレベルのコマンドがユーザーレベルのコマンドより優先されます。同じレベルでは、`.foxharness` のコマンドが同名の `.claude` コマンドより優先されます。
+プロジェクトレベルのコマンドがユーザーレベルのコマンドより優先されます。同じレベルでは、`.vulpine` のコマンドが同名の `.claude` コマンドより優先されます。
 
 プロンプト内で `$skill-name` を使ってスキルを呼び出せます：
 
 ```bash
-fox exec "Use $go-refactor to refactor internal/session"
+vulpine exec "Use $go-refactor to refactor internal/session"
 ```
 
 `SKILL.md` の先頭には、オプションで frontmatter メタデータを記述できます：
@@ -393,7 +395,7 @@ Follow the existing package boundaries and preserve public APIs unless asked.
 セッションデータはプロジェクトディレクトリの外に保存されます：
 
 ```text
-~/.foxharness/projects/<encoded-workdir>/sessions/<session-id>/
+~/.vulpine/projects/<encoded-workdir>/sessions/<session-id>/
 ```
 
 各セッションには複数回の実行記録を含めることができます：
@@ -419,8 +421,8 @@ Formal Plan モードでは、最後に送信した計画を現在のセッシ�
 リポジトリをクローン：
 
 ```bash
-git clone https://github.com/Zts0hg/foxharness.git
-cd foxharness
+git clone https://github.com/Zts0hg/vulpine.git
+cd vulpine
 ```
 
 テストを実行：
@@ -438,34 +440,34 @@ gofmt -w ./cmd ./internal
 ソースから直接実行：
 
 ```bash
-go run ./cmd/fox
-go run ./cmd/fox exec "現在のプロジェクトをチェックして"
+go run ./cmd/vulpine
+go run ./cmd/vulpine exec "現在のプロジェクトをチェックして"
 ```
 
-`fox/` ディレクトリには公開 Go パッケージが入っています。リポジトリのルートで次のコマンドを実行すると、CLI を `bin/` にビルドして対話セッションを開始できます。
+`vulpine/` ディレクトリには公開 Go パッケージが入っています。リポジトリのルートで次のコマンドを実行すると、CLI を `bin/` にビルドして対話セッションを開始できます。
 
 ```bash
 mkdir -p ./bin
-go build -trimpath -ldflags="-s -w" -o ./bin/fox ./cmd/fox
-./bin/fox
+go build -trimpath -ldflags="-s -w" -o ./bin/vulpine ./cmd/vulpine
+./bin/vulpine
 ```
 
-開発版（`foxdev`）をインストール：
+開発版（`vulpinedev`）をインストール：
 
-現在のブランチをビルドして、リリース版の `fox` と並存するグローバルな `foxdev` バイナリを作成します。これにより、開発中の foxharness を任意のプロジェクトディレクトリで実行してテストできます：
+現在のブランチをビルドして、リリース版の `vulpine` と並存するグローバルな `vulpinedev` バイナリを作成します。これにより、開発中の vulpine を任意のプロジェクトディレクトリで実行してテストできます：
 
 ```bash
-./scripts/install-foxdev.sh                  # /usr/local/bin にインストール（sudo が必要な場合あり）
-sudo ./scripts/install-foxdev.sh             # /usr/local/bin に権限エラーなく書き込む
-PREFIX=~/go/bin ./scripts/install-foxdev.sh  # sudo 無しでインストール（~/go/bin を PATH に設定する必要あり）
-./scripts/install-foxdev.sh --check          # ビルド前に `go test ./...` を実行
+./scripts/install-vulpinedev.sh                  # /usr/local/bin にインストール（sudo が必要な場合あり）
+sudo ./scripts/install-vulpinedev.sh             # /usr/local/bin に権限エラーなく書き込む
+PREFIX=~/go/bin ./scripts/install-vulpinedev.sh  # sudo 無しでインストール（~/go/bin を PATH に設定する必要あり）
+./scripts/install-vulpinedev.sh --check          # ビルド前に `go test ./...` を実行
 ```
 
-`fox` はリリース版のまま、`foxdev` は最後にビルドしたブランチに追従します —— `git switch feat/x && ./scripts/install-foxdev.sh` で更新できます。`foxdev` にも `fox` と同じ `ZHIPU_API_KEY` が必要です。
+`vulpine` はリリース版のまま、`vulpinedev` は最後にビルドしたブランチに追従します —— `git switch feat/x && ./scripts/install-vulpinedev.sh` で更新できます。`vulpinedev` にも `vulpine` と同じ `ZHIPU_API_KEY` が必要です。
 
 ## ライセンス
 
-foxharness は GNU Affero General Public License v3.0 以降（`AGPL-3.0-or-later`）でライセンスされています。
+vulpine は GNU Affero General Public License v3.0 以降（`AGPL-3.0-or-later`）でライセンスされています。
 
 商用利用は可能ですが、変更版をネットワークサービスとして配布・提供する場合は、同じライセンスの下で公開する必要があります。
 
@@ -480,7 +482,7 @@ GitHub Actions のリリースワークフローは、以下のプラットフ�
 - Windows amd64
 - Windows arm64
 
-各リリースでは、バージョン付きアーカイブ（例：`fox_vX.Y.Z_linux_amd64.tar.gz`）と、固定名の最新版アーカイブ（例：`fox_linux_amd64.tar.gz`）の両方がアップロードされます。
+各リリースでは、バージョン付きアーカイブ（例：`vulpine_vX.Y.Z_linux_amd64.tar.gz`）と、固定名の最新版アーカイブ（例：`vulpine_linux_amd64.tar.gz`）の両方がアップロードされます。
 
 最新のリモート `main` ブランチから次のパッチバージョンをリリースする場合：
 

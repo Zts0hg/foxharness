@@ -3,8 +3,8 @@ package checkpoint
 import (
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 // IsSynthetic returns true for non-meaningful messages such as progress,

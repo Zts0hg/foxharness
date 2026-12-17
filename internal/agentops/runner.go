@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 )
 
 // Messenger abstracts the ability to send a plain-text message to a chat

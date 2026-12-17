@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 )
 
-func newCloseTestRunner(t *testing.T, closeSession func(*foxruntime.AgentSession, time.Duration) error) (*Runner, *Case) {
+func newCloseTestRunner(t *testing.T, closeSession func(*vulpineruntime.AgentSession, time.Duration) error) (*Runner, *Case) {
 	t.Helper()
 	fixture := t.TempDir()
 	if err := os.WriteFile(filepath.Join(fixture, "input.txt"), []byte("source"), 0o600); err != nil {
@@ -33,7 +33,7 @@ func newCloseTestRunner(t *testing.T, closeSession func(*foxruntime.AgentSession
  * policy: a session-close or recovery failure is recorded as evidence but
  * never flips a completed repeat or aborts the remaining repeats. */
 func TestBenchmarkCloseFailureKeepsCompletedVerdict(t *testing.T) {
-	runner, c := newCloseTestRunner(t, func(*foxruntime.AgentSession, time.Duration) error {
+	runner, c := newCloseTestRunner(t, func(*vulpineruntime.AgentSession, time.Duration) error {
 		return errors.New("close unavailable")
 	})
 	result, err := runner.RunRepeat(context.Background(), c, 1)
@@ -56,7 +56,7 @@ func TestBenchmarkCloseFailureKeepsCompletedVerdict(t *testing.T) {
  * policy: the close window after a finished run must not convert an
  * already-completed repeat into cancelled or timed out. */
 func TestBenchmarkCloseWindowDoesNotConsumeCompletedRun(t *testing.T) {
-	runner, c := newCloseTestRunner(t, func(_ *foxruntime.AgentSession, timeout time.Duration) error {
+	runner, c := newCloseTestRunner(t, func(_ *vulpineruntime.AgentSession, timeout time.Duration) error {
 		time.Sleep(700 * time.Millisecond)
 		_ = timeout
 		return nil

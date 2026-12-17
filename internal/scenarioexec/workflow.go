@@ -11,9 +11,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 /* Worker is the existing process transport's narrow workflow invocation port. */

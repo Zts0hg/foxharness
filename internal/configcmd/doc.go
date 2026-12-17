@@ -1,4 +1,4 @@
-// Package configcmd implements the interactive `fox config` subcommand and the
+// Package configcmd implements the interactive `vulpine config` subcommand and the
 // first-run onboarding guidance shown when no LLM provider is configured.
 //
 // The wizard guides a user through adding an LLM provider profile, using a

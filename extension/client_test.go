@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/agent"
+	"github.com/Zts0hg/vulpine/agent"
 )
 
 /* TestClientPreservesBoundedRawJSON exercises request, notification and response encoding on one peer. */

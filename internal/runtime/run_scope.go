@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 /* RunScopeSnapshot is the immutable diagnostic view of one admitted run. */

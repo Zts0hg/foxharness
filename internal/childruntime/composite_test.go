@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/mcpintegration"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/packageloader"
-	"github.com/Zts0hg/foxharness/internal/subagent"
-	"github.com/Zts0hg/foxharness/internal/testsupport/mcpfixture"
+	"github.com/Zts0hg/vulpine/internal/mcpintegration"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/packageloader"
+	"github.com/Zts0hg/vulpine/internal/subagent"
+	"github.com/Zts0hg/vulpine/internal/testsupport/mcpfixture"
 )
 
 /* TestChildCompositeServicesPreserveMCPAndCeilings covers T016-S01/S03/S04. */

@@ -8,9 +8,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Zts0hg/foxharness/internal/effort"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/effort"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/schema"
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/packages/param"
@@ -76,7 +76,7 @@ func newOpenAIProviderWithRetry(config llmconfig.ResolvedConfig, retry RetryConf
 
 func newOpenAIClient(options ...option.RequestOption) openai.Client {
 	// openai.NewClient prepends OPENAI_* environment defaults. Build only the
-	// chat service from explicit options so foxharness owns provider resolution.
+	// chat service from explicit options so vulpine owns provider resolution.
 	client := openai.Client{Options: options}
 	client.Chat = openai.NewChatService(options...)
 	return client

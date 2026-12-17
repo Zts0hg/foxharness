@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/mcpconfig"
-	"github.com/Zts0hg/foxharness/internal/toolprotocol"
+	"github.com/Zts0hg/vulpine/internal/mcpconfig"
+	"github.com/Zts0hg/vulpine/internal/toolprotocol"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

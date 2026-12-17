@@ -1,6 +1,6 @@
 package agentops
 
-import "github.com/Zts0hg/foxharness/internal/agentops/logsearch"
+import "github.com/Zts0hg/vulpine/internal/agentops/logsearch"
 
 /* LogSearchTool retains the AgentOps-owned public capability name. */
 type LogSearchTool = logsearch.Tool

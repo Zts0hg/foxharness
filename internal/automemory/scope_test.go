@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 func TestScopeForType(t *testing.T) {
@@ -25,13 +25,13 @@ func TestDirsResolveTwoTiers(t *testing.T) {
 	workDir := "/Users/dev/code/widget"
 	dirs := NewDirs(home, workDir)
 
-	wantUser := filepath.Join(home, ".foxharness", "memory")
+	wantUser := filepath.Join(home, ".vulpine", "memory")
 	if got := dirs.Dir(ScopeUserGlobal); got != wantUser {
 		t.Fatalf("user-global dir = %q, want %q", got, wantUser)
 	}
 
 	key := session.EncodeProjectPath(workDir)
-	wantProject := filepath.Join(home, ".foxharness", "projects", key, "memory")
+	wantProject := filepath.Join(home, ".vulpine", "projects", key, "memory")
 	if got := dirs.Dir(ScopeProject); got != wantProject {
 		t.Fatalf("project dir = %q, want %q", got, wantProject)
 	}

@@ -28,7 +28,7 @@ type RemoteFlowConfig struct {
 }
 
 // AutodevConfig is the resolved configuration for one autodev run, loaded
-// from .foxharness/autodev.yml with defaults applied for any missing file
+// from .vulpine/autodev.yml with defaults applied for any missing file
 // or key (REQ-023).
 type AutodevConfig struct {
 	BacklogFile        string
@@ -99,14 +99,14 @@ func validateConcurrencyNode(node yaml.Node) error {
 	return nil
 }
 
-// Load reads .foxharness/autodev.yml under repoRoot and returns the resolved
+// Load reads .vulpine/autodev.yml under repoRoot and returns the resolved
 // AutodevConfig. A missing file applies all defaults; a present file fills
 // only the keys it sets. The test gate cannot be disabled (gate floor), and
 // auto_merge can never be enabled (REQ-018, REQ-020).
 func Load(repoRoot string) (AutodevConfig, error) {
 	cfg := defaultConfig(repoRoot)
 
-	data, err := os.ReadFile(filepath.Join(repoRoot, ".foxharness", "autodev.yml"))
+	data, err := os.ReadFile(filepath.Join(repoRoot, ".vulpine", "autodev.yml"))
 	if os.IsNotExist(err) {
 		return cfg, nil
 	}

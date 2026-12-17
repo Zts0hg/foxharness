@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/benchmark"
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
-	"github.com/Zts0hg/foxharness/internal/session"
+	"github.com/Zts0hg/vulpine/internal/benchmark"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/session"
 )
 
 func TestBuildBenchmarkRegistryIncludesTodoTools(t *testing.T) {
@@ -39,11 +39,11 @@ func TestBenchmarkSourceHasNoLegacyPlannerPrepass(t *testing.T) {
 
 func TestResolveBenchmarkLLMConfigUsesScopedEnvironment(t *testing.T) {
 	got, err := resolveBenchmarkLLMConfig(t.TempDir(), mapEnv{
-		"FOXHARNESS_LLM_PROTOCOL": "openai",
-		"FOXHARNESS_LLM_BASE_URL": "http://127.0.0.1:11434/v1",
-		"FOXHARNESS_LLM_MODEL":    "local-model",
-		"FOXHARNESS_LLM_AUTH":     llmconfig.AuthNone,
-		"ZHIPU_API_KEY":           "legacy-key",
+		"VULPINE_LLM_PROTOCOL": "openai",
+		"VULPINE_LLM_BASE_URL": "http://127.0.0.1:11434/v1",
+		"VULPINE_LLM_MODEL":    "local-model",
+		"VULPINE_LLM_AUTH":     llmconfig.AuthNone,
+		"ZHIPU_API_KEY":        "legacy-key",
 	}.Lookup)
 	if err != nil {
 		t.Fatalf("resolveBenchmarkLLMConfig() error = %v", err)
@@ -58,7 +58,7 @@ func TestResolveBenchmarkLLMConfigUsesScopedEnvironment(t *testing.T) {
 
 func TestResolveBenchmarkLLMConfigMissingConfigDoesNotMentionLegacyDefaults(t *testing.T) {
 	_, err := resolveBenchmarkLLMConfig(t.TempDir(), mapEnv{
-		"FOX_MODEL":     "legacy-model",
+		"VULPINE_MODEL": "legacy-model",
 		"ZHIPU_API_KEY": "legacy-key",
 	}.Lookup)
 	if err == nil {
@@ -70,10 +70,10 @@ func TestResolveBenchmarkLLMConfigMissingConfigDoesNotMentionLegacyDefaults(t *t
 }
 
 func TestBuildHarnessReportsRuntimeFidelity(t *testing.T) {
-	t.Setenv("FOXHARNESS_LLM_PROTOCOL", "openai")
-	t.Setenv("FOXHARNESS_LLM_BASE_URL", "http://127.0.0.1:11434/v1")
-	t.Setenv("FOXHARNESS_LLM_MODEL", "local-model")
-	t.Setenv("FOXHARNESS_LLM_AUTH", llmconfig.AuthNone)
+	t.Setenv("VULPINE_LLM_PROTOCOL", "openai")
+	t.Setenv("VULPINE_LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+	t.Setenv("VULPINE_LLM_MODEL", "local-model")
+	t.Setenv("VULPINE_LLM_AUTH", llmconfig.AuthNone)
 
 	harness, err := buildHarness(context.Background(), t.TempDir(), &benchmark.Case{ID: "case-1", MaxTurns: 1})
 	if err != nil {

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/autodev"
+	"github.com/Zts0hg/vulpine/internal/autodev"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -132,9 +132,9 @@ func TestUIAUT004ReporterMapsCompleteOrderedEventStream(t *testing.T) {
 		{operationID: 42, role: "tool", title: "call bash", body: "Bash (git status)", status: "Calling tool: bash"},
 		{operationID: 42, role: "tool", title: "result bash", body: "failed", status: "Tool failed: bash", err: true},
 		{operationID: 42, role: "tool", title: "result bash", body: "ok", status: "Tool complete: bash"},
-		{operationID: 42, role: "assistant", title: "foxharness", body: "plain", status: "Assistant responded"},
+		{operationID: 42, role: "assistant", title: "vulpine", body: "plain", status: "Assistant responded"},
 		{operationID: 42, role: "assistant", title: "stream", body: "part", status: "Assistant responding", delta: true},
-		{operationID: 42, role: "assistant", title: "foxharness", body: "final", status: "Assistant responded", streamFinal: true},
+		{operationID: 42, role: "assistant", title: "vulpine", body: "final", status: "Assistant responded", streamFinal: true},
 		{operationID: 42, status: "Run complete: run-1"},
 		{operationID: 42, role: "error", title: "run error", body: "Session: session-1\nRun: run-1\nError: model failed", status: "Run failed", err: true},
 		{operationID: 42, role: "system", title: "autodev", body: "item 1/2  high  item", status: "autodev: item"},

@@ -15,18 +15,18 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Zts0hg/foxharness/internal/prompt"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/prompt"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 // EnvDisableCompact is the environment variable name that disables all
 // compaction operations (both automatic and any future manual triggers).
-const EnvDisableCompact = "FOXHARNESS_DISABLE_COMPACT"
+const EnvDisableCompact = "VULPINE_DISABLE_COMPACT"
 
 // EnvDisableAutoCompact is the environment variable name that disables only
 // automatic compaction while leaving manual triggers enabled.
-const EnvDisableAutoCompact = "FOXHARNESS_DISABLE_AUTO_COMPACT"
+const EnvDisableAutoCompact = "VULPINE_DISABLE_AUTO_COMPACT"
 
 // DefaultRecentKeep is the number of trailing messages preserved verbatim
 // when compaction collapses earlier turns.
@@ -136,7 +136,7 @@ type Compactor struct {
 // configuration. The model name is resolved against the built-in
 // ModelRegistry (and any user overrides) to determine the context window
 // when CompactionConfig.ContextWindow is zero. Disable flags from
-// FOXHARNESS_DISABLE_COMPACT and FOXHARNESS_DISABLE_AUTO_COMPACT are read
+// VULPINE_DISABLE_COMPACT and VULPINE_DISABLE_AUTO_COMPACT are read
 // once at construction time so the Compactor is hermetic per session.
 func NewCompactor(p provider.LLMProvider, cfg CompactionConfig) (*Compactor, error) {
 	if p == nil {
@@ -255,7 +255,7 @@ func (c *Compactor) Summarize(ctx context.Context, messages []schema.Message) (s
 
 // SummarizeWithInstructions produces a summary with optional custom
 // instructions that guide the summarization focus. Unlike Summarize, this
-// method checks the disabled flag (FOXHARNESS_DISABLE_COMPACT) but not the
+// method checks the disabled flag (VULPINE_DISABLE_COMPACT) but not the
 // auto-disabled flag, since it is intended for explicit user-initiated
 // compaction via the /compact command.
 func (c *Compactor) SummarizeWithInstructions(ctx context.Context, messages []schema.Message, customInstructions string) (string, error) {

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/packageconfig"
-	"github.com/Zts0hg/foxharness/internal/testsupport/hermetic"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/packageconfig"
+	"github.com/Zts0hg/vulpine/internal/testsupport/hermetic"
 )
 
 /* sourceFixture creates a skill package in a developer-owned temporary root. */
@@ -21,7 +21,7 @@ func sourceFixture(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 	manifest := `{"manifestVersion":1,"name":"sample","version":"1.0.0","hostApi":{"minInclusive":"1.0.0","maxExclusive":"2.0.0"},"skills":["skills"],"entries":[{"name":"run","kind":"skill","path":"skills/sample/SKILL.md"}]}`
-	for path, content := range map[string]string{"fox-package.json": manifest, "skills/sample/SKILL.md": "---\nname: sample\ndescription: fixture\n---\nRun $ARGUMENTS", "worker": "fixture artifact"} {
+	for path, content := range map[string]string{"vulpine-package.json": manifest, "skills/sample/SKILL.md": "---\nname: sample\ndescription: fixture\n---\nRun $ARGUMENTS", "worker": "fixture artifact"} {
 		if err := os.WriteFile(filepath.Join(dir, path), []byte(content), 0750); err != nil {
 			t.Fatal(err)
 		}
@@ -116,7 +116,7 @@ func TestAcquireRejectsInvalidSourceAndResources(t *testing.T) {
 					t.Fatal(err)
 				}
 			case "invalid-manifest":
-				if err := os.WriteFile(filepath.Join(source, "fox-package.json"), []byte(`{}`), 0600); err != nil {
+				if err := os.WriteFile(filepath.Join(source, "vulpine-package.json"), []byte(`{}`), 0600); err != nil {
 					t.Fatal(err)
 				}
 			case "unknown-source":
@@ -141,7 +141,7 @@ func (f probeFunc) Probe(ctx context.Context, root *os.Root, m packageconfig.Man
 func TestAcquireWorkerRequiresProbe(t *testing.T) {
 	source := t.TempDir()
 	sourceFixture(t, source)
-	raw, err := os.ReadFile(filepath.Join(source, "fox-package.json"))
+	raw, err := os.ReadFile(filepath.Join(source, "vulpine-package.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +154,7 @@ func TestAcquireWorkerRequiresProbe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(source, "fox-package.json"), raw, 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(source, "vulpine-package.json"), raw, 0600); err != nil {
 		t.Fatal(err)
 	}
 	selection := agent.PackageSource{Kind: agent.SourceLocal, Path: source}

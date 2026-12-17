@@ -1,7 +1,7 @@
 package settings
 
 import (
-	"github.com/Zts0hg/foxharness/internal/llmconfig"
+	"github.com/Zts0hg/vulpine/internal/llmconfig"
 	"testing"
 )
 

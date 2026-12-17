@@ -1,6 +1,6 @@
 package skilltool
 
-import "github.com/Zts0hg/foxharness/internal/slash"
+import "github.com/Zts0hg/vulpine/internal/slash"
 
 /* FormatActivationReminder renders one newly activated model-invocable skill. */
 func FormatActivationReminder(command *slash.Command) string {

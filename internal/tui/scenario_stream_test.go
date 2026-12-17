@@ -3,7 +3,7 @@ package tui
 import (
 	"context"
 	"errors"
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 	"reflect"
 	"strings"
 	"testing"

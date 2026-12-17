@@ -11,7 +11,7 @@ import (
 func TestEdge_EmptyFile_Registers(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "empty.md"), "")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "empty.md"), "")
 
 	_, project, err := DiscoverCommands(workDir, userHome)
 	if err != nil {
@@ -26,7 +26,7 @@ func TestEdge_FileOverBudget_Skipped(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
 	huge := strings.Repeat("x", maxCommandFileSize+1)
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "big.md"), huge)
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "big.md"), huge)
 
 	_, project, _ := DiscoverCommands(workDir, userHome)
 	if len(project) != 0 {
@@ -67,7 +67,7 @@ func TestEdge_MissingNamedArgEmptyString(t *testing.T) {
 func TestEdge_FileBasedOverridesBuiltin_WithWarning(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	writeFile(t, filepath.Join(workDir, ".foxharness", "commands", "help.md"), "Custom help")
+	writeFile(t, filepath.Join(workDir, ".vulpine", "commands", "help.md"), "Custom help")
 
 	r := NewRegistry(workDir).WithUserHome(userHome)
 	r.Register(&Command{
@@ -98,10 +98,10 @@ func TestEdge_OpeningWithoutClosingDelimiter(t *testing.T) {
 	}
 }
 
-func TestEdge_NoFoxharnessDirectory(t *testing.T) {
+func TestEdge_NoVulpineDirectory(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	// No .foxharness dirs created.
+	// No .vulpine dirs created.
 	user, project, err := DiscoverCommands(workDir, userHome)
 	if err != nil {
 		t.Errorf("err: %v", err)
@@ -129,9 +129,9 @@ body`)
 func TestEdge_SymlinkHandled(t *testing.T) {
 	workDir := t.TempDir()
 	userHome := t.TempDir()
-	target := filepath.Join(workDir, ".foxharness", "commands", "real.md")
+	target := filepath.Join(workDir, ".vulpine", "commands", "real.md")
 	writeFile(t, target, "real body")
-	linkDir := filepath.Join(workDir, ".foxharness", "commands", "linked")
+	linkDir := filepath.Join(workDir, ".vulpine", "commands", "linked")
 	if err := os.MkdirAll(linkDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}

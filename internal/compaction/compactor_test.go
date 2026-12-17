@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/schema"
 )
 
 type fakeProvider struct {
@@ -90,7 +90,7 @@ func TestMaybeCompactKeepsOriginalUserAndToolProtocolSuffix(t *testing.T) {
 				},
 			},
 		},
-		{Role: schema.RoleUser, Content: "go.mod\ncmd/fox/main.go", ToolCallID: "call_1"},
+		{Role: schema.RoleUser, Content: "go.mod\ncmd/vulpine/main.go", ToolCallID: "call_1"},
 	}
 
 	compacted, err := c.MaybeCompact(context.Background(), messages)
@@ -148,7 +148,7 @@ func TestCompactor_RecursiveGuard(t *testing.T) {
 }
 
 func TestCompactor_DisableViaEnvAll(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "1")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "1")
 	p := &stubProvider{}
 	c := newTestCompactor(t, p)
 
@@ -164,7 +164,7 @@ func TestCompactor_DisableViaEnvAll(t *testing.T) {
 		t.Fatalf("MaybeCompact returned error: %v", err)
 	}
 	if p.calls != 0 {
-		t.Fatalf("provider.calls = %d, want 0 when FOXHARNESS_DISABLE_COMPACT is set", p.calls)
+		t.Fatalf("provider.calls = %d, want 0 when VULPINE_DISABLE_COMPACT is set", p.calls)
 	}
 	if len(got) != len(messages) {
 		t.Fatalf("len(got) = %d, want %d when compaction is disabled", len(got), len(messages))
@@ -172,8 +172,8 @@ func TestCompactor_DisableViaEnvAll(t *testing.T) {
 }
 
 func TestCompactor_DisableViaEnvAuto(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "true")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "true")
 	p := &stubProvider{}
 	c := newTestCompactor(t, p)
 
@@ -193,8 +193,8 @@ func TestCompactor_DisableViaEnvAuto(t *testing.T) {
 }
 
 func TestCompactor_DisableViaConfig(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	p := &stubProvider{}
 	c := newTestCompactor(t, p, func(c *CompactionConfig) {
 		c.Enabled = false
@@ -216,7 +216,7 @@ func TestCompactor_DisableViaConfig(t *testing.T) {
 }
 
 func TestCompactor_EnvVarOverridesConfig(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "1")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "1")
 	p := &stubProvider{}
 	c := newTestCompactor(t, p, func(c *CompactionConfig) {
 		c.Enabled = true
@@ -238,8 +238,8 @@ func TestCompactor_EnvVarOverridesConfig(t *testing.T) {
 }
 
 func TestNewCompactor_WithRegistry(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	p := &stubProvider{}
 	cfg := DefaultCompactionConfig()
 	cfg.Model = "claude-4-sonnet"
@@ -280,8 +280,8 @@ func TestSummaryMessage_Continuation(t *testing.T) {
 }
 
 func TestCompact_SummaryWithNoTools(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 
 	p := &capturingProvider{
 		response: &provider.GenerateResponse{
@@ -335,8 +335,8 @@ func TestCompact_SummaryWithNoTools(t *testing.T) {
 }
 
 func TestMaybeCompact_BoundaryUsesInjectedClock(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	fixed := time.Date(2026, 5, 23, 10, 0, 0, 0, time.UTC)
 	p := &stubProvider{
 		response: &provider.GenerateResponse{
@@ -375,8 +375,8 @@ func TestMaybeCompact_BoundaryUsesInjectedClock(t *testing.T) {
 }
 
 func TestMaybeCompact_MessageFormat(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	p := &stubProvider{
 		response: &provider.GenerateResponse{
 			Message: &schema.Message{
@@ -444,8 +444,8 @@ func (p *capturingProvider) Generate(ctx context.Context, messages []schema.Mess
 }
 
 func TestMaybeCompact_PreservesStaleUsageForSafeOvercount(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	p := &stubProvider{
 		response: &provider.GenerateResponse{
 			Message: &schema.Message{Role: schema.RoleAssistant, Content: "<summary>ok</summary>"},
@@ -481,8 +481,8 @@ func TestMaybeCompact_PreservesStaleUsageForSafeOvercount(t *testing.T) {
 }
 
 func TestMaybeCompact_CircuitBreakerTripsAfterConsecutiveFailures(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	p := &stubProvider{}
 	c := newTestCompactor(t, p, func(cfg *CompactionConfig) {
 		cfg.RecentKeep = 10
@@ -518,8 +518,8 @@ func TestMaybeCompact_CircuitBreakerTripsAfterConsecutiveFailures(t *testing.T) 
 }
 
 func TestCompactor_CircuitBreakerResetsAfterSuccess(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	p := &stubProvider{
 		response: &provider.GenerateResponse{
 			Message: &schema.Message{Role: schema.RoleAssistant, Content: "<summary>ok</summary>"},
@@ -563,8 +563,8 @@ func TestCompactor_CircuitBreakerResetsAfterSuccess(t *testing.T) {
 }
 
 func TestForceCompact_CompactsEvenBelowThreshold(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	p := &stubProvider{
 		response: &provider.GenerateResponse{
 			Message: &schema.Message{Role: schema.RoleAssistant, Content: "<summary>forced</summary>"},
@@ -617,8 +617,8 @@ func TestForceCompact_CompactsEvenBelowThreshold(t *testing.T) {
 }
 
 func TestCompactor_ToolOverheadReducesThresholds(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	p := &stubProvider{}
 	cfg := DefaultCompactionConfig()
 	cfg.Model = "test"
@@ -642,8 +642,8 @@ func TestCompactor_ToolOverheadReducesThresholds(t *testing.T) {
 }
 
 func TestMaybeCompact_TriggersEarlierWithToolOverhead(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	p := &stubProvider{
 		response: &provider.GenerateResponse{
 			Message: &schema.Message{Role: schema.RoleAssistant, Content: "<summary>ok</summary>"},
@@ -691,8 +691,8 @@ func TestMaybeCompact_TriggersEarlierWithToolOverhead(t *testing.T) {
 }
 
 func TestMaybeCompact_SummaryFailureReturnsOriginal(t *testing.T) {
-	t.Setenv("FOXHARNESS_DISABLE_COMPACT", "")
-	t.Setenv("FOXHARNESS_DISABLE_AUTO_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_COMPACT", "")
+	t.Setenv("VULPINE_DISABLE_AUTO_COMPACT", "")
 	p := &stubProvider{err: errors.New("upstream failure")}
 	c := newTestCompactor(t, p)
 

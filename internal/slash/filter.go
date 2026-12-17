@@ -1,6 +1,6 @@
 package slash
 
-import "github.com/Zts0hg/foxharness/internal/tools"
+import "github.com/Zts0hg/vulpine/internal/tools"
 
 // NewFilteredRegistry is a thin shim retained so existing slash callers
 // keep compiling. The implementation lives in internal/tools because the

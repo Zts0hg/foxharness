@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/internal/engine"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
 	"testing"
 	"time"
 )
@@ -16,7 +16,7 @@ import (
 func TestPublicToolFailureObservationRetainsAttribution(t *testing.T) {
 	var got agent.Event
 	observer := newRunObserver(context.Background(), agent.ObserverFunc(func(_ context.Context, event agent.Event) { got = event }))
-	observer.ObserveRunFact(context.Background(), foxruntime.RuntimeFact{SessionID: "session", RunID: "run", Fact: engine.Fact{Kind: engine.FactToolResult, CallID: "call", Content: "tool failed", IsError: true}})
+	observer.ObserveRunFact(context.Background(), vulpineruntime.RuntimeFact{SessionID: "session", RunID: "run", Fact: engine.Fact{Kind: engine.FactToolResult, CallID: "call", Content: "tool failed", IsError: true}})
 	if got.Failure == nil || got.Failure.CallID != "call" || got.Failure.RunID != "run" {
 		t.Fatalf("tool failure observation lost: %+v", got)
 	}
@@ -108,7 +108,7 @@ func TestPublicObservationUsesCanonicalCause(t *testing.T) {
 			}
 			var got agent.Event
 			observer := newRunObserver(operation, agent.ObserverFunc(func(_ context.Context, event agent.Event) { got = event }))
-			observer.ObserveRunFact(context.Background(), foxruntime.RuntimeFact{SessionID: "session", RunID: "run", Cause: tc.cause, Fact: engine.Fact{Kind: engine.FactRunError, Content: tc.cause.Error(), IsError: true}})
+			observer.ObserveRunFact(context.Background(), vulpineruntime.RuntimeFact{SessionID: "session", RunID: "run", Cause: tc.cause, Fact: engine.Fact{Kind: engine.FactRunError, Content: tc.cause.Error(), IsError: true}})
 			if got.Failure == nil || got.Failure.Code != tc.want || !errors.Is(got.Failure, tc.cause) || got.Failure.Message != tc.cause.Error() {
 				t.Fatalf("cause classification lost: event=%+v failure=%+v", got, got.Failure)
 			}

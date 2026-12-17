@@ -14,7 +14,7 @@ const (
 )
 
 // Registry is the unified store of slash commands. It merges in-process
-// built-ins with .md files discovered on disk under .foxharness/ and
+// built-ins with .md files discovered on disk under .vulpine/ and
 // Claude-compatible .claude/ directories, enforcing precedence
 // (project > user > builtin) and providing cached views for the hot
 // autocomplete path.
@@ -204,7 +204,7 @@ func (r *Registry) ModelInvocable() []*Command {
 }
 
 // Load performs initial discovery and registers every .md command found
-// under the user-level and project-level .foxharness/ and .claude/
+// under the user-level and project-level .vulpine/ and .claude/
 // directories. Built-in commands previously registered are preserved.
 func (r *Registry) Load() error {
 	r.mu.Lock()

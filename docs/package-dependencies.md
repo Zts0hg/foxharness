@@ -1,12 +1,12 @@
-# Fox Package Dependency Contract
+# Vulpine Package Dependency Contract
 
 ## ChatGPT plan access
 
-`internal/privatefile` is a leaf package for credential path and output checks. Prompt and skill loaders, approval evidence, settings, memory and session state history, file tools and checkpoints use it to reject private files and suppress direct dumps of the complete account file. Embedded shell expansion, Autodev commands and benchmark validation apply the same output rules before creating prompts, review evidence and reports. Embedded hosts pass the selected user home to file tools in both parent and child runs so that file identity checks cover hard links in a separate workspace. The guard identifies whole files by the explicit Fox JSON format identifier or Windows envelope signature without reading the live store or decrypting copies. User input and extension messages retain their existing handling. The general tool registry and scenario dispatcher do not inspect those messages for account files.
+`internal/privatefile` is a leaf package for credential path and output checks. Prompt and skill loaders, approval evidence, settings, memory and session state history, file tools and checkpoints use it to reject private files and suppress direct dumps of the complete account file. Embedded shell expansion, Autodev commands and benchmark validation apply the same output rules before creating prompts, review evidence and reports. Embedded hosts pass the selected user home to file tools in both parent and child runs so that file identity checks cover hard links in a separate workspace. The guard identifies whole files by the explicit Vulpine JSON format identifier or Windows envelope signature without reading the live store or decrypting copies. User input and extension messages retain their existing handling. The general tool registry and scenario dispatcher do not inspect those messages for account files.
 
-`internal/chatgpt` is a leaf package with no project imports. It owns OpenAI authorization, renewal, private account storage, catalog access and authenticated HTTP requests. `internal/provider` maps model calls to Responses events. It checks strict results against the supplied schema before handing them to a consumer. `internal/permission` escalates structured refusals without interpreting their text. `internal/configcmd` and `cmd/fox` supply local controls. Terminal callbacks carry only presentation data. `internal/agenthost` resolves explicit host selections through `internal/llmconfig`. The engine, session records and extension wire protocol receive no OAuth credentials.
+`internal/chatgpt` is a leaf package with no project imports. It owns OpenAI authorization, renewal, private account storage, catalog access and authenticated HTTP requests. `internal/provider` maps model calls to Responses events. It checks strict results against the supplied schema before handing them to a consumer. `internal/permission` escalates structured refusals without interpreting their text. `internal/configcmd` and `cmd/vulpine` supply local controls. Terminal callbacks carry only presentation data. `internal/agenthost` resolves explicit host selections through `internal/llmconfig`. The engine, session records and extension wire protocol receive no OAuth credentials.
 
-This document is the authoritative human-readable package dependency contract for Fox. Automated enforcement lives in `internal/architecturetest/imports_test.go`; `baseline_allowlist.json` preserves the immutable pre-refactor ceiling and `allowlist.json` records the now-empty migration ledger. A dependency-changing commit must update the document and enforcement together.
+This document is the authoritative human-readable package dependency contract for Vulpine. Automated enforcement lives in `internal/architecturetest/imports_test.go`; `baseline_allowlist.json` preserves the immutable pre-refactor ceiling and `allowlist.json` records the now-empty migration ledger. A dependency-changing commit must update the document and enforcement together.
 
 `agent` is the public contract leaf and imports only Go standard-library packages. `internal/architecturetest/public_agent_boundary_test.go` checks actual import provenance as well as the project-edge rule, including aliased imports. Its public values and interfaces do not alias internal contracts.
 
@@ -20,8 +20,8 @@ This document is the authoritative human-readable package dependency contract fo
 flowchart TD
     AGENT[agent public contracts]
     PACKAGECONFIG[internal/packageconfig] --> AGENT
-    FOX[cmd/fox] --> TUI[internal/tui]
-    FOX --> CLI[internal/cli]
+    VULPINE[cmd/vulpine] --> TUI[internal/tui]
+    VULPINE --> CLI[internal/cli]
     FEICMD[cmd/feishu] --> FEI[internal/feishu]
     AOPCMD[cmd/agentops] --> AOP[internal/agentops]
 
@@ -37,11 +37,11 @@ flowchart TD
     BENCHCMD --> RUNTIME
     AUT[internal/autodev] --> RUNTIME
     AUT --> PROCESSTREE
-    FOX --> AUT
+    VULPINE --> AUT
     TUI -. injected launch .-> AUT
 
     SUB[internal/subagent] --> RUNNER[subagent.Runner]
-    FOX --> CHILDRUNTIME[internal/childruntime]
+    VULPINE --> CHILDRUNTIME[internal/childruntime]
     FEICMD --> CHILDRUNTIME
     AOPCMD --> CHILDRUNTIME
     CHILDRUNTIME -. implements .-> RUNNER
@@ -86,9 +86,9 @@ flowchart TD
     WIRE -. injects .-> TURNPOLICY
     WIRE -. injects .-> COMPACTION
     WIRE -. injects .-> TELEMETRY[metrics and tracing]
-    FOX -. composition .-> RUNTIME
-    FOX -. composition .-> REGISTRYEXEC
-    FOX -. composition .-> RUNTIMEJOURNAL
+    VULPINE -. composition .-> RUNTIME
+    VULPINE -. composition .-> REGISTRYEXEC
+    VULPINE -. composition .-> RUNTIMEJOURNAL
     FEICMD -. composition .-> APP
     FEICMD -. composition .-> RUNTIME
     FEICMD -. composition .-> REGISTRYEXEC
@@ -127,7 +127,7 @@ The diagram is a directed acyclic graph, not a rule that every execution path mu
 | `internal/todopolicy` | Pure derivation of the TODO completion reminder from an already-selected session root and effective update capability. |
 | `internal/runtime` | Harness construction, immutable profile resolution, live session/run lifecycle, context-injection decisions, recoverable-state commit coordination, and child-run control. |
 | `internal/app` | User-entry commands, UI-neutral DTOs, runtime-notification mapping, and correlated interaction ports. |
-| `internal/tui` | Fox-specific Bubble Tea input, queue, overlay, and terminal presentation behavior. |
+| `internal/tui` | Vulpine-specific Bubble Tea input, queue, overlay, and terminal presentation behavior. |
 | `internal/cli` | Non-interactive prompt/result, stdout/stderr, artifact-label, and exit presentation behavior. |
 | `internal/feishu` | Feishu transport, scheduling, message delivery, and remote approval adaptation. |
 | `internal/agentops` | AgentOps transport/control adaptation and incident task policy over application capabilities. |
@@ -143,14 +143,14 @@ The diagram is a directed acyclic graph, not a rule that every execution path mu
 
 ## Reviewed Core and Package Boundaries
 
-The following dependency ceilings cover the approved core/package implementation. Public contracts, default host construction, package validation/storage/installation, bidirectional worker transport and leased startup loading are implemented. Session services combine package capabilities and real borrowed MCP handles. Existing Fox and embedded applications invoke the shared scenario dispatcher through their respective presentation and public API adapters.
+The following dependency ceilings cover the approved core/package implementation. Public contracts, default host construction, package validation/storage/installation, bidirectional worker transport and leased startup loading are implemented. Session services combine package capabilities and real borrowed MCP handles. Existing Vulpine and embedded applications invoke the shared scenario dispatcher through their respective presentation and public API adapters.
 
 Application-owned scenario and package management contracts use only standard-library context, JSON values and duration types. The ordinary run command also supports optional stage turn/duration bounds. Their executable contract-file allowlist permits these exact imports; no public assembly or concrete mechanism import is added to app. Runtime-backed stage execution returns full outcomes while ordinary execution retains its existing presentation filter.
 
 ```mermaid
 flowchart TD
-    FOXAPI[fox] --> AGENT[agent]
-    FOXAPI --> HOST[internal/agenthost]
+    VULPINEAPI[vulpine] --> AGENT[agent]
+    VULPINEAPI --> HOST[internal/agenthost]
     HELPER[extension] --> AGENT
     HOST --> DISPATCH[internal/scenarioexec]
     HOST --> LOADER[internal/packageloader]
@@ -169,7 +169,7 @@ flowchart TD
     LOADER --> SCHEMA[internal/schema]
     DISPATCH --> SCHEMA
     CHILD[internal/childruntime] --> LOADER
-    CMD[cmd/fox] --> LOADER
+    CMD[cmd/vulpine] --> LOADER
     INSTALL[internal/packageinstall] --> CONFIG
     INSTALL --> TREE[internal/processtree]
     TRANSPORT --> HELPER
@@ -182,7 +182,7 @@ flowchart TD
 | --- | --- |
 | `agent` | None; standard library only |
 | `extension` | `agent`; otherwise standard library only |
-| `fox` | `agent`, `internal/agenthost`; otherwise standard library only |
+| `vulpine` | `agent`, `internal/agenthost`; otherwise standard library only |
 | `internal/packageconfig` | `agent` |
 | `internal/packageinstall` | `agent`, `internal/packageconfig`, `internal/processtree` |
 | `internal/extensionproc` | `agent`, `extension`, `internal/processtree` |
@@ -197,17 +197,17 @@ The public session adapter owns one nonblocking outer admission for Run or Invok
 
 The pinned schema library and platform lock dependency remain permitted private mechanisms. Any additional concrete edge needed by an approved later task changes the exact executable rule and this table together. No wildcard implementation dependency is permitted for the default host.
 
-`internal/packageinstall` owns source snapshots and transactional selection; its candidate probe is injected without a transport dependency. `internal/extensionproc` owns process/protocol lifetime. `internal/packageloader` owns fixed startup selections, resource leases and active package capabilities. `internal/scenarioexec` receives a bound stage runner and policy ports instead of constructing a runtime. `internal/packagecmd` parses management requests against application-owned ports. `cmd/fox` wires these components into existing entry points.
+`internal/packageinstall` owns source snapshots and transactional selection; its candidate probe is injected without a transport dependency. `internal/extensionproc` owns process/protocol lifetime. `internal/packageloader` owns fixed startup selections, resource leases and active package capabilities. `internal/scenarioexec` receives a bound stage runner and policy ports instead of constructing a runtime. `internal/packagecmd` parses management requests against application-owned ports. `cmd/vulpine` wires these components into existing entry points.
 
-`fox package install/list/update/remove` routes before model or credential resolution. Static list validation shares the loader's resource checks and opens no workers. Its selected-generation rows are distinct from each running host's active catalog. Package auxiliary skills use a fixed registry layer outside standalone discovery/refresh; existing standalone precedence wins equal-scope ties. TUI selections carry typed entry metadata through JSON argument entry, and one scenario completion message owns cancellation release and queue advancement.
+`vulpine package install/list/update/remove` routes before model or credential resolution. Static list validation shares the loader's resource checks and opens no workers. Its selected-generation rows are distinct from each running host's active catalog. Package auxiliary skills use a fixed registry layer outside standalone discovery/refresh; existing standalone precedence wins equal-scope ties. TUI selections carry typed entry metadata through JSON argument entry, and one scenario completion message owns cancellation release and queue advancement.
 
 Package/host tools mount before permission decoration and frozen registry selection. The loader's tool adapter validates schemas, preserves partial text/structured failure evidence, defaults package tools to untrusted and non-parallel, and accepts only explicit host classification for host callbacks. Child composition binds new callbacks to the actual child session/run without changing legacy tool contexts. Active calls prevent service-reference release, and active session references prevent worker/generation cleanup. Existing CLI/TUI/Autodev composition uses a shared external-tool mounting seam; ordinary MCP-only services remain supported.
 
-Runtime, engine and app retain their prior inward dependency ceilings. Presentation does not import public default construction or concrete package management, loading, dispatch or transport. Callback control does not imply a reverse import. `agent` and `extension` cannot import internal types; exported `fox` declarations also cannot expose internal types, although constructor bodies may use `agenthost`. Architecture tests follow local aliases and reachable method signatures to enforce that distinction. The historical violation ledger stays empty. Architecture checks cover all three public packages.
+Runtime, engine and app retain their prior inward dependency ceilings. Presentation does not import public default construction or concrete package management, loading, dispatch or transport. Callback control does not imply a reverse import. `agent` and `extension` cannot import internal types; exported `vulpine` declarations also cannot expose internal types, although constructor bodies may use `agenthost`. Architecture tests follow local aliases and reachable method signatures to enforce that distinction. The historical violation ledger stays empty. Architecture checks cover all three public packages.
 
 ## Final Implemented State
 
-The public `agent` package provides contracts and owned DTOs independently of the implementation graph below. `fox` constructs the default host through `internal/agenthost`; `extension` provides the worker helper and protocol contracts. Embedded applications and installed scenarios reuse the existing runtime lifecycle.
+The public `agent` package provides contracts and owned DTOs independently of the implementation graph below. `vulpine` constructs the default host through `internal/agenthost`; `extension` provides the worker helper and protocol contracts. Embedded applications and installed scenarios reuse the existing runtime lifecycle.
 
 The architecture keeps one Go module and direct in-process interfaces within the core. Independently installed workers communicate with the host through the JSON-RPC boundary owned by `extension` and `internal/extensionproc`; there is no generic event bus. `internal/engine` is the pure turn state machine; `internal/runtime` owns live session/run lifecycle, frozen profiles, complete-context decisions, recoverable-state coordination, child execution, and benchmark-facing harness control; `internal/app` exposes UI-neutral commands, DTOs, notifications, and interaction ports. Concrete provider, tool, persistence, memory, compaction, permission, artifact, and telemetry mechanisms remain focused packages wired only by composition roots.
 
@@ -219,13 +219,13 @@ The architecture keeps one Go module and direct in-process interfaces within the
 
 | Profile | Single production path | Boundary proof |
 |---|---|---|
-| `TUIInteractive` | `cmd/fox -> tui.Run -> app.InteractiveRuntimeApplication -> runtime.AgentSession -> engine.AgentEngine` | TUI imports application/presentation helpers only; `cmd/fox` is the concrete composition root. |
-| `CLIExec` | `cmd/fox -> cli.Run -> app.RuntimeApplication -> runtime.AgentSession -> engine.AgentEngine` | CLI imports only `internal/app`; no legacy CLI runner or direct engine entry exists. |
+| `TUIInteractive` | `cmd/vulpine -> tui.Run -> app.InteractiveRuntimeApplication -> runtime.AgentSession -> engine.AgentEngine` | TUI imports application/presentation helpers only; `cmd/vulpine` is the concrete composition root. |
+| `CLIExec` | `cmd/vulpine -> cli.Run -> app.RuntimeApplication -> runtime.AgentSession -> engine.AgentEngine` | CLI imports only `internal/app`; no legacy CLI runner or direct engine entry exists. |
 | `FeishuRemote` | `cmd/feishu -> feishu.Runner -> app.RuntimeApplication -> runtime.AgentSession -> engine.AgentEngine` | Feishu owns transport/scheduling; `cmd/feishu` owns runtime construction. |
 | `AgentOpsTask` | `cmd/agentops -> agentops.Runner -> app.RuntimeApplication -> runtime.AgentSession -> engine.AgentEngine` | AgentOps owns incident policy and `log_search`; `cmd/agentops` owns runtime construction. |
 | `BenchmarkEval` | `cmd/bench -> benchmark.Runner -> runtime.AgentSession -> engine.AgentEngine` | Benchmark is a direct runtime control client and does not assemble engine internals. |
 | `ChildRun` | `subagent.Runner port -> childruntime.Runner -> runtime.ChildRunner -> runtime.AgentSession -> engine.AgentEngine` | `internal/childruntime` is the sole concrete one-level child composition. |
-| `AutodevPipeline` | `cmd/fox or TUI launcher -> autodev.RuntimeCoreRunner -> runtime.AgentSession -> engine.AgentEngine` | Autodev is a direct runtime control client; its backlog/worktree/SDD/publication control remains outside runtime. |
+| `AutodevPipeline` | `cmd/vulpine or TUI launcher -> autodev.RuntimeCoreRunner -> runtime.AgentSession -> engine.AgentEngine` | Autodev is a direct runtime control client; its backlog/worktree/SDD/publication control remains outside runtime. |
 
 `RuntimeHarness` is the only production caller of `engine.NewAgentEngine`. Architecture tests independently reject old app, engine, context, session, benchmark, child, CLI, remote, Autodev, and TUI paths. The production import graph has no target-rule violation, and `internal/architecturetest/allowlist.json` contains an empty `violations` array.
 
@@ -283,7 +283,7 @@ Every benchmark repeat now executes through exactly one production path: `benchm
 
 `M15` atomically moves both `delegate_task` and fork-skill execution to `runtime.ChildRunner`. Production `internal/subagent` contains only request/result values, agent selection, compatible formatting, the model-facing tool, and its consumer-owned `Runner`; `M25` also deletes the former `_test.go` `Manager` and child tool snapshot differential adapters. `internal/childruntime` is the single concrete ChildRun composition: it supplies the provider adapter, immutable tool executor, permission scope, prompt collector, session-local compactor, policy, memory initialization, cleanup supervisor, and frozen-parent bridge to runtime.
 
-The legacy parent profiles remain on their own existing engine paths until their scheduled cutovers, so runtime accepts a validated `FrozenParentRun` snapshot without creating a shadow parent session or run. `cmd/fox`, `cmd/feishu`, and `cmd/agentops` construct the concrete child adapter and inject consumer-owned factories; app, Feishu, and AgentOps do not import runtime or childruntime for this workflow. The effective parent capability list travels with the exact tool invocation context; filtered registries preserve the outer authoritative list, and `delegate_task` passes a defensive copy into the child intersection. Fork and delegate therefore share one depth, permission, capability, lifecycle, outcome, and cleanup path.
+The legacy parent profiles remain on their own existing engine paths until their scheduled cutovers, so runtime accepts a validated `FrozenParentRun` snapshot without creating a shadow parent session or run. `cmd/vulpine`, `cmd/feishu`, and `cmd/agentops` construct the concrete child adapter and inject consumer-owned factories; app, Feishu, and AgentOps do not import runtime or childruntime for this workflow. The effective parent capability list travels with the exact tool invocation context; filtered registries preserve the outer authoritative list, and `delegate_task` passes a defensive copy into the child intersection. Fork and delegate therefore share one depth, permission, capability, lifecycle, outcome, and cleanup path.
 
 Hermetic old/target adapters compare tool advertisement, delegated task, agent and project instructions, final report, parent/run/delegation lineage, and persisted final assistant state. Production source contains no child `NewLegacyEngine` or `subagent.NewManager` call. The seven M15 subagent construction rows are removed, reducing the allowlist from 66 to 59 entries; the post-M15 SHA-256 is `b9c976b2655c6bc310554f96a6dff26d6d381c256129339d394caceb8b303b53`, while the immutable baseline remains unchanged.
 
@@ -293,11 +293,11 @@ Child prompt construction remains a pure use of `internal/prompt` over already r
 
 `M16` establishes the target application language without cutting over a user-entry profile. `RunCommand`, `RunOutcome`, `Usage`, and `Warning` are app-owned values; `RunUseCase` and `NotificationSink` are consumer-facing capabilities. `MapRuntimeFact` and `MapRuntimeRunResult` are the single runtime-to-application mapping boundary: they copy runtime values into presentation-neutral DTOs, preserve canonical sequence and lineage, retain absent versus empty collections, and expose no engine or persistence-record type. `contracts.go` imports only the standard library, while `notifications.go` may import runtime solely for this mapping.
 
-Permission approval, user questions, and Formal Plan review are three explicit blocking request/response ports rather than a generic event bus. Every request carries an application-owned interaction, session, run, and tool-call correlation; every response returns the interaction ID; cancellation and deadlines travel through `context.Context`. Question IDs supplement the existing question-text compatibility key so later adapters can reject stale or duplicate responses. Codex's request/turn/call/question identities and Claude Code's request/tool-use deduplication validate this correlation boundary, but Fox does not adopt their RPC, stream, or transport protocols.
+Permission approval, user questions, and Formal Plan review are three explicit blocking request/response ports rather than a generic event bus. Every request carries an application-owned interaction, session, run, and tool-call correlation; every response returns the interaction ID; cancellation and deadlines travel through `context.Context`. Question IDs supplement the existing question-text compatibility key so later adapters can reject stale or duplicate responses. Codex's request/turn/call/question identities and Claude Code's request/tool-use deduplication validate this correlation boundary, but Vulpine does not adopt their RPC, stream, or transport protocols.
 
 The legacy `AgentRunner`, `RunCLI`, `RunTUI`, inactive Autodev differential adapter, and plan lifecycle remain a closed compatibility facade until `M24`. An exact AST gate fixes their current concrete imports to `autodev.go`, `cli.go`, `plan_lifecycle.go`, `runner.go`, and `tui.go`; no new application file may add a concrete subsystem dependency. Application contracts and mapping cannot construct or drive runtime, engine, persistence, tools, or presentation. M16 adds the already-authorized `internal/app -> internal/runtime` mapping edge, performs no profile cutover, and leaves the 59-entry decreasing allowlist unchanged.
 
-`M17` atomically cuts over the production `CLIExec` path. `cmd/fox` selects and constructs the concrete CLI profile, `app.RuntimeApplication` maps the typed command, notifications, lifecycle hooks, and result, and `internal/cli.Run` owns only the exact final-output labels, logging, and result-before-drain order. `internal/cli` imports only `internal/app`; it cannot construct runtime, persistence, providers, tools, checkpoints, memory, compaction, or telemetry. An AST gate rejects any return to `app.RunCLI`, `app.NewAgentRunner`, or direct engine assembly in the print entry.
+`M17` atomically cuts over the production `CLIExec` path. `cmd/vulpine` selects and constructs the concrete CLI profile, `app.RuntimeApplication` maps the typed command, notifications, lifecycle hooks, and result, and `internal/cli.Run` owns only the exact final-output labels, logging, and result-before-drain order. `internal/cli` imports only `internal/app`; it cannot construct runtime, persistence, providers, tools, checkpoints, memory, compaction, or telemetry. An AST gate rejects any return to `app.RunCLI`, `app.NewAgentRunner`, or direct engine assembly in the print entry.
 
 The CLI composition root preserves explicit, latest-CLI, and fresh session selection; working memory and automemory; per-message state history and checkpoints; default collaboration; skill discovery and activation reminders; the eight-tool ceiling; automatic compaction; one synchronous run; and tracked extraction joined after presentation. It opens the selected persisted record as the sole live `runtime.AgentSession`, and all model, tool, conversation, policy, and journal collaborators are supplied through `RuntimeHarness`. `runtimejournal` retains the existing transcript, metrics, and trace locations and formats as best-effort artifacts, while authoritative messages and run completion remain runtime-owned.
 
@@ -305,9 +305,9 @@ The CLI composition root preserves explicit, latest-CLI, and fresh session selec
 
 `app.RunCLI` and its old presentation tests remain as an inactive compatibility facade solely for differential evidence and scheduled deletion at `M24`; no production entry calls it after M17. The M17 cutover introduces no forbidden dependency and therefore leaves the 59-entry decreasing allowlist unchanged.
 
-`M18` atomically cuts over both `fox autodev` and the TUI `/autodev` launcher to one runtime-backed `CoreRunnerFactory` composed in `cmd/fox`. `internal/autodev.RuntimeCoreRunner` directly drives one item-scoped `runtime.AgentSession`; it owns only the typed attempt/outcome, canonical core-event mapping, Engineer question port, model mutation port, stage-prompt port, and item drain/close contract. Backlog selection, durable ledger, worktree lifecycle, fixed CodexSpec stages, deterministic verification, quality gates, Engineer supervision, Git/GitHub publication, retries, and terminal reporting remain in the Autodev control plane.
+`M18` atomically cuts over both `vulpine autodev` and the TUI `/autodev` launcher to one runtime-backed `CoreRunnerFactory` composed in `cmd/vulpine`. `internal/autodev.RuntimeCoreRunner` directly drives one item-scoped `runtime.AgentSession`; it owns only the typed attempt/outcome, canonical core-event mapping, Engineer question port, model mutation port, stage-prompt port, and item drain/close contract. Backlog selection, durable ledger, worktree lifecycle, fixed CodexSpec stages, deterministic verification, quality gates, Engineer supervision, Git/GitHub publication, retries, and terminal reporting remain in the Autodev control plane.
 
-The target factory preserves a fresh CLI-source session per item runner, same-item serialized runs, the configured model override, unlimited-or-narrowed turn budget, the exact ten-name root capability surface including the `AskUserQuestion` alias, full-access non-human permission semantics, one-level child execution, project instructions, skills, TODO policy, working memory, automemory, checkpoints, state history, automatic compaction, transcript/metrics/tracing artifacts, and extraction ordered after terminal reporting then joined by item drain/close. `cmd/fox` injects this same launcher into both entry adapters; an architecture test rejects every production `app.RunAutodev` caller.
+The target factory preserves a fresh CLI-source session per item runner, same-item serialized runs, the configured model override, unlimited-or-narrowed turn budget, the exact ten-name root capability surface including the `AskUserQuestion` alias, full-access non-human permission semantics, one-level child execution, project instructions, skills, TODO policy, working memory, automemory, checkpoints, state history, automatic compaction, transcript/metrics/tracing artifacts, and extraction ordered after terminal reporting then joined by item drain/close. `cmd/vulpine` injects this same launcher into both entry adapters; an architecture test rejects every production `app.RunAutodev` caller.
 
 Autodev now owns question, answer, core-reporter, and core-result values instead of importing concrete tool or engine contracts. The inactive app adapter maps these values only for pre-M24 differential tests. The two M18 allowlist rows are removed, reducing the migration ledger from 59 to 57 entries; its SHA-256 is `eeda5615dfe92b8b3b6a12e5f723cb81350b7f12d17514e46220f480afff6f80`.
 
@@ -315,15 +315,15 @@ Autodev now owns question, answer, core-reporter, and core-result values instead
 
 `M20` atomically cuts over AgentOpsTask while retaining its two-channel bridge, global bounded scheduling, task timeout, panic and terminal outcome handling, exact result/artifact presentation, delivery observation, incident prompt, and log-search ownership. A two-stage AgentOps execution port exposes the freshly created session before application initialization, preserving the existing session-notice-before-PLAN/TODO initialization order. `cmd/agentops` composes the target runtime with one exact task provider snapshot, a fresh Feishu-source session, the eight-tool ceiling including AgentOps-owned rooted `log_search`, one-level child execution, project/session/automemory context, automatic compaction, fire-and-forget extraction, and compatibility journals. Remote ModeAsk reuses `feishu.PermissionPort` and the gateway's single callback store with task/session/run/tool correlation. All ten M20 exceptions were removed at cutover; `M25` deletes the completed test-only legacy AgentOps assembly.
 
-`M21` moves TUI run submission and live session presentation state behind `internal/app` commands, queries, outcomes, and notifications. The TUI no longer imports engine, persisted session records, checkpoint, or compaction types for conversation rendering, model/effort/collaboration changes, manual compaction, cancellation restore, or phased rewind. Rewind availability is an explicit application-state capability so `/status` preserves the previous checkpointer-dependent value. `cmd/fox` owns the temporary presentation startup bindings while `app.RunTUI` retains legacy runtime construction until M24; this prevents the reverse `app -> tui` dependency without prematurely moving permission and tool composition scheduled for M22-M23.
+`M21` moves TUI run submission and live session presentation state behind `internal/app` commands, queries, outcomes, and notifications. The TUI no longer imports engine, persisted session records, checkpoint, or compaction types for conversation rendering, model/effort/collaboration changes, manual compaction, cancellation restore, or phased rewind. Rewind availability is an explicit application-state capability so `/status` preserves the previous checkpointer-dependent value. `cmd/vulpine` owns the temporary presentation startup bindings while `app.RunTUI` retains legacy runtime construction until M24; this prevents the reverse `app -> tui` dependency without prematurely moving permission and tool composition scheduled for M22-M23.
 
 `M22` moves permission decisions and state, user questions, Formal Plan review, and permission-review progress behind application-owned contracts. Permission, question, and plan interactions use separate synchronous request/response ports with session/run/tool-call correlation and context cancellation; low-noise review progress uses a distinct one-way `InteractionNoticeSink`, not the canonical runtime notification stream. TUI owns Bubble Tea messages, overlays, terminal input, and queued-prompt presentation, while the temporary app facade maps the legacy permission/tool contracts. Typed-nil ports normalize to absent capabilities. Production TUI no longer imports concrete permission or tool-policy packages; only its M23 tool/composition dependency remains.
 
-Codex validates this boundary by translating TUI actions into typed `AppCommand` values such as `UserTurn`, `Compact`, `ThreadRollback`, and turn-context overrides while core session code owns history and compaction. Claude Code's `QueryEngine` explicitly owns conversation query lifecycle and session state, and its remote adapter projects typed `SDKMessage` values into REPL presentation. Claude's local REPL still contains acknowledged pre-extraction session behavior, so Fox adopts the extracted headless ownership direction rather than copying that transitional coupling. The seven M21 state edges are removed, reducing the allowlist from 39 to 32 rows at SHA-256 `17f251eee28330f907e223716e68fc98b4d1767418b045937b865a76ef37da21`.
+Codex validates this boundary by translating TUI actions into typed `AppCommand` values such as `UserTurn`, `Compact`, `ThreadRollback`, and turn-context overrides while core session code owns history and compaction. Claude Code's `QueryEngine` explicitly owns conversation query lifecycle and session state, and its remote adapter projects typed `SDKMessage` values into REPL presentation. Claude's local REPL still contains acknowledged pre-extraction session behavior, so Vulpine adopts the extracted headless ownership direction rather than copying that transitional coupling. The seven M21 state edges are removed, reducing the allowlist from 39 to 32 rows at SHA-256 `17f251eee28330f907e223716e68fc98b4d1767418b045937b865a76ef37da21`.
 
-`M23` atomically cuts over `TUIInteractive` to the single public `tui.Run` presentation entry. `cmd/fox` composes one runtime-backed `InteractiveRuntimeApplication`, while TUI retains terminal state, interaction overlays, local-shell presentation, and startup/cleanup ownership. The final TUI concrete tool edge is removed, reducing the allowlist from 30 to 29 rows at SHA-256 `c96f5452126a6a3e1b6934201f447f6850743b64134464932aa342f3c6db40b0`.
+`M23` atomically cuts over `TUIInteractive` to the single public `tui.Run` presentation entry. `cmd/vulpine` composes one runtime-backed `InteractiveRuntimeApplication`, while TUI retains terminal state, interaction overlays, local-shell presentation, and startup/cleanup ownership. The final TUI concrete tool edge is removed, reducing the allowlist from 30 to 29 rows at SHA-256 `c96f5452126a6a3e1b6934201f447f6850743b64134464932aa342f3c6db40b0`.
 
-`M24` deletes the complete obsolete application facade and every test consumer of it: `AgentRunner`, its concrete assembly/configuration, `RunCLI`, `RunTUI`, `RunAutodev`, the legacy interactive adapter, and the old plan lifecycle no longer exist in any Go build. `cmd/fox` owns its private process configuration and injects `childruntime.Config` directly at composition. Production `internal/app` now contains only typed commands, DTOs, notifications, interaction ports, and runtime-backed application workflows; its only project dependency is `internal/runtime`. Benchmark and Autodev remain direct runtime control clients, ChildRun uses `childruntime -> runtime`, and CLI, TUI, Feishu, and AgentOps use their application adapters over runtime-backed composition. The 19 M24 rows are deleted, reducing the allowlist from 29 to the 10 M25 engine rows at SHA-256 `3ffa1b7e1c1f46038356712de8ab7b46aacf83b5db9e6c08ba87e8faac9ca6d4`.
+`M24` deletes the complete obsolete application facade and every test consumer of it: `AgentRunner`, its concrete assembly/configuration, `RunCLI`, `RunTUI`, `RunAutodev`, the legacy interactive adapter, and the old plan lifecycle no longer exist in any Go build. `cmd/vulpine` owns its private process configuration and injects `childruntime.Config` directly at composition. Production `internal/app` now contains only typed commands, DTOs, notifications, interaction ports, and runtime-backed application workflows; its only project dependency is `internal/runtime`. Benchmark and Autodev remain direct runtime control clients, ChildRun uses `childruntime -> runtime`, and CLI, TUI, Feishu, and AgentOps use their application adapters over runtime-backed composition. The 19 M24 rows are deleted, reducing the allowlist from 29 to the 10 M25 engine rows at SHA-256 `3ffa1b7e1c1f46038356712de8ab7b46aacf83b5db9e6c08ba87e8faac9ca6d4`.
 
 `M25` deletes `LegacyEngine`, its mutable `Config`, Reporter chain, session/context/tool/telemetry ownership, and engine-level differential adapter. The shared RT/ST fixtures now execute only through `AgentEngine`, and the target runtime/profile suites own all higher-level behavior. Model fallback and turn-policy state are created per run, so a reused engine has no cross-run mutable execution state. Prompt composition contracts formerly housed in engine are now minimal consumer-owned interfaces in composition and control clients. Repository-wide AST gates cover production, test, and build-tag files; every engine production file imports only the standard library and `internal/schema`. The decreasing migration allowlist is empty at SHA-256 `c6c5c5ddfb7d7a5198b30c5bc2f9ee0ebb6156dfabc193837c10fd97251ed3ca`.
 

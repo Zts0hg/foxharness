@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Zts0hg/foxharness/agent"
-	"github.com/Zts0hg/foxharness/extension"
+	"github.com/Zts0hg/vulpine/agent"
+	"github.com/Zts0hg/vulpine/extension"
 )
 
 /* ExampleServe illustrates two core-owned stages in an independently built generic worker. */

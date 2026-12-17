@@ -7,19 +7,19 @@ import (
 	"testing"
 )
 
-func TestFoxAutodevEntryUsesRuntimeBackedComposition(t *testing.T) {
+func TestVulpineAutodevEntryUsesRuntimeBackedComposition(t *testing.T) {
 	root := moduleRoot(t)
-	mainSource, err := os.ReadFile(filepath.Join(root, "cmd", "fox", "main.go"))
+	mainSource, err := os.ReadFile(filepath.Join(root, "cmd", "vulpine", "main.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	source := string(mainSource)
 	if !strings.Contains(source, "runAutodev(") {
-		t.Fatal("cmd/fox autodev entry does not route through target runtime composition")
+		t.Fatal("cmd/vulpine autodev entry does not route through target runtime composition")
 	}
 	for _, forbidden := range []string{"app.RunAutodev(", "app.NewAgentRunner(", "engine.NewLegacyEngine("} {
 		if strings.Contains(source, forbidden) {
-			t.Fatalf("cmd/fox main retains obsolete Autodev production call %q", forbidden)
+			t.Fatalf("cmd/vulpine main retains obsolete Autodev production call %q", forbidden)
 		}
 	}
 }

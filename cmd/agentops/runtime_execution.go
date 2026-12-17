@@ -4,38 +4,38 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/mcpintegration"
-	"github.com/Zts0hg/foxharness/internal/media"
+	"github.com/Zts0hg/vulpine/internal/mcpintegration"
+	"github.com/Zts0hg/vulpine/internal/media"
 	"log"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
 
-	"github.com/Zts0hg/foxharness/internal/agentops"
-	"github.com/Zts0hg/foxharness/internal/app"
-	"github.com/Zts0hg/foxharness/internal/approval"
-	"github.com/Zts0hg/foxharness/internal/automemory"
-	"github.com/Zts0hg/foxharness/internal/childruntime"
-	"github.com/Zts0hg/foxharness/internal/compaction"
-	"github.com/Zts0hg/foxharness/internal/engine"
-	"github.com/Zts0hg/foxharness/internal/feishu"
-	"github.com/Zts0hg/foxharness/internal/memory"
-	"github.com/Zts0hg/foxharness/internal/modelinvoke"
-	"github.com/Zts0hg/foxharness/internal/permission"
-	"github.com/Zts0hg/foxharness/internal/provider"
-	"github.com/Zts0hg/foxharness/internal/registryexec"
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/runtimecompaction"
-	"github.com/Zts0hg/foxharness/internal/runtimejournal"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/session"
-	"github.com/Zts0hg/foxharness/internal/subagent"
-	"github.com/Zts0hg/foxharness/internal/todopolicy"
-	"github.com/Zts0hg/foxharness/internal/toolresult"
-	"github.com/Zts0hg/foxharness/internal/toolruntime"
-	"github.com/Zts0hg/foxharness/internal/tools"
-	"github.com/Zts0hg/foxharness/internal/turnpolicy"
+	"github.com/Zts0hg/vulpine/internal/agentops"
+	"github.com/Zts0hg/vulpine/internal/app"
+	"github.com/Zts0hg/vulpine/internal/approval"
+	"github.com/Zts0hg/vulpine/internal/automemory"
+	"github.com/Zts0hg/vulpine/internal/childruntime"
+	"github.com/Zts0hg/vulpine/internal/compaction"
+	"github.com/Zts0hg/vulpine/internal/engine"
+	"github.com/Zts0hg/vulpine/internal/feishu"
+	"github.com/Zts0hg/vulpine/internal/memory"
+	"github.com/Zts0hg/vulpine/internal/modelinvoke"
+	"github.com/Zts0hg/vulpine/internal/permission"
+	"github.com/Zts0hg/vulpine/internal/provider"
+	"github.com/Zts0hg/vulpine/internal/registryexec"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/runtimecompaction"
+	"github.com/Zts0hg/vulpine/internal/runtimejournal"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/session"
+	"github.com/Zts0hg/vulpine/internal/subagent"
+	"github.com/Zts0hg/vulpine/internal/todopolicy"
+	"github.com/Zts0hg/vulpine/internal/toolresult"
+	"github.com/Zts0hg/vulpine/internal/toolruntime"
+	"github.com/Zts0hg/vulpine/internal/tools"
+	"github.com/Zts0hg/vulpine/internal/turnpolicy"
 )
 
 type agentOpsTaskExecutionFactory struct {
@@ -116,22 +116,22 @@ func (f *agentOpsTaskExecutionFactory) newApplication(
 		return nil, fmt.Errorf("初始化 Compactor 失败: %w", err)
 	}
 	assets := &agentOpsRunAssets{}
-	dependencies := foxruntime.HarnessDependencies{
+	dependencies := vulpineruntime.HarnessDependencies{
 		NewSessionServices: mcpintegration.Factory(f.store.HomeDir()),
-		NewArtifactJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.SessionArtifactJournal, error) {
+		NewArtifactJournal: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.SessionArtifactJournal, error) {
 			return assets.journalFor(assembly)
 		},
-		NewTelemetryJournal: func(_ context.Context, assembly foxruntime.RunAssembly) (foxruntime.TelemetryJournal, error) {
+		NewTelemetryJournal: func(_ context.Context, assembly vulpineruntime.RunAssembly) (vulpineruntime.TelemetryJournal, error) {
 			return assets.journalFor(assembly)
 		},
-		NewModel: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ModelInvoker, error) {
+		NewModel: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ModelInvoker, error) {
 			journal, err := assets.journalFor(assembly)
 			if err != nil {
 				return nil, err
 			}
 			return journal.WrapModel(modelinvoke.New(taskProvider, modelinvoke.Config{ResolveImage: media.NewStore(assembly.Session.RootDir).Resolve, OnSuccess: compactor.ResetCircuitBreaker})), nil
 		},
-		NewTools: func(_ context.Context, assembly foxruntime.RunAssembly) (engine.ToolExecutor, error) {
+		NewTools: func(_ context.Context, assembly vulpineruntime.RunAssembly) (engine.ToolExecutor, error) {
 			journal, err := assets.journalFor(assembly)
 			if err != nil {
 				return nil, err
@@ -151,19 +151,19 @@ func (f *agentOpsTaskExecutionFactory) newApplication(
 			base := toolruntime.New(capabilities, toolresult.OSFileSystem{}, filepath.Join(assembly.Session.RootDir, "tool-results")).WithImageStore(media.NewStore(assembly.Session.RootDir))
 			return journal.WrapTools(base), nil
 		},
-		NewPolicy: func(context.Context, foxruntime.RunAssembly) (engine.TurnPolicy, error) {
+		NewPolicy: func(context.Context, vulpineruntime.RunAssembly) (engine.TurnPolicy, error) {
 			return newAgentOpsTurnPolicy(stored.RootDir), nil
 		},
-		NewContext: func(_ context.Context, _ foxruntime.RunAssembly) (foxruntime.ContextCollector, foxruntime.ContextCompactor, error) {
-			collector := foxruntime.NewPromptCollector(f.workDir).WithMemory(workingMemory.WorkingMemoryPath()).WithAutoMemory(autoMemory, automemory.MainMemoryGuidance)
+		NewContext: func(_ context.Context, _ vulpineruntime.RunAssembly) (vulpineruntime.ContextCollector, vulpineruntime.ContextCompactor, error) {
+			collector := vulpineruntime.NewPromptCollector(f.workDir).WithMemory(workingMemory.WorkingMemoryPath()).WithAutoMemory(autoMemory, automemory.MainMemoryGuidance)
 			return collector, runtimecompaction.New(compactor), nil
 		},
 	}
-	harness, err := foxruntime.NewRuntimeHarness(f.store, dependencies)
+	harness, err := vulpineruntime.NewRuntimeHarness(f.store, dependencies)
 	if err != nil {
 		return nil, err
 	}
-	agentSession, err := harness.OpenSession(ctx, foxruntime.AgentOpsTask, stored.ID)
+	agentSession, err := harness.OpenSession(ctx, vulpineruntime.AgentOpsTask, stored.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -178,11 +178,11 @@ func (f *agentOpsTaskExecutionFactory) newApplication(
 		Info: app.SessionInfo{
 			ID: string(stored.ID), Directory: stored.RootDir, TranscriptPath: stored.TranscriptPath(),
 		},
-		RunSpec: foxruntime.RunSpec{
+		RunSpec: vulpineruntime.RunSpec{
 			ProviderProtocol: taskProvider.protocol, Model: taskProvider.model,
 			WorkDir: f.workDir, LogDir: f.logDir, Task: request.Task.Text,
 		},
-		AfterRun: func(_ context.Context, result foxruntime.RunResult, _ error) {
+		AfterRun: func(_ context.Context, result vulpineruntime.RunResult, _ error) {
 			if !result.ReturnedResult() {
 				return
 			}
@@ -221,9 +221,9 @@ func (f *agentOpsTaskExecutionFactory) buildTools(
 	taskProvider agentOpsTaskProvider,
 	coordinator *permission.Coordinator,
 	evidence permission.EvidenceProvider,
-	assemblies ...foxruntime.RunAssembly,
+	assemblies ...vulpineruntime.RunAssembly,
 ) tools.Registry {
-	var assembly foxruntime.RunAssembly
+	var assembly vulpineruntime.RunAssembly
 	if len(assemblies) > 0 {
 		assembly = assemblies[0]
 	}
@@ -380,7 +380,7 @@ type agentOpsRunAssets struct {
 	runID   session.RunID
 }
 
-func (a *agentOpsRunAssets) journalFor(assembly foxruntime.RunAssembly) (*runtimejournal.Journal, error) {
+func (a *agentOpsRunAssets) journalFor(assembly vulpineruntime.RunAssembly) (*runtimejournal.Journal, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.journal != nil {

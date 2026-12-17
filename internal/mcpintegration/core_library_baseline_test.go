@@ -6,16 +6,16 @@ import (
 	"reflect"
 	"testing"
 
-	foxruntime "github.com/Zts0hg/foxharness/internal/runtime"
-	"github.com/Zts0hg/foxharness/internal/schema"
-	"github.com/Zts0hg/foxharness/internal/tools"
+	vulpineruntime "github.com/Zts0hg/vulpine/internal/runtime"
+	"github.com/Zts0hg/vulpine/internal/schema"
+	"github.com/Zts0hg/vulpine/internal/tools"
 )
 
 type coreLibraryUnknownServices struct{}
 
 /* Capabilities describes a service that the existing MCP adapter cannot mount. */
-func (coreLibraryUnknownServices) Capabilities() []foxruntime.ExternalCapability {
-	return []foxruntime.ExternalCapability{{Name: "unregistered_capability"}}
+func (coreLibraryUnknownServices) Capabilities() []vulpineruntime.ExternalCapability {
+	return []vulpineruntime.ExternalCapability{{Name: "unregistered_capability"}}
 }
 
 /* Reconnect satisfies the ordinary runtime service contract. */

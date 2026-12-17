@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Zts0hg/foxharness/internal/automemory"
-	"github.com/Zts0hg/foxharness/internal/collaboration"
+	"github.com/Zts0hg/vulpine/internal/automemory"
+	"github.com/Zts0hg/vulpine/internal/collaboration"
 )
 
 func TestPromptCollectorCollectPreservesProfileErrorContext(t *testing.T) {
@@ -174,7 +174,7 @@ Read tests before editing production code.
 
 func TestComposeLoadsMentionedSkillWithParsedFrontmatter(t *testing.T) {
 	workDir := t.TempDir()
-	skillDir := filepath.Join(workDir, ".foxharness", "skills", "go-refactor")
+	skillDir := filepath.Join(workDir, ".vulpine", "skills", "go-refactor")
 	if err := os.MkdirAll(skillDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +215,7 @@ Rules:
 
 func TestComposeDoesNotLoadUnmentionedSkill(t *testing.T) {
 	workDir := t.TempDir()
-	skillDir := filepath.Join(workDir, ".foxharness", "skills", "go-refactor")
+	skillDir := filepath.Join(workDir, ".vulpine", "skills", "go-refactor")
 	if err := os.MkdirAll(skillDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -415,7 +415,7 @@ func TestComposeIncludesWorkingMemoryMaintenanceGuidance(t *testing.T) {
 func TestComposeWorkingMemoryPathResolvesBackToSessionFile(t *testing.T) {
 	workDir := t.TempDir()
 	// A session-style layout: workDir's sibling tree under the same home root.
-	sessionDir := filepath.Join(filepath.Dir(workDir), ".foxharness", "projects", "key", "sessions", "1")
+	sessionDir := filepath.Join(filepath.Dir(workDir), ".vulpine", "projects", "key", "sessions", "1")
 	if err := os.MkdirAll(sessionDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -461,7 +461,7 @@ func TestComposeNormalizesRelativeWorkDirBeforeRenderingMemoryPaths(t *testing.T
 	if err := os.MkdirAll(workDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	sessionDir := filepath.Join(tmp, ".foxharness", "projects", "key", "sessions", "1")
+	sessionDir := filepath.Join(tmp, ".vulpine", "projects", "key", "sessions", "1")
 	if err := os.MkdirAll(sessionDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -508,7 +508,7 @@ func TestComposeMemoryPathStaysRelativeToSymlinkWorkDir(t *testing.T) {
 	if err := os.Symlink(realWorkDir, workDir); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
-	sessionDir := filepath.Join(tmp, ".foxharness", "projects", "key", "sessions", "1")
+	sessionDir := filepath.Join(tmp, ".vulpine", "projects", "key", "sessions", "1")
 	if err := os.MkdirAll(sessionDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

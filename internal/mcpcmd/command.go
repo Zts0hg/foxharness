@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"github.com/Zts0hg/foxharness/internal/app"
+	"github.com/Zts0hg/vulpine/internal/app"
 	"io"
 	"strings"
 )
 
-/* Usage documents commands shared by fox mcp and /mcp. */
+/* Usage documents commands shared by vulpine mcp and /mcp. */
 const Usage = "mcp list | status [NAME] | add NAME --scope user|project [--json DEFINITION | --transport stdio -- COMMAND ARGS... | --transport http|streamable-http|sse --url URL] | remove|enable|disable NAME --scope user|project | login|logout|reconnect NAME"
 
 /* Parse preserves shell-supplied arguments and requires an explicit mutation scope. */
