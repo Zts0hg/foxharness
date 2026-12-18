@@ -213,7 +213,7 @@ func buildHarness(ctx context.Context, workDir string, c *benchmark.Case) (*benc
 	}()
 
 	homeDir, _ := os.UserHomeDir()
-	llmConfig, err := resolveBenchmarkLLMConfig(homeDir, os.Getenv)
+	llmConfig, err := resolveBenchmarkLLMConfig(homeDir, os.LookupEnv)
 	if err != nil {
 		return nil, err
 	}
@@ -262,6 +262,6 @@ func buildBenchmarkRegistry(workDir string, sess *session.StoredSession) tools.R
 	return registry
 }
 
-func resolveBenchmarkLLMConfig(homeDir string, lookup llmconfig.EnvLookup) (llmconfig.ResolvedConfig, error) {
+func resolveBenchmarkLLMConfig(homeDir string, lookup func(string) (string, bool)) (llmconfig.ResolvedConfig, error) {
 	return llmresolve.FromUserSettings(homeDir, llmconfig.CLIOverrides{}, lookup)
 }

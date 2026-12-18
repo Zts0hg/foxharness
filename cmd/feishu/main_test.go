@@ -62,8 +62,9 @@ func TestDeliveryStoreUsesExplicitUserStateAndSurvivesReopen(t *testing.T) {
 
 type mapEnv map[string]string
 
-func (m mapEnv) Lookup(name string) string {
-	return m[name]
+func (m mapEnv) Lookup(name string) (string, bool) {
+	value, present := m[name]
+	return value, present
 }
 
 func writeLLMSettings(t *testing.T, home string) {

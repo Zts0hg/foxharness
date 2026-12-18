@@ -9,6 +9,7 @@ import (
 type childRunnerFactory func(childruntime.Config) subagent.Runner
 
 type vulpineConfig struct {
+	BindConnection  func(*tuiRuntimeComposition)
 	WorkDir         string
 	Prompt          string
 	Model           string

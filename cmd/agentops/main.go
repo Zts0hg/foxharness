@@ -59,7 +59,7 @@ func main() {
 	logDir := mustEnv("AGENTOPS_LOGDIR")
 
 	homeDir, _ := os.UserHomeDir()
-	llmProvider, err := newConfiguredLLMProvider(homeDir, os.Getenv)
+	llmProvider, err := newConfiguredLLMProvider(homeDir, os.LookupEnv)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -245,12 +245,14 @@ func newDeliveryStore(homeDir string) (feishu.DeliveryStore, error) {
 	return feishu.NewFileDeliveryStore(homeDir, filepath.Join(".vulpine", "feishu", "deliveries.json"))
 }
 
-func newConfiguredLLMProvider(homeDir string, lookup llmconfig.EnvLookup) (provider.LLMProvider, error) {
+func newConfiguredLLMProvider(homeDir string, lookup func(string) (string, bool)) (provider.LLMProvider, error) {
 	llmConfig, err := llmresolve.FromUserSettings(homeDir, llmconfig.CLIOverrides{}, lookup)
 	if err != nil {
 		return nil, err
 	}
-	return provider.NewProvider(llmConfig)
+	return provider.NewTaskProvider(llmConfig, func(ctx context.Context) error {
+		return llmresolve.CheckLogin(ctx, homeDir, llmConfig, nil)
+	})
 }
 
 // mustEnv reads an environment variable and exits if it is not set.

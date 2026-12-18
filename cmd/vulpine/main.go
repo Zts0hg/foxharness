@@ -18,7 +18,7 @@
 //	-p, -print  Print response and exit without TUI
 //	-model      LLM model id override
 //	-llm-provider  LLM provider profile id
-//	-protocol   LLM provider protocol: openai, claude or openai-responses (requires a ChatGPT profile from vulpine config login)
+//	-protocol   LLM provider protocol: openai, claude or openai-responses (requires a saved ChatGPT profile from /login and model selection in the TUI or from vulpine config login)
 //	-thinking   Enable legacy per-turn Thinking mode
 //	-max-turns  Maximum number of agent turns; 0 means unlimited (default: 0)
 //	-session    Resume a specific session ID
@@ -102,7 +102,8 @@ func main() {
 	}
 
 	homeDir, _ := os.UserHomeDir()
-	resolvedLLM, err := resolveLLMConfig(homeDir, cfg.LLM, os.Getenv)
+	requestedEffort := cfg.EffortOverride
+	resolvedLLM, guidance, err := launchModel(homeDir, cfg.LLM, os.LookupEnv, mode, term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd())))
 	if err != nil {
 		if reportResolveError(err, os.Stderr) {
 			os.Exit(1)
@@ -136,21 +137,22 @@ func main() {
 
 	if mode == launchTUI {
 		cfg.Prompt = strings.TrimSpace(cfg.Prompt)
-		onSave := func(model string) error {
-			return saveSelectedModel(homeDir, resolvedLLM, model)
-		}
+		var runtime *tuiRuntimeComposition
+		cfg.BindConnection = func(bound *tuiRuntimeComposition) { runtime = bound }
+		controls := newConnections(homeDir, requestedEffort, func() *tuiRuntimeComposition { return runtime })
 		autodevLauncher := func(ctx context.Context, backlogPath string, reporter autodev.Reporter) error {
-			return runAutodev(ctx, autodevConfigForTUILaunch(cfg, backlogPath), reporter)
+			return runAutodev(ctx, autodevConfigForTUILaunch(runtime.launchConfig(), backlogPath), reporter)
 		}
 		if err := tui.Run(context.Background(), tui.Config{
 			Model: cfg.Model, InitialPrompt: cfg.Prompt, HomeDir: homeDir,
 			EffortOverride: cfg.EffortOverride, ProviderID: cfg.ResolvedLLM.ProviderID,
 			ProviderProfileID: cfg.ResolvedLLM.SettingsProviderID,
 			ProviderProtocol:  cfg.ResolvedLLM.Protocol,
-			Plan:              planControls(homeDir, cfg.ResolvedLLM.ChatGPTAccount),
-			Autodev:           autodevLauncher,
+			Plan:              planControls(cfg.ResolvedLLM.ChatGPTAccount),
+			Connections:       controls.perform, CheckLogin: controls.checkLogin, ConnectionHint: guidance,
+			Autodev: autodevLauncher,
 			Initialize: func(ctx context.Context, interactions tui.Interactions) (tui.Startup, error) {
-				return newTUIStartup(ctx, cfg, interactions, onSave)
+				return newTUIStartup(ctx, cfg, interactions, nil)
 			},
 		}); err != nil {
 			exitWithError(err)
@@ -452,9 +454,9 @@ func parseArgs(args []string, output io.Writer) (vulpineConfig, launchMode, erro
 	fs.StringVar(&cfg.Prompt, "prompt", "", "user task prompt")
 	fs.StringVar(&cfg.Model, "model", "", "LLM model id override")
 	fs.StringVar(&cfg.LLM.ProviderID, "llm-provider", "", "LLM provider profile id")
-	fs.StringVar(&cfg.LLM.Protocol, "protocol", "", "LLM provider protocol: openai, claude or openai-responses (requires a ChatGPT profile from vulpine config login)")
+	fs.StringVar(&cfg.LLM.Protocol, "protocol", "", "LLM provider protocol: openai, claude or openai-responses (requires a saved ChatGPT profile from /login and model selection in the TUI or from vulpine config login)")
 	fs.StringVar(&cfg.LLM.BaseURL, "base-url", "", "LLM API base URL")
-	fs.StringVar(&cfg.LLM.Auth, "auth", "", "LLM auth mode: api-key, none or chatgpt (requires a profile from vulpine config login)")
+	fs.StringVar(&cfg.LLM.Auth, "auth", "", "LLM auth mode: api-key, none or chatgpt (requires a saved ChatGPT profile from /login and model selection in the TUI or from vulpine config login)")
 	fs.StringVar(&cfg.LLM.APIKeyEnv, "api-key-env", "", "environment variable containing the LLM API key")
 	fs.StringVar(&cfg.LLM.APIKey, "api-key", "", "LLM API key value; prefer -api-key-env for routine use")
 	fs.StringVar(&cfg.EffortOverride, "effort", "", "reasoning effort override for the resolved provider protocol")
@@ -485,6 +487,19 @@ func parseArgs(args []string, output io.Writer) (vulpineConfig, launchMode, erro
 	if err := fs.Parse(args); err != nil {
 		return cfg, mode, err
 	}
+	// An empty shell expansion must not turn an explicit route into discovery.
+	var connectionErr error
+	fs.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "llm-provider", "protocol", "base-url", "model", "auth", "api-key-env", "api-key":
+			if connectionErr == nil && strings.TrimSpace(f.Value.String()) == "" {
+				connectionErr = fmt.Errorf("-%s requires a non-empty value", f.Name)
+			}
+		}
+	})
+	if connectionErr != nil {
+		return cfg, mode, connectionErr
+	}
 	cfg.LLM.Model = cfg.Model
 
 	if printMode {
@@ -511,13 +526,24 @@ func parseArgs(args []string, output io.Writer) (vulpineConfig, launchMode, erro
 	return cfg, mode, nil
 }
 
-func resolveLLMConfig(homeDir string, cli llmconfig.CLIOverrides, lookup llmconfig.EnvLookup) (llmconfig.ResolvedConfig, error) {
+func resolveLLMConfig(homeDir string, cli llmconfig.CLIOverrides, lookup func(string) (string, bool)) (llmconfig.ResolvedConfig, error) {
 	return llmresolve.FromUserSettings(homeDir, cli, lookup)
 }
 
 func validateEffortConfig(cfg *vulpineConfig, resolved llmconfig.ResolvedConfig) error {
 	if cfg == nil || strings.TrimSpace(cfg.EffortOverride) == "" {
 		return nil
+	}
+	if resolved.Protocol == "" && resolved.Model == "" {
+		// A terminal without a connection can validate the spelling now.
+		// selectModel validates the choice against the actual protocol later.
+		for _, protocol := range []string{llmconfig.ProtocolOpenAI, llmconfig.ProtocolClaude, llmconfig.ProtocolResponses} {
+			if value, e := effort.Validate(protocol, cfg.EffortOverride); e == nil {
+				cfg.EffortOverride = value
+				return nil
+			}
+		}
+		return fmt.Errorf("invalid effort %q for all supported protocols", cfg.EffortOverride)
 	}
 	normalized, err := effort.Validate(resolved.Protocol, cfg.EffortOverride)
 	if err != nil {
@@ -528,7 +554,7 @@ func validateEffortConfig(cfg *vulpineConfig, resolved llmconfig.ResolvedConfig)
 }
 
 func applyPersistedEffort(homeDir string, cfg *vulpineConfig, resolved llmconfig.ResolvedConfig) {
-	if cfg == nil || strings.TrimSpace(cfg.EffortOverride) != "" {
+	if cfg == nil || resolved.Protocol == "" || strings.TrimSpace(cfg.EffortOverride) != "" {
 		return
 	}
 	loaded, err := settings.Load(homeDir)
@@ -558,24 +584,4 @@ func readPrompt(input string) (string, error) {
 	}
 
 	return prompt, nil
-}
-
-/* saveSelectedModel only persists a choice for the registration that supplied its catalog. */
-func saveSelectedModel(home string, selected llmconfig.ResolvedConfig, model string) error {
-	id := selected.SettingsProviderID
-	if id == "" {
-		return nil
-	}
-	current, err := settings.Load(home)
-	if err != nil {
-		return err
-	}
-	profile, ok := current.LLM.Providers[id]
-	if !ok || strings.TrimSpace(profile.ChatGPTAccount) != selected.ChatGPTAccount {
-		return errors.New("provider profile changed, restart Vulpine before saving the selected model")
-	}
-	if err := settings.SetProviderModel(current, id, model); err != nil {
-		return err
-	}
-	return settings.Save(home, current)
 }

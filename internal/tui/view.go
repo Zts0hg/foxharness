@@ -150,11 +150,48 @@ var (
 	sidebarDividerStyle = lipgloss.NewStyle().Foreground(cTextVeryDim)
 )
 
+/* connectionHeight reserves a separate row for the persistent permission warning. */
+func (m Model) connectionHeight() int {
+	if m.permissionSnapshot.EffectiveMode == app.PermissionModeFullAccess {
+		return m.height - 1
+	}
+	return m.height
+}
+
+/* connectionCard checks the same bounds for rendering and accepting actions. */
+func (m Model) connectionCard() (string, bool) {
+	width := m.innerWidth()
+	actual := m.connectionWidth
+	if actual == 0 {
+		actual = m.width
+	}
+	height := m.connectionHeight()
+	warning := m.fullAccessWarning()
+	if warning != "" {
+		warning = fitLine(warning, actual)
+		if height <= 0 {
+			return warning, false
+		}
+		warning = "\n" + warning
+	}
+	if actual >= minWidth {
+		card := outerStyle.Render(inputStyle.Width(width).Render(m.connectionDialog.view(width, height)))
+		if lipgloss.Height(card) <= height && lipgloss.Width(card) <= actual {
+			return card + warning, true
+		}
+	}
+	return fitLine("Esc cancel · enlarge terminal to continue", max(1, actual-1)) + warning, false
+}
+
 func (m Model) View() string {
 	width := m.innerWidth()
 	if m.width < minWidth {
 		return lipgloss.NewStyle().Foreground(cWarn).Padding(2).Render(
 			fmt.Sprintf("terminal too narrow (%d cols) - please widen to at least %d cols", m.width, minWidth))
+	}
+	if m.connectionDialog != nil {
+		card, _ := m.connectionCard()
+		return card
 	}
 	if m.rewindSelector != nil {
 		selectorView := m.rewindSelector.View()
@@ -1810,7 +1847,26 @@ func (m Model) renderStatusBar(width int) string {
 		items = defaultStatuslineItems
 	}
 	parts := make([]string, 0, len(items))
+	if m.connections != nil {
+		if m.planCancel != nil || strings.HasPrefix(m.status, "Connection ") || strings.HasPrefix(m.status, "Use /login,") || strings.HasPrefix(m.status, "Wait for the current operation") {
+			parts = append(parts, statusProjectStyle.Render(m.status))
+		}
+		name := m.providerID
+		if name == "" {
+			name = m.providerProtocol
+		}
+		label := name + " / " + m.modelName
+		if m.needsModel() {
+			label = "No model · /login"
+		} else if m.plan.Account != "" {
+			label = "ChatGPT · " + label
+		}
+		parts = append(parts, statusProjectStyle.Render(label))
+	}
 	for _, item := range items {
+		if item == "model" && m.connections != nil {
+			continue
+		}
 		part := m.renderStatuslineItem(item)
 		if strings.TrimSpace(xansi.Strip(part)) == "" {
 			continue
@@ -1824,13 +1880,21 @@ func (m Model) renderStatusBar(width int) string {
 	return footerStyle.Width(width).Render(fitLine(strings.Join(parts, separator), width))
 }
 
+/* fullAccessWarning reflects effective permissions, including during setup. */
+func (m Model) fullAccessWarning() string {
+	if m.permissionSnapshot.EffectiveMode == app.PermissionModeFullAccess {
+		return planModeStyle.Render("[ full access ]")
+	}
+	return ""
+}
+
 func (m Model) renderKeybinds(width int) string {
 	plan := mutedStyle.Render("[ plan mode off ]")
 	if m.collaborationMode.PlanEnabled() {
 		plan = planModeStyle.Render("[ plan mode on ]")
 	}
-	if m.permissionSnapshot.EffectiveMode == app.PermissionModeFullAccess {
-		plan += " " + planModeStyle.Render("[ full access ]")
+	if warning := m.fullAccessWarning(); warning != "" {
+		plan += " " + warning
 	}
 	hint := statusFaintStyle.Render("shift + tab to cycle")
 	if m.pendingScenario != nil {

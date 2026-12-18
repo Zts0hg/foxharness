@@ -148,19 +148,20 @@ vulpine -llm-provider chatgpt
 vulpine exec -llm-provider chatgpt "Summarize this repository"
 ```
 
-This uses [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) and the public Responses API. You need an eligible account and plan permission. No OpenAI API key or Codex installation is required. Remove conflicting endpoint, authentication or key overrides. Vulpine never switches billing methods automatically. Usage may consume included allowance or credits under your [ChatGPT settings](https://chatgpt.com/settings/usage). A default profile also applies to automation, benchmarks, remote tasks and auxiliary model calls. Choose the profile explicitly to keep other workloads on their current default.
+This uses [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) and the public Responses API. You need an eligible account and plan permission. No OpenAI API key or Codex installation is required. Remove conflicting endpoint, authentication or key overrides. Interactive startup can select another configured billing source. A failed request never switches accounts automatically. Usage may consume included allowance or credits under your [ChatGPT settings](https://chatgpt.com/settings/usage). A default profile also applies to automation, benchmarks, remote tasks and auxiliary model calls. Choose the profile explicitly to keep other workloads on their current default.
 
 - Use `/model` to fetch the latest list, or `/model <ID>` to switch. The official list can differ from Codex. Use `-model <ID>` for one launch.
-- Use `vulpine config status` to find account IDs. Use `vulpine config login <account-id>` to renew and `vulpine config logout <account-id>` to sign out. Inside a plan session use `/login`, `/login cancel`, `/status` and `/logout`. To switch accounts, save a profile for each and start Vulpine with the desired profile.
+- Use `vulpine config status` to find account IDs. Use `vulpine config login <account-id>` to renew and `vulpine config logout <account-id>` to sign out. Inside a plan session use `/login`, `/login cancel`, `/status` and `/logout`. Use `/model` to switch between connected providers and accounts.
 - Go hosts select `agent.ProviderResponses` and `agent.AuthChatGPT` with `ChatGPTAccount` set to the registration ID and `Model` set to the selected slug. Use the same `Config.UserHome`. Leave `APIKey` and `BaseURL` empty.
 - Protect `~/.vulpine/chatgpt/` like a password. Do not share it with other users or untrusted processes. Only profile metadata is stored in settings. Vulpine blocks direct access through built-in file tools and suppresses whole account file dumps from captured commands and log search. Programs running as your OS user can still read your credentials. Vulpine does not screen text you paste or messages supplied by extensions. Keep credentials out of prompts, logs and extension data. If local sign-out cannot confirm revocation, disconnect the app in ChatGPT settings.
 
 ### Other providers
 
-vulpine does not choose a built-in LLM provider. Configure a user-level
-provider profile in `~/.vulpine/settings.json` before running `vulpine`.
+Run `vulpine` in a terminal even if you have no model configured. Use `/login` to connect ChatGPT, a preset or a custom endpoint. Select a model if prompted. Your conversation stays open. Use ↑ to recall a blocked message and send it yourself. `/logout` removes a stored login. API keys entered here are masked and stored under `~/.vulpine/credentials/` with only references in `~/.vulpine/settings.json`.
 
-The easiest way is the interactive wizard, which writes the profile for you:
+Unless you explicitly specify a connection, the TUI tries your default, other usable profiles and then built-in providers with API key environment variables. Check the displayed provider before sending. Only an explicit global default changes the selection for unattended work. If you use `/logout` in another terminal, the next task on that login requires a new selection. Running Feishu and AgentOps services check their original login before each task. Removing it blocks new tasks using that login. Work already underway keeps its current connection. Signing out of ChatGPT does not interrupt a request in progress. A later request in the same task may require you to sign in again.
+
+You can also use the standalone wizard.
 
 ```bash
 vulpine config
@@ -171,8 +172,7 @@ Anthropic, Zhipu, DeepSeek, Moonshot, Qwen, MiniMax, Groq, Mistral, xAI,
 OpenRouter, or a local Ollama endpoint) or entering fully custom fields. It
 verifies your API key environment variable is set, optionally tests the
 connection, and persists the profile. Use `vulpine config list` to show configured
-profiles and `vulpine config default <name>` to switch the default. If you start
-`vulpine` with nothing configured, the error points you to `vulpine config`.
+profiles and `vulpine config default <name>` to switch the default.
 
 You can also manage profiles by editing the file directly:
 
@@ -206,7 +206,7 @@ You can also manage profiles by editing the file directly:
 }
 ```
 
-Configuration resolves in this order: CLI flags, `VULPINE_LLM_*`
+Unattended commands resolve CLI flags, `VULPINE_LLM_*`
 environment variables, `~/.vulpine/settings.json`, then no default. Missing
 required LLM configuration fails with a clear error.
 
@@ -596,8 +596,8 @@ PREFIX=~/go/bin ./scripts/install-vulpinedev.sh  # install without sudo (needs ~
 ```
 
 `vulpine` stays the released version; `vulpinedev` tracks the branch you last built —
-`git switch feat/x && ./scripts/install-vulpinedev.sh` refreshes it. `vulpinedev` needs
-the same `ZHIPU_API_KEY` as `vulpine`.
+`git switch feat/x && ./scripts/install-vulpinedev.sh` refreshes it. Start `vulpinedev` and use `/login` to
+connect a provider. For the Zhipu preset, you can also set `ZHIPU_API_KEY`.
 
 ## License
 

@@ -64,7 +64,7 @@ func TestUIAOP001CompositionOrderConstantsAndListenFailure(t *testing.T) {
 	}
 	text := string(source)
 	ordered := []string{
-		"newConfiguredLLMProvider(homeDir, os.Getenv)",
+		"newConfiguredLLMProvider(homeDir, os.LookupEnv)",
 		"feishu.NewMessenger(appID, appSecret)",
 		"approval.NewStore()",
 		"newDeliveryStore(homeDir)",

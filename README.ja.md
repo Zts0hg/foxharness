@@ -137,10 +137,11 @@ go install github.com/Zts0hg/vulpine/cmd/vulpine@latest
 
 ## 設定
 
-vulpine は組み込みの LLM provider を選びません。`vulpine` を実行する前に、
-ユーザー設定 `~/.vulpine/settings.json` に provider profile を設定してください。
+モデルを設定する前でも `vulpine` を起動できます。`/login` で ChatGPT、組み込みプロバイダー、カスタム接続先を選びます。必要に応じて `/model` でモデルを選ぶと、そのまま会話を始められます。未送信の入力は ↑ で呼び出して送信してください。`/logout` で保存した認証情報を削除できます。入力した API キーは画面で伏せ字になり、`~/.vulpine/credentials/` に保存されます。設定には参照だけを残します。
 
-最も簡単な方法は、対話式ウィザードで profile を自動書き込みすることです：
+接続先を明示しない場合、TUI は既定の設定、他の利用可能な設定、環境変数にキーがあるプロバイダーの順に探します。課金先が変わることがあるので送信前に表示を確認してください。自動処理の既定値は、全体の既定として明示的に保存したときにだけ変わります。別の端末で `/logout` を実行した場合、そのログインを使う次のタスクでは再ログインまたはモデルの再選択が必要です。Feishu と AgentOps はタスクの開始前に元のログインを確認します。削除されたログインに依存する新しいタスクは失敗します。実行中のタスクは元の接続を使い続けます。ChatGPT からログアウトしても、送信済みのリクエストは中断されません。同じタスクでも、次のリクエストには再ログインが必要になる場合があります。
+
+別途ウィザードも使えます。
 
 ```bash
 vulpine config
@@ -151,8 +152,7 @@ Moonshot、Qwen、MiniMax、Groq、Mistral、xAI、OpenRouter、ローカル Oll
 からの選択、または完全なカスタム入力を案内します。API キー環境変数の設定を
 検証し、接続テストを任意で行い、profile を保存します。`vulpine config list` で
 設定済み profile を一覧表示、`vulpine config default <名前>` で既定 provider を
-切替えできます。provider 未設定のまま `vulpine` を起動すると、エラーが
-`vulpine config` を指し示します。
+切替えできます。
 
 ファイルを直接編集することもできます：
 
@@ -187,8 +187,7 @@ Moonshot、Qwen、MiniMax、Groq、Mistral、xAI、OpenRouter、ローカル Oll
 ```
 
 設定は CLI フラグ、`VULPINE_LLM_*` 環境変数、
-`~/.vulpine/settings.json`、デフォルトなし、の順で解決されます。必須の
-LLM 設定が不足している場合は、明確なエラーで起動に失敗します。
+`~/.vulpine/settings.json`、デフォルトなし、の順で解決されます。非対話コマンドは、必要な LLM 設定がない場合にエラーで終了します。
 
 通常の認証情報には `api_key_env` を使い、シークレットをシェルやシークレット
 マネージャー側に置いてください：
@@ -463,7 +462,7 @@ PREFIX=~/go/bin ./scripts/install-vulpinedev.sh  # sudo 無しでインストー
 ./scripts/install-vulpinedev.sh --check          # ビルド前に `go test ./...` を実行
 ```
 
-`vulpine` はリリース版のまま、`vulpinedev` は最後にビルドしたブランチに追従します —— `git switch feat/x && ./scripts/install-vulpinedev.sh` で更新できます。`vulpinedev` にも `vulpine` と同じ `ZHIPU_API_KEY` が必要です。
+`vulpine` はリリース版のまま、`vulpinedev` は最後にビルドしたブランチに追従します —— `git switch feat/x && ./scripts/install-vulpinedev.sh` で更新できます。`vulpinedev` を起動したら、`/login` でプロバイダーに接続できます。Zhipu のプリセットを使う場合は、`ZHIPU_API_KEY` を設定することもできます。
 
 ## ライセンス
 

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -310,5 +312,64 @@ func TestProbeSkippable(t *testing.T) {
 	out := wizard.Out.(*bytes.Buffer).String()
 	if strings.Contains(out, "Connection OK") || strings.Contains(out, "Probe failed") {
 		t.Errorf("output = %q, want no probe result when skipped", out)
+	}
+}
+
+/* TestWizardPreservesConflicts exercises both standalone profile writers. */
+func TestWizardPreservesConflicts(t *testing.T) {
+	for _, raw := range []string{
+		`{"llm":{"providers":{"p":{"api_key_ref":"a","API_KEY_REF":"b"}}}}`,
+		`{"llm":{"providers":{"p":{"api_key_ref":"a"}},"PROVIDERS":{"p":{"api_key_ref":"b"}}}}`,
+		`{"llm":{"providers":{"p":{"api_key_ref":"a"}}},"LLM":{"providers":{"p":{"api_key_env":"KEY"}}}}`,
+		`{"llm":{"providers":{"p":{"api_key_ref":"a"}}},"tui":{"theme":3}}`,
+	} {
+		for _, action := range []string{"default", "add"} {
+			w, _ := newTestWizard(t, &fakePrompter{yesnos: []bool{false}})
+			path := filepath.Join(w.HomeDir, ".vulpine", "settings.json")
+			if err := os.Mkdir(filepath.Dir(path), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(raw), 0600); err != nil {
+				t.Fatal(err)
+			}
+			var err error
+			if action == "default" {
+				err = w.SetDefault("p")
+			} else {
+				err = w.finishProfile("other", llmconfig.Profile{Protocol: "openai", Model: "test", Auth: "none"})
+			}
+			after, readErr := os.ReadFile(path)
+			if err == nil || !strings.Contains(err.Error(), "settings.json") || readErr != nil || string(after) != raw {
+				t.Errorf("%s did not reject and preserve the file: %v, read %v", action, err, readErr)
+			}
+		}
+	}
+}
+
+/* TestWizardPreservesTypedFailures protects data hidden by a tolerant read. */
+func TestWizardPreservesTypedFailures(t *testing.T) {
+	for name, raw := range map[string]string{
+		"reference":    `{"llm":{"providers":{"p":{"api_key_ref":1}}}}`,
+		"alias":        `{"llm":{"default_provider":"ok","providers":{"ok":{"protocol":"openai","model":"live","auth":"none"},"p":{"api_key_ref":1,"API_KEY_REF":"ref"}}},"tui":{"theme":"dark"}}`,
+		"unrelated":    `{"llm":{"providers":{"bad":{"model":123},"ok":{"model":"live"}}}}`,
+		"extension":    `{"llm":{"providers":{"bad":{"model":123}}},"extra":{"keep":true}}`,
+		"repeated":     `{"llm":{"providers":{"p":{"model":"live"},"p":{"model":123}}}}`,
+		"other choice": `{"llm":{"providers":{"bad":{"model":123,"api_key_env":"KEY"}}}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			w, _ := newTestWizard(t, &fakePrompter{yesnos: []bool{false}})
+			path := filepath.Join(w.HomeDir, ".vulpine", "settings.json")
+			if err := os.Mkdir(filepath.Dir(path), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(raw), 0600); err != nil {
+				t.Fatal(err)
+			}
+			err := w.finishProfile("other", llmconfig.Profile{Protocol: "openai", Model: "test", Auth: "none"})
+			after, readErr := os.ReadFile(path)
+			if err == nil || !strings.Contains(err.Error(), "settings.json") || readErr != nil || string(after) != raw {
+				t.Errorf("wanted an actionable error and the original file, got %v, read %v, changed %t", err, readErr, string(after) != raw)
+			}
+		})
 	}
 }

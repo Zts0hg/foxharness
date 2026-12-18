@@ -150,7 +150,7 @@ func (a *tuiScenarioAdapter) Invoke(ctx context.Context, command app.ScenarioCom
 		if err != nil {
 			return agent.RunOptions{}, err
 		}
-		reasoning, err := effort.Validate(c.config.ResolvedLLM.Protocol, options.Effort)
+		reasoning, err := effort.Validate(c.launchConfig().ResolvedLLM.Protocol, options.Effort)
 		if err != nil {
 			return agent.RunOptions{}, err
 		}
@@ -268,7 +268,7 @@ func (a *tuiScenarioAdapter) fork(ctx context.Context, request scenarioexec.Fork
 	if request.Options.MaxTurns != nil {
 		maxTurns = *request.Options.MaxTurns
 	}
-	child := c.config.NewChildRunner(childruntime.Config{Services: a.session.Services(), ParentTools: request.Options.AllowedTools, Provider: model, WorkDir: c.workDir, HomeDir: c.store.HomeDir(), ParentProfile: childruntime.ParentProfile(vulpineruntime.TUIInteractive), ProviderProtocol: c.config.ResolvedLLM.Protocol, Model: request.Options.Model, Effort: request.Options.Effort, Permission: permissions, ParentEvidence: c.permissionEvidence(resource.stored, vulpineruntime.RunSnapshot{}), MaxTurns: maxTurns})
+	child := c.config.NewChildRunner(childruntime.Config{Services: a.session.Services(), ParentTools: request.Options.AllowedTools, Provider: model, WorkDir: c.workDir, HomeDir: c.store.HomeDir(), ParentProfile: childruntime.ParentProfile(vulpineruntime.TUIInteractive), ProviderProtocol: c.launchConfig().ResolvedLLM.Protocol, Model: request.Options.Model, Effort: request.Options.Effort, Permission: permissions, ParentEvidence: c.permissionEvidence(resource.stored, vulpineruntime.RunSnapshot{}), MaxTurns: maxTurns})
 	result := scenarioexec.ForkResult{}
 	ctx = childruntime.WithChildObservation(ctx, childruntime.ChildObservation{Observer: app.NewRuntimeNotificationObserver(scenarioNotificationSink{observer: observer}), Completed: func(core vulpineruntime.ChildRunResult, outer error) {
 		result.Executed = core.RunID != ""

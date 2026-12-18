@@ -17,6 +17,8 @@ import (
 // ClaudeProvider implements LLMProvider using the Anthropic Messages protocol.
 // It can talk to Claude-compatible endpoints through a configured base URL.
 type ClaudeProvider struct {
+	taskLogin
+	apiKey     string
 	imageInput string
 	client     anthropic.Client
 	model      string
@@ -41,6 +43,9 @@ func newClaudeProviderWithRetry(config llmconfig.ResolvedConfig, retry RetryConf
 		option.WithBaseURL(config.BaseURL),
 		option.WithMaxRetries(0),
 	}
+	if config.APIKeySource == "stored" {
+		clientOptions = append(clientOptions, option.WithHTTPClient(boundKeyClient()))
+	}
 	switch config.Auth {
 	case llmconfig.AuthAPIKey:
 		if config.APIKey == "" {
@@ -64,6 +69,7 @@ func newClaudeProviderWithRetry(config llmconfig.ResolvedConfig, retry RetryConf
 	}
 
 	return &ClaudeProvider{
+		apiKey:     config.APIKey,
 		imageInput: config.ImageInput,
 		client:     anthropic.NewClient(clientOptions...),
 		model:      config.Model,
@@ -166,13 +172,15 @@ func (p *ClaudeProvider) messagesNewWithRetry(ctx context.Context, params anthro
 		}
 
 		delay := retry.delay(attempt)
-		log.Printf("[Provider] Claude-compatible API request failed, retrying attempt %d/%d in %s: %v", attempt+1, retry.MaxAttempts, delay, err)
+		log.Printf("[Provider] Claude-compatible API request failed, retrying attempt %d/%d in %s", attempt+1, retry.MaxAttempts, delay)
 		if err := sleepWithContext(ctx, delay); err != nil {
 			return nil, fmt.Errorf("Claude-compatible API 请求取消: %w", err)
 		}
 	}
 
-	if retry.MaxAttempts > 1 && shouldRetryProviderError(ctx, lastErr) {
+	retryable := shouldRetryProviderError(ctx, lastErr)
+	lastErr = safeProviderError(lastErr, p.apiKey)
+	if retry.MaxAttempts > 1 && retryable {
 		return nil, fmt.Errorf("Claude-compatible API 请求失败（已尝试 %d 次）: %w", retry.MaxAttempts, lastErr)
 	}
 	return nil, fmt.Errorf("Claude-compatible API 请求失败: %w", lastErr)
@@ -218,11 +226,11 @@ func (p *ClaudeProvider) GenerateStream(ctx context.Context, messages []schema.M
 			}
 		}
 		if err := message.Accumulate(event); err != nil {
-			return nil, err
+			return nil, safeProviderError(err, p.apiKey)
 		}
 	}
 	if err := stream.Err(); err != nil {
-		return nil, err
+		return nil, safeProviderError(err, p.apiKey)
 	}
 	if !receivedEvent {
 		return nil, fmt.Errorf("%w: claude stream ended without events", ErrEmptyStream)

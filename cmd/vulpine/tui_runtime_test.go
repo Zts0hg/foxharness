@@ -26,6 +26,132 @@ import (
 	"github.com/Zts0hg/vulpine/internal/tui"
 )
 
+/* TestFutureRoute checks the snapshot used by terminal-initiated control work. */
+func TestFutureRoute(t *testing.T) {
+	c := &tuiRuntimeComposition{config: vulpineConfig{Model: "startup", ResolvedLLM: llmconfig.ResolvedConfig{ProviderID: "other", Protocol: "claude", Model: "new"}}, model: "selected", effort: "low"}
+	t.Run("S5.1", func(t *testing.T) {
+		cfg := autodevConfigForTUILaunch(c.launchConfig(), "tasks.md")
+		if cfg.Prompt != "tasks.md" || cfg.ResolvedLLM.Model != "selected" || cfg.LLM.Model != "selected" || cfg.Model != "selected" || cfg.EffortOverride != "low" || cfg.ResolvedLLM.ProviderID != "other" {
+			t.Fatal("stale launch")
+		}
+	})
+	t.Run("S5.2", func(t *testing.T) {
+		c.providerFactory = func(llmconfig.ResolvedConfig) (provider.LLMProvider, error) {
+			return nil, errors.New("provider rejected")
+		}
+		if e := c.changeModel("unusable"); e == nil || c.launchConfig().ResolvedLLM.Model != "selected" || c.config.ResolvedLLM.Model != "new" {
+			t.Fatal("failed change mutated selection")
+		}
+	})
+}
+
+/* TestSessionConnection keeps application state and live providers aligned. */
+func TestSessionConnection(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	var c *tuiRuntimeComposition
+	setup := vulpineConfig{WorkDir: t.TempDir(), BindConnection: func(v *tuiRuntimeComposition) { c = v }}
+	ctx := context.Background()
+	s, e := newTUIStartupWithProviderFactory(ctx, setup, tui.Interactions{Permissions: denyPermissionPort{}, Questions: cancelQuestionPort{}, PlanReview: cancelPlanPort{}}, func(r llmconfig.ResolvedConfig) (provider.LLMProvider, error) {
+		if r.ProviderID == "bad" {
+			return nil, errors.New("invalid route")
+		}
+		return &modelSnapshotTUIProvider{model: r.ProviderID}, nil
+	}, nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer s.Close(ctx)
+	initial := s.Application.State().Session
+	if rel, err := filepath.Rel(home, initial.Directory); err != nil || !filepath.IsLocal(rel) {
+		t.Fatal("session escaped the test home")
+	}
+	id := initial.ID
+	submit := func() (string, error) {
+		out, e := s.Application.Run(ctx, app.RunCommand{Prompt: "ping"}, nil)
+		if e != nil {
+			return "", e
+		}
+		return out.FinalMessage, nil
+	}
+	t.Run("S3.1", func(t *testing.T) {
+		if _, e := submit(); e == nil || !strings.Contains(e.Error(), "/login") {
+			t.Fatal(e)
+		}
+	})
+	route := llmconfig.ResolvedConfig{ProviderID: "one", Protocol: "openai", Model: "same", BaseURL: "https://one.invalid", Auth: "none"}
+	t.Run("S3.2", func(t *testing.T) {
+		for _, v := range []string{"one", "two"} {
+			route.ProviderID = v
+			if v == "two" {
+				route.Protocol = "claude"
+			}
+			if e := c.activate(route, "low"); e != nil {
+				t.Fatal(e)
+			}
+			if got, e := submit(); e != nil || got != v+":ping" {
+				t.Fatal(got, e)
+			}
+			if s.Application.State().Effort != "low" || s.Application.State().Session.ID != id {
+				t.Fatal("lost state")
+			}
+		}
+	})
+	t.Run("S3.3", func(t *testing.T) {
+		route.ProviderID = "two"
+		route.Protocol = "claude"
+		if e := c.activate(route, "low"); e != nil {
+			t.Fatal(e)
+		}
+		route.ProviderID = "bad"
+		if e := c.activate(route, ""); e == nil {
+			t.Fatal("bad route accepted")
+		}
+		if got, e := submit(); e != nil || got != "two:ping" {
+			t.Fatal(got, e)
+		}
+	})
+	t.Run("effort-after-manual-change", func(t *testing.T) {
+		svc := newConnections(home, "high", func() *tuiRuntimeComposition { return c })
+		profile := llmconfig.ResolvedConfig{ProviderID: "one", Protocol: "openai", BaseURL: "http://localhost", Model: "one", Auth: "none"}
+		if e := c.activate(profile, "high"); e != nil {
+			t.Fatal(e)
+		}
+		for _, value := range []string{"low", ""} {
+			s.Application.UpdateEffort(ctx, app.EffortCommand{Effort: value})
+			result, e := svc.perform(ctx, tui.ConnectionRequest{Action: "direct", Model: "next"}, nil)
+			if e != nil || result.Effort != value || c.launchConfig().EffortOverride != value {
+				t.Error("restored old effort", result.Effort, e)
+			}
+		}
+	})
+	t.Run("remote-refusal", func(t *testing.T) {
+		denied := llmconfig.ResolvedConfig{ProviderID: "refused", Protocol: "openai", Model: "same", BaseURL: "https://refused.invalid", Auth: "none"}
+		if e := c.activate(denied, ""); e != nil {
+			t.Fatal(e)
+		}
+		if _, e := submit(); e == nil || !strings.Contains(e.Error(), "remote rejection") {
+			t.Fatal("missing rejection", e)
+		}
+		if c.launchConfig().ResolvedLLM.ProviderID != "refused" || s.Application.State().Session.ID != id {
+			t.Fatal("failure switched route")
+		}
+	})
+	t.Run("S3.4", func(t *testing.T) {
+		route.ProviderID = "one"
+		if e := c.activate(route, ""); e != nil {
+			t.Fatal(e)
+		}
+		if e := c.activate(llmconfig.ResolvedConfig{}, ""); e != nil {
+			t.Fatal(e)
+		}
+		if _, e := submit(); e == nil || s.Application.State().Session.ID != id {
+			t.Fatal("logout failed", e)
+		}
+	})
+}
+
 func TestTUIInteractiveTargetCompositionPreservesMultiRunSessionAndCapabilitySurface(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	workDir := t.TempDir()
@@ -559,6 +685,9 @@ func (p *modelSnapshotTUIProvider) Generate(ctx context.Context, messages []sche
 }
 
 func (p *modelSnapshotTUIProvider) GenerateWithOptions(_ context.Context, messages []schema.Message, definitions []schema.ToolDefinition, options provider.GenerateOptions) (*provider.GenerateResponse, error) {
+	if p.model == "refused" {
+		return nil, errors.New("remote rejection")
+	}
 	if len(definitions) == 9 {
 		p.efforts = append(p.efforts, options.Effort)
 	}

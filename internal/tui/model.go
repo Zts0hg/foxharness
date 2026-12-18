@@ -35,6 +35,7 @@ const (
 	minHeight = 20
 
 	quitConfirmWindow = 2 * time.Second
+	logoutWaitMessage = "Signing out. Quit again after the result."
 	runningTickEvery  = 150 * time.Millisecond
 	pendingEscDelay   = 50 * time.Millisecond
 	mouseTailDelay    = 150 * time.Millisecond
@@ -50,11 +51,14 @@ type Runner interface {
 
 // Config controls the initial TUI presentation.
 type Config struct {
-	Plan          PlanControls
-	MCP           app.MCPManager
-	Model         string
-	InitialPrompt string
-	HomeDir       string
+	Connections    ConnectionAction
+	CheckLogin     func(context.Context) (bool, error)
+	ConnectionHint string
+	Plan           PlanControls
+	MCP            app.MCPManager
+	Model          string
+	InitialPrompt  string
+	HomeDir        string
 	// EffortOverride is the resolved session-level effort value that should
 	// seed the /effort selector before the user changes it interactively.
 	EffortOverride string
@@ -275,9 +279,9 @@ var slashCommands = []slashCommand{
 	{Name: "/checkpoint", Description: "alias for /rewind"},
 	{Name: "/new", Description: "start a fresh session"},
 	{Name: "/plan", Description: "enter or leave Formal Plan mode", ArgumentHint: "[off]"},
-	{Name: "/login", Description: "sign in with ChatGPT · /login cancel to stop"},
-	{Name: "/logout", Description: "sign out of the active ChatGPT plan"},
-	{Name: "/model", Description: "show or switch the active model"},
+	{Name: "/login", Description: "connect ChatGPT or an API provider · /login cancel to stop"},
+	{Name: "/logout", Description: "remove a saved login"},
+	{Name: "/model", Description: "search providers or select a model"},
 	{Name: "/theme", Description: "show or switch the TUI theme", ArgumentHint: "[name]"},
 	{Name: "/statusline", Description: "configure statusline items", ArgumentHint: "[set <items>|default]"},
 	{Name: "/permissions", Description: "configure tool approval mode"},
@@ -331,40 +335,47 @@ type queuedPrompt struct {
 }
 
 type Model struct {
-	plan            PlanControls
-	planCancel      context.CancelFunc
-	planLoggingOut  bool
-	planSigningIn   bool
-	accountOutcome  *atomic.Pointer[planResult]
-	planSeq         uint64
-	planPicker      *planPicker
-	mcpManager      app.MCPManager
-	mcpCancel       context.CancelFunc
-	ctx             context.Context
-	runner          Runner
-	sessionCommands *sync.RWMutex
-	events          chan tea.Msg
-	now             func() time.Time
-	copySelection   func(string) error
+	connections         ConnectionAction
+	checkLogin          func(context.Context) (bool, error)
+	plan                PlanControls
+	planCancel          context.CancelFunc
+	connectionDismissed bool
+	planLoggingOut      bool
+	planSigningIn       bool
+	accountOutcome      *atomic.Pointer[planResult]
+	planSeq             uint64
+	planPicker          *planPicker
+	connectionDialog    *connectionDialog
+	connectionWidth     int
+	mcpManager          app.MCPManager
+	mcpCancel           context.CancelFunc
+	ctx                 context.Context
+	runner              Runner
+	sessionCommands     *sync.RWMutex
+	events              chan tea.Msg
+	now                 func() time.Time
+	copySelection       func(string) error
 
 	width  int
 	height int
 
-	input               []rune
-	inputCursor         int
-	inputPastePreview   *inputPastePreview
-	pastePreviewSeq     int
-	inputHistory        []string
-	historyIndex        int
-	historyDraft        []rune
-	historyDraftCursor  int
-	slashSelection      int
-	fileSelection       int
-	fileMentions        []fileMention
-	queuedPrompts       []queuedPrompt
-	pendingScenario     *app.ScenarioEntry
-	activeScenario      string
-	lastScenarioOutcome *app.ScenarioOutcome
+	input                []rune
+	inputCursor          int
+	inputPastePreview    *inputPastePreview
+	pastePreviewSeq      int
+	inputHistory         []string
+	scenarioHistory      map[int]*app.ScenarioEntry
+	historyDraftScenario *app.ScenarioEntry
+	historyIndex         int
+	historyDraft         []rune
+	historyDraftCursor   int
+	slashSelection       int
+	fileSelection        int
+	fileMentions         []fileMention
+	queuedPrompts        []queuedPrompt
+	pendingScenario      *app.ScenarioEntry
+	activeScenario       string
+	lastScenarioOutcome  *app.ScenarioOutcome
 	/* scenarioLastMessages tracks the latest complete text observed in each run;
 	a run can emit several assistant messages before its terminal result. */
 	scenarioLastMessages map[string]string
@@ -455,6 +466,10 @@ func NewModel(ctx context.Context, runner Runner, cfg Config) Model {
 		modelName = runtimeState.Model
 	}
 	entries, inputHistory, status := initialSessionState(runner)
+	if cfg.Connections != nil && modelName == "" {
+		status = "No model · /login"
+		entries = append(entries, entry{role: "system", title: "Model setup", body: strings.TrimSpace(cfg.ConnectionHint + " Use /login to connect a provider."), time: time.Now()})
+	}
 	if host, ok := runner.(app.ScenarioApplication); ok {
 		for _, pkg := range host.ScenarioCatalog().Packages {
 			if pkg.Status == "rejected" || pkg.Status == "unavailable" {
@@ -495,6 +510,8 @@ func NewModel(ctx context.Context, runner Runner, cfg Config) Model {
 		})
 	}
 	return Model{
+		connections:        cfg.Connections,
+		checkLogin:         cfg.CheckLogin,
 		mcpManager:         cfg.MCP,
 		plan:               cfg.Plan,
 		ctx:                ctx,
@@ -559,6 +576,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, waitForRunEvent(m.ctx, m.events)
 	}
 	switch msg := msg.(type) {
+	case connectionDone:
+		return m.finishConnection(msg)
 	case planResult:
 		return m.finishPlan(msg)
 	case mcpResultMsg:
@@ -570,6 +589,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.WindowSizeMsg:
+		m.connectionWidth = msg.Width
 		m.width = max(msg.Width, minWidth)
 		m.height = max(msg.Height, 1)
 		m.cachedLayout = nil
@@ -588,13 +608,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.terminalFocused = false
 		return m, nil
 
+	case resumeQueuedPromptsMsg:
+		return m.startQueuedPromptIfReady()
 	case cancelRestoreFinishedMsg:
-		if m.running {
-			// A newer run started while the restore was in flight; the
-			// stale rewind would block on that run and truncate its
-			// records, so the restore is abandoned and the newer run owns
-			// the interaction loop.
-			m.pendingCancelRestore = false
+		// A later submission may have been rejected locally, or its run may
+		// already have finished. Neither outcome permits rewinding its input.
+		if m.running || !m.canRestoreInput() || msg.generation != m.operationGen.Load() {
 			return m, nil
 		}
 		m.applyCancelRestore(msg)
@@ -625,13 +644,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if !entriesContainText(m.entries, "system", interruptedTurnMessage) {
 					m.appendEntry("system", "interrupted", interruptedTurnMessage, false)
 				}
-				if m.pendingCancelRestore {
-					// Restore the cancelled prompt before any queued prompt
-					// starts, so the rewind cannot race a newer run and the
-					// restore never waits on a held lifecycle gate. The
-					// queued prompt starts when the restore message lands,
-					// and the restore aborts if a newer operation began.
-					m.pendingCancelRestore = false
+				restore := m.pendingCancelRestore
+				m.pendingCancelRestore = false
+				// Finish closing the interrupted interaction before dispatching
+				// the next prompt on a separate turn of the event loop.
+				if restore && len(m.queuedPrompts) > 0 {
+					return m, tea.Batch(func() tea.Msg { return resumeQueuedPromptsMsg{} }, rearmInteractions)
+				}
+				// Rewinding rebuilds history from persisted turns. Never erase a
+				// draft or the only copy of input waiting for login validation.
+				if restore && m.canRestoreInput() {
 					return m, tea.Batch(m.sessionCommand(cancelRestoreCmd(m.ctx, m.runner, m.operationGen, m.operationGen.Load())), rearmInteractions)
 				}
 				next, queued := m.startQueuedPromptIfReady()
@@ -657,7 +679,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.startQueuedPromptIfReady()
 
 	case selector.ResultMsg:
-		return m.handleSelectorResult(msg)
+		return resumeAfterForm(m.handleSelectorResult(msg))
 
 	case askUserMsg:
 		m.askForm = newAskForm(msg.req)
@@ -699,16 +721,21 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleApprovalDone()
 
 	case permissionDoneMsg:
-		return m.handlePermissionDone()
+		return resumeAfterForm(m.handlePermissionDone())
 
 	case effortDoneMsg:
-		return m.handleEffortDone()
+		return resumeAfterForm(m.handleEffortDone())
 
 	case promptCommandReadyMsg:
 		if !m.acceptsOperation(msg.operationID) {
 			return m, nil
 		}
-		return m.handlePromptCommandReady(msg)
+		next, cmd := m.handlePromptCommandReady(msg)
+		if cmd == nil {
+			// Preparation can finish without starting an inline run.
+			return next.(Model).startQueuedPromptIfReady()
+		}
+		return next, cmd
 
 	case compactFinishedMsg:
 		m.running = false
@@ -717,7 +744,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.status = "Compact failed"
 			m.appendEntry("error", "compact failed", msg.err.Error(), true)
-			return m, nil
+			return m.startQueuedPromptIfReady()
 		}
 		body := fmt.Sprintf(
 			"Summarized %d messages.\nTokens: %d → %d (saved %d)",
@@ -729,7 +756,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.appendCommandEntry("Compact", body)
 		m.refreshRuntimeInfo()
 		m.status = "Context compacted"
-		return m, nil
+		return m.startQueuedPromptIfReady()
 
 	case shellCommandFinishedMsg:
 		if !m.acceptsOperation(msg.operationID) {
@@ -766,7 +793,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.status = "New session failed"
 			m.appendEntry("error", "new session failed", msg.err.Error(), true)
-			return m, nil
+			return m.startQueuedPromptIfReady()
 		}
 		m.applyRuntimeState(msg.state)
 		m.sidebarDocuments = loadSidebarDocuments(msg.state.WorkDir, msg.state.Session.Directory, msg.state.AutoMemoryIndex)
@@ -774,7 +801,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.status = "New session ready"
 		m.entries = nil
 		m.cachedLayout = nil
-		m.inputHistory = projectInputHistoryOrFallback(m.runner, m.inputHistory)
+		if history, err := m.runner.ProjectInputHistory(context.Background(), inputHistoryLimit); err == nil {
+			m.refreshProjectHistory(history, msg.historyStart)
+		}
 		m.queuedPrompts = nil
 		m.resetHistoryNavigation()
 		m.scrollOffset = 0
@@ -815,6 +844,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleKey(msg)
 
 	case tea.MouseMsg:
+		if m.connectionDialog != nil {
+			return m, nil
+		}
 		return m.handleMouse(msg)
 	}
 
@@ -1449,6 +1481,17 @@ func (m *Model) interruptRun() {
 }
 
 func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.connectionDialog != nil {
+		return m.connectionKey(msg)
+	}
+	if m.connections != nil && m.planCancel != nil && msg.Type == tea.KeyEsc {
+		if !m.planLoggingOut {
+			m.connectionDismissed = true
+			m.planCancel()
+			m.status = "Cancellation requested"
+		}
+		return m, nil
+	}
 	if m.approvalForm != nil {
 		return m, m.approvalForm.update(msg)
 	}
@@ -1524,7 +1567,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch key {
 	case "ctrl+c":
 		if m.planLoggingOut {
-			m.status = "Waiting for ChatGPT sign-out. Quit again after the result."
+			m.status = logoutWaitMessage
 			return m, nil
 		}
 		if m.running && m.cancelRun != nil {
@@ -1701,12 +1744,7 @@ func (m Model) startPendingEsc() (tea.Model, tea.Cmd) {
 
 func (m Model) applyEscKey() (tea.Model, tea.Cmd) {
 	if _, picking := m.scenarioPickerQuery(); picking || m.pendingScenario != nil {
-		m.pendingScenario = nil
-		m.input = nil
-		m.inputCursor = 0
-		m.clearInputPastePreview()
-		m.resetHistoryNavigation()
-		m.resetCompletions()
+		m.clearScenarioInput()
 		m.status = "Scenario selection cancelled"
 		return m, nil
 	}
@@ -1725,12 +1763,7 @@ func (m Model) applyEscKey() (tea.Model, tea.Cmd) {
 		m.lastEsc = time.Time{}
 		m.lastEscAction = escActionNone
 		if action == escActionClear {
-			m.addInputHistory(string(m.input))
-			m.input = nil
-			m.inputCursor = 0
-			m.clearInputPastePreview()
-			m.resetHistoryNavigation()
-			m.resetCompletions()
+			m.rememberAndClearInput(string(m.input))
 			m.status = "Input cleared"
 			return m, nil
 		}
@@ -2205,7 +2238,31 @@ func (m *Model) completeFileMention() {
 	m.updateCompletions()
 }
 
+/* hasPendingWork covers both execution and the interval before queued dispatch. */
+func (m Model) hasPendingWork() bool {
+	return m.running || m.planCancel != nil || len(m.queuedPrompts) > 0
+}
+
+/* canRestoreInput keeps drafts and unpersisted queue history out of automatic rewinds. */
+func (m Model) canRestoreInput() bool {
+	return len(m.input) == 0 && len(m.queuedPrompts) == 0 && m.pendingScenario == nil
+}
+
+/* rememberAndClearInput keeps plain text recallable regardless of whether it can run. */
+func (m *Model) rememberAndClearInput(text string) {
+	m.addInputHistory(text)
+	m.input = nil
+	m.inputCursor = 0
+	m.clearInputPastePreview()
+	m.resetHistoryNavigation()
+	m.resetCompletions()
+}
+
 func (m Model) submitInput() (tea.Model, tea.Cmd) {
+	// An idle submission owns the editor even if login admission fails.
+	if !m.running && (m.pendingScenario != nil || len(m.input) > 0) && m.operationGen != nil {
+		m.operationGen.Add(1)
+	}
 	if m.pendingScenario != nil {
 		return m.submitScenario(m.pendingScenario.ID, string(m.input))
 	}
@@ -2227,38 +2284,32 @@ func (m Model) submitInput() (tea.Model, tea.Cmd) {
 		if strings.EqualFold(text, "/scenario") && m.scenarioLauncherAvailable() {
 			return m.handleSlashCommand(text)
 		}
-		m.addInputHistory(text)
-		m.input = nil
-		m.inputCursor = 0
-		m.clearInputPastePreview()
-		m.resetHistoryNavigation()
-		m.resetCompletions()
-		if (m.running || m.planCancel != nil) && isQueuedModelCommand(text) {
-			m.addInputHistory(text)
+		m.rememberAndClearInput(text)
+		if m.connections != nil && m.planCancel != nil && isQueuedModelCommand(text) {
+			return m.connectionPending()
+		}
+		if m.needsModel() && isQueuedModelCommand(text) {
+			return m.modelRequired()
+		}
+		if m.hasPendingWork() && isQueuedModelCommand(text) {
 			m.queuePrompt(text)
 			m.status = fmt.Sprintf("Queued %d message%s", len(m.queuedPrompts), pluralS(len(m.queuedPrompts)))
 			return m, nil
 		}
 		return m.handleSlashCommand(text)
 	}
-	if m.running || m.planCancel != nil {
-		m.addInputHistory(text)
-		m.input = nil
-		m.inputCursor = 0
-		m.clearInputPastePreview()
-		m.resetHistoryNavigation()
-		m.resetCompletions()
+	m.rememberAndClearInput(text)
+	if m.needsModel() || (m.connections != nil && m.planCancel != nil) {
+		if m.planCancel != nil {
+			return m.connectionPending()
+		}
+		return m.modelRequired()
+	}
+	if m.hasPendingWork() {
 		m.queuePrompt(text)
 		m.status = fmt.Sprintf("Queued %d message%s", len(m.queuedPrompts), pluralS(len(m.queuedPrompts)))
 		return m, nil
 	}
-
-	m.addInputHistory(text)
-	m.input = nil
-	m.inputCursor = 0
-	m.clearInputPastePreview()
-	m.resetHistoryNavigation()
-	m.resetCompletions()
 	return m.startPrompt(text)
 }
 
@@ -2274,17 +2325,12 @@ func (m Model) submitBangCommand(text string) (tea.Model, tea.Cmd) {
 		m.status = "Shell command help"
 		return m, nil
 	}
-	if m.running || m.planCancel != nil || m.planPicker != nil {
+	if m.hasPendingWork() || m.planPicker != nil {
 		m.status = "Shell command unavailable while a run is active"
 		return m, nil
 	}
 
-	m.addInputHistory("!" + command)
-	m.input = nil
-	m.inputCursor = 0
-	m.clearInputPastePreview()
-	m.resetHistoryNavigation()
-	m.resetCompletions()
+	m.rememberAndClearInput("!" + command)
 	m.scrollOffset = 0
 	m.running = true
 	m.pendingCancelRestore = false
@@ -2303,6 +2349,12 @@ func (m Model) startPrompt(text string) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) startPromptInCollaborationMode(text string, mode collaboration.Mode) (tea.Model, tea.Cmd) {
+	if m.loginBlocked() {
+		return m, nil
+	}
+	if m.needsModel() {
+		return m.modelRequired()
+	}
 	m.scrollOffset = 0
 	m.running = true
 	m.pendingCancelRestore = false
@@ -2321,7 +2373,7 @@ func (m *Model) beginOperation() uint64 {
 	m.operationSeq++
 	m.activeOperationID = m.operationSeq
 	if m.operationGen != nil {
-		m.operationGen.Store(m.operationSeq)
+		m.operationGen.Add(1)
 	}
 	return m.activeOperationID
 }
@@ -2331,7 +2383,7 @@ func (m Model) acceptsOperation(operationID uint64) bool {
 }
 
 func (m Model) hasBlockingInteraction() bool {
-	return m.askForm != nil || m.planForm != nil || m.approvalForm != nil || m.permissionForm != nil || m.effortForm != nil || m.planPicker != nil || m.rewindSelector != nil
+	return m.connectionDialog != nil || m.askForm != nil || m.planForm != nil || m.approvalForm != nil || m.permissionForm != nil || m.effortForm != nil || m.planPicker != nil || m.rewindSelector != nil
 }
 
 func (m *Model) cancelRunInteractions() tea.Cmd {
@@ -2376,6 +2428,12 @@ func (m *Model) cancelInteractions(target interactionLifetime) tea.Cmd {
 	return tea.Batch(rearm...)
 }
 
+/* resumeAfterForm resumes waiting submissions after a local form releases the editor. */
+func resumeAfterForm(next tea.Model, cmd tea.Cmd) (tea.Model, tea.Cmd) {
+	m, queued := next.(Model).startQueuedPromptIfReady()
+	return m, tea.Batch(cmd, queued)
+}
+
 func (m Model) startQueuedPromptIfReady() (Model, tea.Cmd) {
 	if m.running || m.planCancel != nil || m.hasBlockingInteraction() || len(m.queuedPrompts) == 0 {
 		return m, nil
@@ -2401,6 +2459,9 @@ func (m Model) startNextQueuedPrompt() (tea.Model, tea.Cmd) {
 		}
 		next, cmd := m.startPromptInCollaborationMode(queued.text, queued.mode)
 		typed := next.(Model)
+		if !typed.running {
+			return typed, cmd
+		}
 		if len(typed.queuedPrompts) > 0 {
 			typed.status = fmt.Sprintf("Running queued message; %d queued", len(typed.queuedPrompts))
 		} else {
@@ -2418,12 +2479,32 @@ func (m *Model) queuePrompt(text string) {
 	})
 }
 
+/*
+	refreshProjectHistory replaces only the history that predates the session request.
+
+Input refused while the session was opening exists only in the editor.
+*/
+func (m *Model) refreshProjectHistory(history []string, start int) {
+	start = min(start, len(m.inputHistory))
+	var scenarios map[int]*app.ScenarioEntry
+	for index, entry := range m.scenarioHistory {
+		if index >= start {
+			if scenarios == nil {
+				scenarios = make(map[int]*app.ScenarioEntry)
+			}
+			scenarios[len(history)+index-start] = entry
+		}
+	}
+	m.inputHistory = append(history, m.inputHistory[start:]...)
+	m.scenarioHistory = scenarios
+}
+
 func (m *Model) addInputHistory(text string) {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return
 	}
-	if len(m.inputHistory) > 0 && m.inputHistory[len(m.inputHistory)-1] == text {
+	if last := len(m.inputHistory) - 1; last >= 0 && m.inputHistory[last] == text && m.scenarioHistory[last] == nil {
 		return
 	}
 	m.inputHistory = append(m.inputHistory, text)
@@ -2627,9 +2708,19 @@ func (m *Model) recallPreviousInput() {
 	}
 	if m.historyIndex == -1 {
 		m.captureHistoryDraftCursor()
+		m.historyDraftScenario = m.pendingScenario
 		m.historyIndex = len(m.inputHistory) - 1
 	} else if m.historyIndex > 0 {
 		m.historyIndex--
+	}
+	m.recallHistoryEntry()
+}
+
+/* recallHistoryEntry restores the argument editor only for the matching history entry. */
+func (m *Model) recallHistoryEntry() {
+	m.pendingScenario = m.scenarioHistory[m.historyIndex]
+	if m.pendingScenario == nil {
+		m.pendingScenario = m.historyDraftScenario
 	}
 	m.input = []rune(m.inputHistory[m.historyIndex])
 	m.inputCursor = len(m.input)
@@ -2642,21 +2733,19 @@ func (m *Model) recallNextInput() {
 	}
 	if m.historyIndex < len(m.inputHistory)-1 {
 		m.historyIndex++
-		m.input = []rune(m.inputHistory[m.historyIndex])
-		m.inputCursor = len(m.input)
-		m.clearInputPastePreview()
+		m.recallHistoryEntry()
 		return
 	}
-	m.historyIndex = -1
+	m.pendingScenario = m.historyDraftScenario
 	m.input = append([]rune(nil), m.historyDraft...)
 	m.inputCursor = m.historyDraftCursor
 	m.clampInputCursor()
-	m.historyDraft = nil
-	m.historyDraftCursor = 0
+	m.resetHistoryNavigation()
 	m.clearInputPastePreview()
 }
 
 func (m *Model) resetHistoryNavigation() {
+	m.historyDraftScenario = nil
 	m.historyIndex = -1
 	m.historyDraft = nil
 	m.historyDraftCursor = 0
@@ -2772,6 +2861,45 @@ func (m Model) selectedFileMention() (fileMention, bool) {
 	return matches[index], true
 }
 
+/* loginBlocked verifies an idle task's original login before dispatching any work. */
+func (m *Model) loginBlocked() bool {
+	if m.checkLogin == nil || m.modelName == "" || m.running || m.planCancel != nil {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(m.ctx, 250*time.Millisecond)
+	defer cancel()
+	removed, err := m.checkLogin(ctx)
+	if err == nil && !removed {
+		return false
+	}
+	// Queued items are already in history. Never replay them under another login.
+	m.queuedPrompts = nil
+	if removed {
+		m.applySelection(ConnectionResult{})
+		m.appendCommandEntry("Model setup", "Current login removed. Use /login or /model. Press ↑ to recall your input.")
+	} else {
+		m.status = "Cannot verify login · retry or /login"
+		m.appendCommandEntry("Model setup", "Cannot check the current login. Retry or use /login. Press ↑ to recall your input.")
+	}
+	return true
+}
+
+/* needsModel is scoped to interactive connections, leaving rendered scenes independent. */
+func (m Model) needsModel() bool { return m.connections != nil && m.modelName == "" }
+
+/* modelRequired rejects before queue admission or command hooks can have side effects. */
+func (m Model) modelRequired() (tea.Model, tea.Cmd) {
+	m.status = "No model · /login"
+	m.appendCommandEntry("Model setup", "Use /login to connect a provider or /model to choose a model. Press ↑ to recall your input.")
+	return m, nil
+}
+
+/* waitForDispatch leaves refused commands in local history for manual retry. */
+func (m Model) waitForDispatch() (tea.Model, tea.Cmd) {
+	m.status = "Wait for the current operation. Press ↑ to recall your command."
+	return m, nil
+}
+
 func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 	fields := strings.Fields(text)
 	if len(fields) == 0 {
@@ -2782,12 +2910,32 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 		switch cmd {
 		case "/exit", "/quit", "/status", "/session", "/help", "/login":
 		default:
+			if m.connections != nil {
+				return m.connectionPending()
+			}
 			m.status = "Wait for the ChatGPT operation before running another command"
 			return m, nil
 		}
 	}
 	if m.activeScenario != "" && !scenarioConcurrentCommand(cmd) {
 		return m.scenarioInputFailure(fmt.Errorf("scenario %s: command %s is unavailable while the scenario is active", m.activeScenario, cmd))
+	}
+	switch cmd {
+	case "/scenario", "/autodev", "/compact", "/effort":
+		// An active run can still display its effort form. Once it ends,
+		// complete any queued selection before consulting the active login.
+		if !m.running && m.hasPendingWork() {
+			return m.waitForDispatch()
+		}
+		if m.loginBlocked() {
+			return m, nil
+		}
+		if m.needsModel() {
+			return m.modelRequired()
+		}
+	}
+	if m.connections != nil && (cmd == "/login" || cmd == "/logout" || cmd == "/model") {
+		return m.connectionCommand(fields)
 	}
 	if cmd == "/scenario" && m.scenarioLauncherAvailable() {
 		return m.launchScenario(text)
@@ -2894,7 +3042,7 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 		m.runStartedAt = m.nowTime()
 		m.spinnerFrame = 0
 		m.status = "Creating new session"
-		return m, m.sessionCommand(newSessionCmd(m.ctx, m.runner))
+		return m, m.sessionCommand(newSessionCmd(m.ctx, m.runner, len(m.inputHistory)))
 	case "/autodev":
 		backlogPath := ""
 		if len(fields) > 1 {
@@ -2912,12 +3060,21 @@ func (m Model) handleSlashCommand(text string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "/exit", "/quit":
 		if m.planLoggingOut {
-			m.status = "Waiting for ChatGPT sign-out. Quit again after the result."
+			m.status = logoutWaitMessage
 			return m, nil
 		}
 		return m, tea.Quit
 	default:
 		if pc, args, ok := m.lookupPromptCommand(text); ok {
+			if m.hasPendingWork() {
+				return m.waitForDispatch()
+			}
+			if m.loginBlocked() {
+				return m, nil
+			}
+			if m.needsModel() {
+				return m.modelRequired()
+			}
 			return m.executePromptCommand(pc, args, text)
 		}
 		m.appendEntry("error", "unknown command", fmt.Sprintf("Unknown command: %s", cmd), true)
@@ -2970,7 +3127,7 @@ func (m Model) handleThemeCommand(fields []string) (tea.Model, tea.Cmd) {
 	}
 	previousTheme := m.themeName
 	m.themeName = applyTheme(nextTheme)
-	if err := m.saveTUISettings(); err != nil {
+	if err := m.saveThemeSetting(); err != nil {
 		m.themeName = applyTheme(previousTheme)
 		m.appendEntry("error", "theme save failed", fmt.Sprintf("save settings: %v", err), true)
 		m.status = "Theme save failed"
@@ -2997,7 +3154,7 @@ func (m Model) handleStatuslineCommand(text string, fields []string) (tea.Model,
 		}
 		previousItems := append([]string(nil), m.statuslineItems...)
 		m.statuslineItems = append([]string(nil), defaultStatuslineItems...)
-		if err := m.saveTUISettings(); err != nil {
+		if err := m.saveStatuslineSetting(); err != nil {
 			m.statuslineItems = previousItems
 			m.appendEntry("error", "statusline save failed", fmt.Sprintf("save settings: %v", err), true)
 			m.status = "Statusline save failed"
@@ -3016,7 +3173,7 @@ func (m Model) handleStatuslineCommand(text string, fields []string) (tea.Model,
 		}
 		previousItems := append([]string(nil), m.statuslineItems...)
 		m.statuslineItems = items
-		if err := m.saveTUISettings(); err != nil {
+		if err := m.saveStatuslineSetting(); err != nil {
 			m.statuslineItems = previousItems
 			m.appendEntry("error", "statusline save failed", fmt.Sprintf("save settings: %v", err), true)
 			m.status = "Statusline save failed"
@@ -3130,15 +3287,8 @@ func (m Model) handleEffortDone() (tea.Model, tea.Cmd) {
 }
 
 func (m Model) setPermissionMode(mode app.PermissionMode, remember bool, confirm bool) (tea.Model, tea.Cmd) {
-	previous := permissionSnapshot(m.runner)
-	nextSettings := settings.PermissionSettings{
-		Mode:                        string(mode),
-		FullAccessWarningRemembered: previous.FullAccessRemembered,
-	}
-	if mode == app.PermissionModeFullAccess && remember {
-		nextSettings.FullAccessWarningRemembered = true
-	}
-	if err := m.savePermissionSettings(nextSettings); err != nil {
+	nextSettings, err := m.savePermissionSettings(mode, remember)
+	if err != nil {
 		m.appendEntry("error", "permissions save failed", fmt.Sprintf("save settings: %v", err), true)
 		m.status = "Permissions save failed"
 		return m, nil
@@ -3187,23 +3337,24 @@ func permissionSnapshot(runner Runner) app.PermissionState {
 	return runner.PermissionState()
 }
 
-func (m Model) savePermissionSettings(next settings.PermissionSettings) error {
-	if strings.TrimSpace(m.homeDir) == "" {
-		return fmt.Errorf("home directory unavailable")
-	}
-	loaded, err := settings.Load(m.homeDir)
-	if err != nil {
-		return err
-	}
-	loaded.TUI.Permissions = next
-	return settings.Save(m.homeDir, loaded)
+/* savePermissionSettings preserves saved warning consent unless the user opts in. */
+func (m Model) savePermissionSettings(mode app.PermissionMode, remember bool) (settings.PermissionSettings, error) {
+	var next settings.PermissionSettings
+	err := m.saveTUISettings(func(tui *settings.TUISettings) {
+		tui.Permissions.Mode = string(mode)
+		if mode == app.PermissionModeFullAccess && remember {
+			tui.Permissions.FullAccessWarningRemembered = true
+		}
+		next = tui.Permissions
+	})
+	return next, err
 }
 
 func (m Model) saveEffortSetting(value string) error {
 	if strings.TrimSpace(m.homeDir) == "" {
 		return fmt.Errorf("home directory unavailable")
 	}
-	loaded, err := settings.Load(m.homeDir)
+	loaded, err := settings.LoadStrict(m.homeDir)
 	if err != nil {
 		return err
 	}
@@ -3218,25 +3369,31 @@ func commandArgsAfter(text string, command string, subcommand string) string {
 	return strings.TrimSpace(strings.TrimPrefix(rest, subcommand))
 }
 
-func (m Model) saveTUISettings() error {
+/* saveThemeSetting persists the selected theme. */
+func (m Model) saveThemeSetting() error {
+	return m.saveTUISettings(func(tui *settings.TUISettings) { tui.Theme = m.themeName })
+}
+
+/* saveStatuslineSetting persists the selected status line. */
+func (m Model) saveStatuslineSetting() error {
+	return m.saveTUISettings(func(tui *settings.TUISettings) { tui.Statusline = append([]string(nil), m.statuslineItems...) })
+}
+
+/* saveTUISettings patches the latest file so unrelated choices in another terminal survive. */
+func (m Model) saveTUISettings(update func(*settings.TUISettings)) error {
 	if strings.TrimSpace(m.homeDir) == "" {
 		return fmt.Errorf("home directory unavailable")
 	}
-	loaded, err := settings.Load(m.homeDir)
+	loaded, err := settings.LoadStrict(m.homeDir)
 	if err != nil {
 		return err
 	}
-	loaded.TUI.Theme = m.themeName
-	loaded.TUI.Statusline = append([]string(nil), m.statuslineItems...)
-	loaded.TUI.Permissions = settings.PermissionSettings{
-		Mode:                        string(m.permissionSnapshot.SelectedMode),
-		FullAccessWarningRemembered: m.permissionSnapshot.FullAccessRemembered,
-	}
+	update(&loaded.TUI)
 	return settings.Save(m.homeDir, loaded)
 }
 
 func (m Model) openRewindSelector() (tea.Model, tea.Cmd) {
-	if m.running {
+	if m.hasPendingWork() {
 		m.status = "Rewind unavailable while a run is active"
 		return m, nil
 	}
@@ -3492,6 +3649,10 @@ func (m Model) handleSelectorResult(msg selector.ResultMsg) (tea.Model, tea.Cmd)
 			m.status = "Conversation restore failed"
 			return m, nil
 		}
+		// Only an explicit rewind replaces editor history. Automatic input
+		// restoration must keep local commands and rejected scenario drafts.
+		m.inputHistory = inputHistoryFromMessageHistory(outcome.Conversation)
+		m.scenarioHistory = nil
 		m.restoreConversationView(outcome.Conversation, outcome.RestoredInput)
 		if outcome.SessionStateError != "" {
 			m.appendEntry("error", "rewind session state", outcome.SessionStateError, true)
@@ -3515,7 +3676,7 @@ func (m *Model) restoreConversationView(records []app.ConversationRecord, conten
 	if len(m.entries) == 0 {
 		m.entries = []entry{sessionStartedEntry()}
 	}
-	m.inputHistory = inputHistoryFromMessageHistory(records)
+	m.pendingScenario = nil
 	m.input = []rune(content)
 	m.inputCursor = len(m.input)
 	m.clearInputPastePreview()
@@ -3524,11 +3685,14 @@ func (m *Model) restoreConversationView(records []app.ConversationRecord, conten
 	m.scrollOffset = 0
 }
 
+type resumeQueuedPromptsMsg struct{}
+
 // cancelRestoreFinishedMsg carries the asynchronous post-cancellation input
 // restore outcome back to the UI goroutine.
 type cancelRestoreFinishedMsg struct {
-	outcome app.RestoreInputOutcome
-	err     error
+	generation uint64
+	outcome    app.RestoreInputOutcome
+	err        error
 }
 
 // cancelRestoreCmd performs the post-cancellation input restore off the UI
@@ -3542,7 +3706,7 @@ func cancelRestoreCmd(ctx context.Context, runner Runner, operationGen *atomic.U
 			return nil
 		}
 		outcome, err := runner.RestoreLatestInput(ctx)
-		return cancelRestoreFinishedMsg{outcome: outcome, err: err}
+		return cancelRestoreFinishedMsg{generation: scheduledGeneration, outcome: outcome, err: err}
 	}
 }
 
@@ -4263,8 +4427,9 @@ type runFinishedMsg struct {
 }
 
 type newSessionFinishedMsg struct {
-	state app.InteractiveSessionState
-	err   error
+	historyStart int
+	state        app.InteractiveSessionState
+	err          error
 }
 
 type compactFinishedMsg struct {
@@ -4343,10 +4508,10 @@ func shellCommandTruncationMarker() string {
 	return fmt.Sprintf("\n\n[output truncated to %d bytes]", maxShellCommandOutputBytes)
 }
 
-func newSessionCmd(ctx context.Context, runner Runner) tea.Cmd {
+func newSessionCmd(ctx context.Context, runner Runner, historyStart int) tea.Cmd {
 	return func() tea.Msg {
 		state, err := runner.NewSession(ctx, app.NewSessionCommand{})
-		return newSessionFinishedMsg{state: state, err: err}
+		return newSessionFinishedMsg{state: state, err: err, historyStart: historyStart}
 	}
 }
 

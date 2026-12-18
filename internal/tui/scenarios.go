@@ -66,7 +66,11 @@ func (m Model) scenarioPickerQuery() (string, bool) {
 
 /* scenarioSelectionBlocked explains why a menu action cannot interrupt the current operation. */
 func (m *Model) scenarioSelectionBlocked() bool {
-	if !m.running && m.planCancel == nil && m.planPicker == nil {
+	if m.needsModel() {
+		m.status = "No model · /login"
+		return true
+	}
+	if !m.hasPendingWork() && m.planPicker == nil {
 		return false
 	}
 	m.appendEntry("error", "scenario", "Another operation is active. Try again when it finishes.", true)
@@ -202,8 +206,50 @@ func ScenarioDisplayPrompt(command app.ScenarioCommand, stage int) string {
 	return "Scenario: " + command.EntryID + "  " + strings.TrimSpace(string(command.Arguments))
 }
 
+/*
+	retainScenarioDraft keeps a rejected menu entry separate from ordinary commands.
+
+A file command can own the /scenario alias, so never reconstruct it as slash text.
+*/
+func (m *Model) retainScenarioDraft(raw string) {
+	if m.pendingScenario == nil {
+		return // A typed invocation already went through normal input history.
+	}
+	if m.scenarioHistory == nil {
+		m.scenarioHistory = make(map[int]*app.ScenarioEntry)
+	}
+	last := len(m.inputHistory) - 1
+	if previous := m.scenarioHistory[last]; previous == nil || previous.ID != m.pendingScenario.ID || m.inputHistory[last] != raw {
+		m.scenarioHistory[len(m.inputHistory)] = m.pendingScenario
+		m.inputHistory = append(m.inputHistory, raw)
+	}
+	m.clearScenarioInput()
+}
+
+/* clearScenarioInput releases the editor without changing the selected connection. */
+func (m *Model) clearScenarioInput() {
+	m.pendingScenario = nil
+	m.input = nil
+	m.inputCursor = 0
+	m.clearInputPastePreview()
+	m.resetHistoryNavigation()
+	m.resetCompletions()
+}
+
 /* submitScenario validates the explicit action before taking one outer UI operation. */
 func (m Model) submitScenario(id, raw string) (tea.Model, tea.Cmd) {
+	if !m.running && len(m.queuedPrompts) > 0 {
+		m.retainScenarioDraft(raw)
+		return m.waitForDispatch()
+	}
+	if m.loginBlocked() {
+		m.retainScenarioDraft(raw)
+		return m, nil
+	}
+	if m.needsModel() {
+		m.retainScenarioDraft(raw)
+		return m.modelRequired()
+	}
 	if m.planCancel != nil || m.planPicker != nil {
 		m.status = "Wait for the ChatGPT operation before starting a scenario"
 		return m, nil
@@ -218,12 +264,7 @@ func (m Model) submitScenario(id, raw string) (tea.Model, tea.Cmd) {
 	if err := validateScenarioInput(entry, raw); err != nil {
 		return m.scenarioInputFailure(err)
 	}
-	m.pendingScenario = nil
-	m.input = nil
-	m.inputCursor = 0
-	m.clearInputPastePreview()
-	m.resetHistoryNavigation()
-	m.resetCompletions()
+	m.clearScenarioInput()
 	m.scrollOffset = 0
 	m.running = true
 	m.activeScenario = id

@@ -61,7 +61,10 @@ func newAgentOpsTaskExecutionFactory(
 	}
 }
 
-func (f *agentOpsTaskExecutionFactory) PrepareTask(_ context.Context, request agentops.TaskExecutionRequest) (agentops.PreparedTaskExecution, error) {
+func (f *agentOpsTaskExecutionFactory) PrepareTask(ctx context.Context, request agentops.TaskExecutionRequest) (agentops.PreparedTaskExecution, error) {
+	if err := provider.CheckTaskLogin(ctx, f.provider); err != nil {
+		return agentops.PreparedTaskExecution{}, err
+	}
 	taskProvider := snapshotAgentOpsProvider(f.provider)
 	stored, err := f.store.Create(session.CreateOptions{
 		Source: session.SOURCEFeishu, WorkDir: f.workDir,

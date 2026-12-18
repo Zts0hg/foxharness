@@ -14,7 +14,7 @@ var ErrPrivate = errors.New("Vulpine account credentials are private")
 /* reserved recognizes the entire private tree, including replacement files. */
 func reserved(path string) bool {
 	p := "/" + strings.ToLower(filepath.ToSlash(filepath.Clean(path))) + "/"
-	return strings.Contains(p, "/.vulpine/chatgpt/")
+	return strings.Contains(p, "/.vulpine/chatgpt/") || strings.Contains(p, "/.vulpine/credentials/")
 }
 
 /* Protected checks direct paths, linked ancestors, and aliases of the current user's store. */
@@ -77,6 +77,10 @@ func sameStore(info os.FileInfo, home string) bool {
 		return false
 	}
 	store, err := os.Stat(filepath.Join(home, ".vulpine", "chatgpt", "accounts.json"))
+	if err == nil && os.SameFile(info, store) {
+		return true
+	}
+	store, err = os.Stat(filepath.Join(home, ".vulpine", "credentials", "keys.json"))
 	return err == nil && os.SameFile(info, store)
 }
 

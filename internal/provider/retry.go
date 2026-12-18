@@ -2,11 +2,13 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"reflect"
 	"strconv"
@@ -47,7 +49,7 @@ func chatCompletionWithRetry(ctx context.Context, client openai.Client, params o
 		}
 
 		delay := retry.delay(attempt)
-		log.Printf("[Provider] OpenAI-compatible API request failed, retrying attempt %d/%d in %s: %v", attempt+1, retry.MaxAttempts, delay, err)
+		log.Printf("[Provider] OpenAI-compatible API request failed, retrying attempt %d/%d in %s", attempt+1, retry.MaxAttempts, delay)
 		if err := sleepWithContext(ctx, delay); err != nil {
 			return nil, fmt.Errorf("OpenAI-compatible API 请求取消: %w", err)
 		}
@@ -57,6 +59,79 @@ func chatCompletionWithRetry(ctx context.Context, client openai.Client, params o
 		return nil, fmt.Errorf("OpenAI-compatible API 请求失败（已尝试 %d 次）: %w", retry.MaxAttempts, lastErr)
 	}
 	return nil, fmt.Errorf("OpenAI-compatible API 请求失败: %w", lastErr)
+}
+
+/* boundKeyClient keeps endpoint-bound headers on the original HTTP origin. */
+func boundKeyClient() *http.Client {
+	return &http.Client{CheckRedirect: func(next *http.Request, via []*http.Request) error {
+		origin := via[0].URL
+		if len(via) >= 10 || next.URL.Scheme != origin.Scheme || !strings.EqualFold(next.URL.Host, origin.Host) || next.URL.User != nil {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}}
+}
+
+/* privateResponseError retains retry classification without retaining the raw SDK error. */
+type privateResponseError struct {
+	StatusCode int
+	reason     string
+}
+
+/* Error reveals only safe status metadata. */
+func (e privateResponseError) Error() string {
+	return fmt.Sprintf("provider request failed (HTTP %d), response hidden because it contains credentials%s", e.StatusCode, e.reason)
+}
+
+/* safeClassification retains known recovery signals without copying any response bytes. */
+func safeClassification(err error) string {
+	var reason string
+	if isOpenAIStreamOptionsRejected(err) {
+		reason += " · unsupported stream_options"
+	} else if IsStreamingUnsupported(err) {
+		reason += " · unsupported streaming"
+	}
+	if isStructuredOutputRejection(err) {
+		reason += " · unsupported structured output"
+	}
+	if IsImageInputUnsupported(err) {
+		reason += " · model does not support image input"
+	}
+	if IsPromptTooLong(err) {
+		reason += " · context_length_exceeded"
+	}
+	return reason
+}
+
+/* errTransientResponse preserves the retry decision for a hidden transport error. */
+var errTransientResponse = errors.New("temporary provider connection failure")
+
+/* safeProviderError drops reflected credentials before a failed request reaches logs or the UI. */
+func safeProviderError(err error, key string) error {
+	if err == nil || key == "" {
+		return err
+	}
+	encoded, _ := json.Marshal(key)
+	text := err.Error()
+	for _, token := range []string{key, string(encoded[1 : len(encoded)-1]), url.QueryEscape(key), url.PathEscape(key)} {
+		if strings.Contains(text, token) {
+			if code, ok := errorStatusCode(err); ok {
+				return privateResponseError{StatusCode: code, reason: safeClassification(err)}
+			}
+			if errors.Is(err, context.Canceled) {
+				return context.Canceled
+			}
+			if errors.Is(err, context.DeadlineExceeded) {
+				return context.DeadlineExceeded
+			}
+			reason := "provider request failed, response hidden because it contains credentials" + safeClassification(err)
+			if shouldRetryProviderError(context.Background(), err) {
+				return fmt.Errorf("%s: %w", reason, errTransientResponse)
+			}
+			return errors.New(reason)
+		}
+	}
+	return err
 }
 
 func shouldRetryProviderError(ctx context.Context, err error) bool {
@@ -74,7 +149,7 @@ func shouldRetryProviderError(ctx context.Context, err error) bool {
 	if errors.Is(err, context.Canceled) {
 		return false
 	}
-	if errors.Is(err, context.DeadlineExceeded) || os.IsTimeout(err) {
+	if errors.Is(err, errTransientResponse) || errors.Is(err, context.DeadlineExceeded) || os.IsTimeout(err) {
 		return true
 	}
 

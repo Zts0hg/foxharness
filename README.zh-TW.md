@@ -135,10 +135,11 @@ go install github.com/Zts0hg/vulpine/cmd/vulpine@latest
 
 ## 設定
 
-vulpine 不再內建預設 LLM 供應商。執行 `vulpine` 前，請在
-`~/.vulpine/settings.json` 中設定使用者層級的 provider profile。
+直接執行 `vulpine`，輸入 `/login` 連接 ChatGPT、內建供應商或自訂端點。透過 `/model` 選擇模型後即可在原有對話中使用。按 ↑ 找回先前未送出的輸入，再自行傳送。`/logout` 可移除登入憑證。輸入的 API 金鑰會遮蔽並另存於 `~/.vulpine/credentials/`，設定檔只保留參照。
 
-最便捷的方式是使用互動式精靈，它會自動寫入該 profile：
+未明確指定連線時，TUI 依序嘗試預設設定、其他可用設定以及已設金鑰環境變數的供應商。系統可能選到其他計費來源，請先查看目前的模型。只有明確設為全域預設才會改變自動化工作的預設選擇。在另一個終端執行 `/logout` 後，下次使用該登入資料時需要重新選擇模型或登入。飛書和 AgentOps 服務在每個新任務開始前檢查原登入資料。移除登入資料後，依賴它的新任務會失敗，進行中的任務繼續使用原連線。登出 ChatGPT 不會中斷已送出的請求。同一任務再次發出請求時，可能需要重新登入。
+
+也可使用獨立精靈。
 
 ```bash
 vulpine config
@@ -148,8 +149,7 @@ vulpine config
 Moonshot、Qwen、MiniMax、Groq、Mistral、xAI、OpenRouter，或本地 Ollama）
 中選擇，或填寫完全自訂的欄位；它會檢查 API Key 環境變數是否已設定，
 可選擇性地測試連線，並持久化 profile。用 `vulpine config list` 檢視已設定的
-profile，用 `vulpine config default <名稱>` 切換預設 provider。若未設定任何
-provider 就啟動 `vulpine`，錯誤訊息會指向 `vulpine config`。
+profile，用 `vulpine config default <名稱>` 切換預設 provider。
 
 你也可以直接編輯該檔案：
 
@@ -184,7 +184,7 @@ provider 就啟動 `vulpine`，錯誤訊息會指向 `vulpine config`。
 ```
 
 設定優先順序為：CLI flags、`VULPINE_LLM_*` 環境變數、
-`~/.vulpine/settings.json`，最後沒有內建預設值。缺少必要 LLM 設定時會直接回報可操作的設定錯誤。
+`~/.vulpine/settings.json`，最後沒有內建預設值。非互動指令缺少必要設定時會明確報錯並結束。
 
 日常使用建議透過 `api_key_env` 引用金鑰，避免把金鑰寫入專案檔案：
 
@@ -458,7 +458,7 @@ PREFIX=~/go/bin ./scripts/install-vulpinedev.sh  # 免 sudo 安裝（需要 ~/go
 ./scripts/install-vulpinedev.sh --check          # 編譯前先執行 `go test ./...`
 ```
 
-`vulpine` 仍是正式發佈版；`vulpinedev` 跟隨你最近編譯的分支 —— `git switch feat/x && ./scripts/install-vulpinedev.sh` 即可刷新。`vulpinedev` 同樣需要設定 `ZHIPU_API_KEY`。
+`vulpine` 仍是正式發佈版；`vulpinedev` 跟隨你最近編譯的分支 —— `git switch feat/x && ./scripts/install-vulpinedev.sh` 即可刷新。啟動 `vulpinedev` 後，使用 `/login` 連線至服務提供者。選用智譜預設時，也可以設定 `ZHIPU_API_KEY`。
 
 ## 授權
 

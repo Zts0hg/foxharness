@@ -32,6 +32,7 @@ type InteractiveRuntimeBinding struct {
 
 /* InteractiveRuntimeApplicationConfig defines process-scoped selections and session lifecycle capabilities. */
 type InteractiveRuntimeApplicationConfig struct {
+	RequireConnection      bool
 	Initial                InteractiveRuntimeBinding
 	NewSession             func(context.Context) (InteractiveRuntimeBinding, error)
 	RunSpec                vulpineruntime.RunSpec
@@ -46,6 +47,7 @@ type InteractiveRuntimeApplicationConfig struct {
 
 /* InteractiveRuntimeApplication owns the UI-neutral workflow for one interactive runtime session. */
 type InteractiveRuntimeApplication struct {
+	requireConnection bool
 	/* scenarioGate excludes new scenario work from ordinary operations without changing ordinary queuing. */
 	scenarioGate sync.RWMutex
 	runMu        sync.Mutex
@@ -84,7 +86,8 @@ func NewInteractiveRuntimeApplication(config InteractiveRuntimeApplicationConfig
 		config.Initial.Commit()
 	}
 	return &InteractiveRuntimeApplication{
-		binding: config.Initial, newSession: config.NewSession, runSpec: cloneRunSpec(config.RunSpec),
+		requireConnection: config.RequireConnection,
+		binding:           config.Initial, newSession: config.NewSession, runSpec: cloneRunSpec(config.RunSpec),
 		model: config.Model, effort: config.Effort, collaborationMode: defaultMode,
 		defaultCollaboration: defaultMode, normalizeCollaboration: normalize,
 		onModelChange: config.OnModelChange, onEffortChange: config.OnEffortChange, permissions: config.Permissions,
@@ -109,6 +112,9 @@ func (a *InteractiveRuntimeApplication) Run(ctx context.Context, command RunComm
 	normalize := a.normalizeCollaboration
 	a.mu.RUnlock()
 
+	if a.requireConnection && model == "" {
+		return nil, errors.New("no active model, use /login or /model")
+	}
 	state := binding.State()
 	base.SessionID = state.Session.ID
 	base.Model = model
@@ -214,6 +220,34 @@ func closeInteractiveReplacement(binding InteractiveRuntimeBinding) error {
 	cleanupCtx, cancel := context.WithTimeout(context.Background(), interactiveSessionCloseTimeout)
 	defer cancel()
 	return binding.Close(cleanupCtx)
+}
+
+/*
+ReplaceConnection publishes an already validated selection between interactive runs.
+
+	The callback updates composition-owned providers under the same admission gate.
+*/
+func (a *InteractiveRuntimeApplication) ReplaceConnection(protocol, model, effort string, prepare func() error, publish func()) error {
+	if !a.scenarioGate.TryLock() {
+		return errors.New("wait for the active operation before changing connections")
+	}
+	defer a.scenarioGate.Unlock()
+	if !a.runMu.TryLock() {
+		return errors.New("wait for the current run before changing connections")
+	}
+	defer a.runMu.Unlock()
+	if prepare != nil {
+		if err := prepare(); err != nil {
+			return err
+		}
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	publish()
+	a.runSpec.ProviderProtocol = protocol
+	a.model = model
+	a.effort = effort
+	return nil
 }
 
 /* UpdateModel changes the model used by future runs after composition validation succeeds. */

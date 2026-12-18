@@ -1,6 +1,8 @@
 package provider
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -25,6 +27,68 @@ func NewProvider(config llmconfig.ResolvedConfig) (LLMProvider, error) {
 		return NewClaudeProvider(config)
 	default:
 		return nil, unsupportedProtocol(config.Protocol)
+	}
+}
+
+/* taskLogin belongs to the client created at startup. It never changes in flight. */
+type taskLogin struct{ check func(context.Context) error }
+
+/* clientLogin preserves the concrete client's stream, option and metadata interfaces. */
+func clientLogin(p LLMProvider) *taskLogin {
+	switch client := p.(type) {
+	case *OpenAIProvider:
+		if client != nil {
+			return &client.taskLogin
+		}
+	case *ClaudeProvider:
+		if client != nil {
+			return &client.taskLogin
+		}
+	case *responsesProvider:
+		if client != nil {
+			return &client.taskLogin
+		}
+	}
+	return nil
+}
+
+/* NewTaskProvider binds a local credential check to the original client for long-running services. */
+func NewTaskProvider(config llmconfig.ResolvedConfig, check func(context.Context) error) (LLMProvider, error) {
+	p, err := NewProvider(config)
+	if err != nil {
+		return nil, err
+	}
+	login := clientLogin(p)
+	if login == nil {
+		return nil, unsupportedProtocol(config.Protocol)
+	}
+	login.check = check
+	return p, nil
+}
+
+/* CheckTaskLogin runs only at admission, never in the middle of a task or a retry. */
+func CheckTaskLogin(ctx context.Context, p LLMProvider) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	login := clientLogin(p)
+	if login == nil || login.check == nil {
+		return nil
+	}
+	err := login.check(ctx)
+	// A cancelled lookup says nothing about the registration. The services
+	// include this error in the terminal message for the task.
+	switch {
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case errors.Is(err, context.DeadlineExceeded):
+		return context.DeadlineExceeded
+	case errors.Is(err, context.Canceled):
+		return context.Canceled
+	case err != nil:
+		return fmt.Errorf("check saved login with vulpine config before retrying: %w", err)
+	default:
+		return nil
 	}
 }
 

@@ -32,6 +32,12 @@ func TestChatGPTControls(t *testing.T) {
 		t.Fatal("late result applied")
 	}
 }
+
+/*
+	TestChatGPTModelBeforeQueuedPrompt covers the legacy PlanControls callback.
+
+The unified picker rejects pending input, as verified by TestPendingConnection.
+*/
 func TestChatGPTModelBeforeQueuedPrompt(t *testing.T) {
 	r := newFakeRunner()
 	m := NewModel(t.Context(), r, Config{Plan: PlanControls{Account: "one", Models: func(context.Context) ([]PlanModel, error) { return []PlanModel{{"new", "New"}}, nil }}})
@@ -134,20 +140,43 @@ func TestPlanQueueOrdering(t *testing.T) {
 	}
 }
 
-/* TestPlanShutdownReceipt simulates framework termination before result dispatch. */
+/* TestPlanShutdownReceipt checks undelivered results from both control paths. */
 func TestPlanShutdownReceipt(t *testing.T) {
-	started := make(chan struct{})
-	err := Run(t.Context(), Config{Initialize: func(context.Context, Interactions) (Startup, error) {
-		return Startup{Application: newFakeRunner(), SessionLogDir: t.TempDir()}, nil
-	},
-		Plan: PlanControls{Account: "one", Authorize: func(ctx context.Context, _ string, _ func(string)) (string, error) {
-			close(started)
-			<-ctx.Done()
-			return "", errors.New("remote unconfirmed")
-		}},
-		runProgram: func(m Model) error { _, cmd := m.handleSlashCommand("/logout"); go cmd(); <-started; return nil }})
-	if err == nil || !strings.Contains(err.Error(), "remote unconfirmed") {
-		t.Error("lost undelivered warning", err)
+	for _, path := range []string{"connections", "legacy"} {
+		t.Run(path, func(t *testing.T) {
+			started := make(chan struct{})
+			interrupted := func(ctx context.Context) error {
+				close(started)
+				<-ctx.Done()
+				return errors.New("remote unconfirmed")
+			}
+			cfg := Config{Initialize: func(context.Context, Interactions) (Startup, error) {
+				return Startup{Application: newFakeRunner(), SessionLogDir: t.TempDir()}, nil
+			}}
+			if path == "connections" {
+				cfg.Connections = func(ctx context.Context, _ ConnectionRequest, _ func(string)) (ConnectionResult, error) {
+					return ConnectionResult{}, interrupted(ctx)
+				}
+			} else {
+				cfg.Plan = PlanControls{Account: "one", Authorize: func(ctx context.Context, _ string, _ func(string)) (string, error) {
+					return "", interrupted(ctx)
+				}}
+			}
+			cfg.runProgram = func(m Model) error {
+				var cmd tea.Cmd
+				if path == "connections" {
+					_, cmd = m.requestConnection(ConnectionRequest{Action: "forget", Account: "one"})
+				} else {
+					_, cmd = m.handleSlashCommand("/logout")
+				}
+				go cmd()
+				<-started
+				return nil
+			}
+			if err := Run(t.Context(), cfg); err == nil || !strings.Contains(err.Error(), "remote unconfirmed") {
+				t.Error("lost undelivered warning", err)
+			}
+		})
 	}
 }
 

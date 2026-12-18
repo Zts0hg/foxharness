@@ -56,6 +56,20 @@ func TestResolveBenchmarkLLMConfigUsesScopedEnvironment(t *testing.T) {
 	}
 }
 
+/* TestBenchmarkEmptyOverride rejects a blank input alongside a configured endpoint. */
+func TestBenchmarkEmptyOverride(t *testing.T) {
+	_, err := resolveBenchmarkLLMConfig(t.TempDir(), mapEnv{
+		"VULPINE_LLM_PROTOCOL": "openai",
+		"VULPINE_LLM_BASE_URL": "http://127.0.0.1:11434/v1",
+		"VULPINE_LLM_MODEL":    "local-model",
+		"VULPINE_LLM_AUTH":     llmconfig.AuthNone,
+		"VULPINE_LLM_PROVIDER": "",
+	}.Lookup)
+	if err == nil || !strings.Contains(err.Error(), "VULPINE_LLM_PROVIDER") {
+		t.Fatal("empty override ignored", err)
+	}
+}
+
 func TestResolveBenchmarkLLMConfigMissingConfigDoesNotMentionLegacyDefaults(t *testing.T) {
 	_, err := resolveBenchmarkLLMConfig(t.TempDir(), mapEnv{
 		"VULPINE_MODEL": "legacy-model",
@@ -69,11 +83,27 @@ func TestResolveBenchmarkLLMConfigMissingConfigDoesNotMentionLegacyDefaults(t *t
 	}
 }
 
-func TestBuildHarnessReportsRuntimeFidelity(t *testing.T) {
+/* setBenchmarkTestEnvironment isolates the real harness from caller settings and credentials. */
+func setBenchmarkTestEnvironment(t *testing.T, baseURL, model string) {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	for _, key := range []string{"VULPINE_LLM_PROVIDER", "VULPINE_LLM_API_KEY", "VULPINE_LLM_API_KEY_ENV"} {
+		// Setenv registers cleanup. LookupEnv must see absence, not an empty override.
+		t.Setenv(key, "")
+		if err := os.Unsetenv(key); err != nil {
+			t.Fatal(err)
+		}
+	}
 	t.Setenv("VULPINE_LLM_PROTOCOL", "openai")
-	t.Setenv("VULPINE_LLM_BASE_URL", "http://127.0.0.1:11434/v1")
-	t.Setenv("VULPINE_LLM_MODEL", "local-model")
+	t.Setenv("VULPINE_LLM_BASE_URL", baseURL)
+	t.Setenv("VULPINE_LLM_MODEL", model)
 	t.Setenv("VULPINE_LLM_AUTH", llmconfig.AuthNone)
+}
+
+func TestBuildHarnessReportsRuntimeFidelity(t *testing.T) {
+	setBenchmarkTestEnvironment(t, "http://127.0.0.1:11434/v1", "local-model")
 
 	harness, err := buildHarness(context.Background(), t.TempDir(), &benchmark.Case{ID: "case-1", MaxTurns: 1})
 	if err != nil {
@@ -111,6 +141,7 @@ func contains(values []string, want string) bool {
 
 type mapEnv map[string]string
 
-func (m mapEnv) Lookup(name string) string {
-	return m[name]
+func (m mapEnv) Lookup(name string) (string, bool) {
+	value, present := m[name]
+	return value, present
 }
