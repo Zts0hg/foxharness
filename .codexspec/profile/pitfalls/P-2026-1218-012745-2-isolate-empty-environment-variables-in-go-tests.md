@@ -1,0 +1,11 @@
+### P-2026-1218-012745-2: Isolate absent and empty environment variables in Go tests
+- claim: A test that sets only the values it uses can still depend on the caller's environment when the program checks whether optional variables exist.
+- type: pitfall
+- scope/when: testing Go commands or runtime factories that read os.LookupEnv and user settings
+- root-cause: An exported empty value has a presence bit. An inherited variable can therefore invalidate an otherwise complete fixture. A test that sets NAME= to simulate a clean installation also exercises the explicit input path.
+- workaround: Give subprocesses an explicit Cmd.Env with a temporary home and omit absent variables. For serial in-process tests, use t.Setenv to register restoration before calling os.Unsetenv on each irrelevant input. Check the error from Unsetenv. Keep tests that mutate the process environment out of parallel execution. Exercise absence, empty strings, whitespace, populated values and a separate caller home with invalid settings.
+- lesson: Verify the inputs the program observes, including presence and lookup order. Test setup should preserve strict production validation.
+- evidence.facts: “显式传错的启动参数、环境覆盖和损坏的配置文件仍直接报错。” TestUnattendedEmptyOverrides exposed 42 first-run cases with a lost diagnostic. The two cmd/bench harness tests failed when VULPINE_LLM_PROVIDER was exported empty. One also failed on an invalid settings file in a synthetic caller home.
+- evidence.state: On Go 1.26.0, the CLI retained first-run guidance without overrides and named the offending input in all 56 blank launches. Both benchmark tests passed in all nine synthetic caller environments after isolation.
+- provenance: automatic distill during 2026-1218-012745 acceptance, 2026-12-18, derivation: inferred, confidence: high
+- status: candidate
