@@ -1,11 +1,13 @@
 package main
 
 import (
-	"errors"
+	"context"
+	"github.com/Zts0hg/vulpine/internal/chatgpt"
 	"github.com/Zts0hg/vulpine/internal/llmconfig"
 	"github.com/Zts0hg/vulpine/internal/provider"
 	"github.com/Zts0hg/vulpine/internal/settings"
 	"github.com/Zts0hg/vulpine/internal/testsupport/entryfixture"
+	"github.com/Zts0hg/vulpine/internal/tui"
 	"strings"
 	"testing"
 )
@@ -55,30 +57,45 @@ func TestChatGPTSelection(t *testing.T) {
 	}
 }
 
+/* boundAccounts keeps both registrations valid while a saved profile changes. */
+type boundAccounts struct{ fixtureAccounts }
+
+func (*boundAccounts) Accounts(context.Context) ([]chatgpt.Account, error) {
+	return []chatgpt.Account{{ID: "one", SignedIn: true}, {ID: "test", SignedIn: true}}, nil
+}
+
+/* TestPlanGuardProfileRebind exercises actual promotion with a changed registration. */
 func TestPlanGuardProfileRebind(t *testing.T) {
 	h := t.TempDir()
-	cfg := llmconfig.ResolvedConfig{SettingsProviderID: "work", ChatGPTAccount: "one"}
 	s := &settings.Settings{}
-	if err := settings.SetProvider(s, "work", llmconfig.Profile{Protocol: "openai-responses", Model: "new", Auth: "chatgpt", ChatGPTAccount: "two"}); err != nil {
+	profile := llmconfig.Profile{Protocol: "openai-responses", Model: "new", Auth: "chatgpt", ChatGPTAccount: "test"}
+	if err := settings.SetProvider(s, "work", profile); err != nil {
 		t.Fatal(err)
 	}
 	if err := settings.Save(h, s); err != nil {
 		t.Fatal(err)
 	}
-	if err := saveSelectedModel(h, cfg, "old"); err == nil {
-		t.Error("saved after account rebind")
-	}
-	got, err := settings.Load(h)
-	if err != nil || got.LLM.Providers["work"].Model != "new" {
+	lookup := func(string) string { return "" }
+	cfg, err := resolveLLMConfig(h, llmconfig.CLIOverrides{ProviderID: "work"}, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
-	cfg.ChatGPTAccount = "two"
-	if err := saveSelectedModel(h, cfg, "valid"); err != nil {
-		t.Fatal(err)
+	selected := cfg.WithModel("old")
+	selected.ChatGPTAccount = "one"
+	service := connections{home: h, lookup: lookup, accounts: &boundAccounts{}, current: func() llmconfig.ResolvedConfig { return selected }}
+	r := defaultRequest(t, &service)
+	if _, err := service.perform(t.Context(), r, nil); err == nil {
+		t.Fatal("saved after account rebind")
 	}
-	got, err = settings.Load(h)
-	if err != nil || got.LLM.Providers["work"].Model != "valid" {
-		t.Fatal(err)
+	got, err := settings.LoadStrict(h)
+	if err != nil || got.LLM.Providers["work"].Model != "new" || got.LLM.DefaultProvider != "" {
+		t.Fatal("changed rebound profile", err)
+	}
+	selected = cfg.WithModel("valid")
+	requestOK(t, &service, defaultRequest(t, &service))
+	got, err = settings.LoadStrict(h)
+	if err != nil || got.LLM.Providers["work"].Model != "valid" || got.LLM.DefaultProvider != "work" || got.LLM.Providers["work"].ChatGPTAccount != "test" {
+		t.Fatal("missing selected account and model", err)
 	}
 }
 
@@ -93,20 +110,22 @@ func TestPlanFlagGuidance(t *testing.T) {
 	}
 }
 
-/* TestPlanLoginRecovery uses only commands available in the active session. */
+/* TestPlanLoginRecovery uses the live connection service for both bound and new accounts. */
 func TestPlanLoginRecovery(t *testing.T) {
-	for _, err := range []error{nil, errors.New("catalog unavailable")} {
-		fresh := planLoginMessage("work", "", 2, err)
-		bound := planLoginMessage("work", "existing", 2, err)
-		if strings.Contains(fresh, "/model") || !strings.Contains(fresh, "vulpine config login") || !strings.Contains(fresh, "Restart Vulpine") {
-			t.Error("unbound session guidance", fresh)
-		}
-		if !strings.Contains(bound, "/model") || strings.Contains(bound, "Restart Vulpine") {
-			t.Error("bound session guidance", bound)
-		}
-		for _, msg := range []string{fresh, bound} {
-			if !strings.Contains(msg, "Signed in as work") || !strings.Contains(msg, "credits") || (err != nil && !strings.Contains(msg, err.Error())) {
-				t.Error("login outcome missing", msg)
+	for _, id := range []string{"", "test"} {
+		s := testLogin(t)
+		for _, broken := range []bool{false, true} {
+			s.accounts.(*fixtureAccounts).broken = broken
+			result, e := s.perform(t.Context(), tui.ConnectionRequest{Action: "chatgpt", Account: id}, nil)
+			msg := result.Message
+			if broken != (e != nil) {
+				t.Fatal("wrong catalog outcome", e)
+			}
+			if e != nil {
+				msg = e.Error()
+			}
+			if !strings.Contains(msg, "/model") || strings.Contains(msg, "Restart") || !strings.Contains(msg, "Account") || !strings.Contains(msg, "credits") || (broken && !strings.Contains(msg, "catalog unavailable")) {
+				t.Error("lost live recovery", msg)
 			}
 		}
 	}

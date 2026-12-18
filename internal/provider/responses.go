@@ -21,6 +21,7 @@ type responseClient interface {
 	Responses(context.Context, string, []byte) (io.ReadCloser, error)
 }
 type responsesProvider struct {
+	taskLogin
 	config  llmconfig.ResolvedConfig
 	client  responseClient
 	timeout time.Duration

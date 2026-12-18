@@ -20,11 +20,11 @@ func TestPlanSelection(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(data), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := FromUserSettings(home, llmconfig.CLIOverrides{Model: "test"}, func(name string) string {
+	cfg, err := FromUserSettings(home, llmconfig.CLIOverrides{Model: "test"}, func(name string) (string, bool) {
 		if name == "VULPINE_LLM_MODEL" {
-			return "env"
+			return "env", true
 		}
-		return ""
+		return "", false
 	})
 	if err != nil || cfg.Model != "test" || cfg.ChatGPTAccount != "a" || cfg.UserHome != home || cfg.APIKey != "" {
 		t.Fatal(cfg, err)

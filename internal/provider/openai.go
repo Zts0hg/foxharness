@@ -25,6 +25,8 @@ import (
 //   - Tool/function calling with proper parameter schemas
 //   - Multi-turn conversations with full conversation history
 type OpenAIProvider struct {
+	taskLogin
+	apiKey     string
 	imageInput string
 	// client is the OpenAI SDK client for making API requests.
 	client openai.Client
@@ -48,6 +50,9 @@ func newOpenAIProviderWithRetry(config llmconfig.ResolvedConfig, retry RetryConf
 		option.WithBaseURL(config.BaseURL),
 		option.WithMaxRetries(0),
 	}
+	if config.APIKeySource == "stored" {
+		clientOptions = append(clientOptions, option.WithHTTPClient(boundKeyClient()))
+	}
 	switch config.Auth {
 	case llmconfig.AuthAPIKey:
 		if config.APIKey == "" {
@@ -67,6 +72,7 @@ func newOpenAIProviderWithRetry(config llmconfig.ResolvedConfig, retry RetryConf
 	}
 
 	return &OpenAIProvider{
+		apiKey:     config.APIKey,
 		imageInput: config.ImageInput,
 		client:     newOpenAIClient(clientOptions...),
 		model:      config.Model,
@@ -267,7 +273,8 @@ func (p *OpenAIProvider) chatCompletionParams(messages []schema.Message, availab
 }
 
 func (p *OpenAIProvider) chatCompletionWithRetry(ctx context.Context, params openai.ChatCompletionNewParams) (*openai.ChatCompletion, error) {
-	return chatCompletionWithRetry(ctx, p.client, params, p.retry)
+	resp, err := chatCompletionWithRetry(ctx, p.client, params, p.retry)
+	return resp, safeProviderError(err, p.apiKey)
 }
 
 type openAIStreamToolCall struct {
@@ -336,7 +343,7 @@ func (p *OpenAIProvider) generateOpenAIStream(ctx context.Context, params openai
 		}
 	}
 	if err := stream.Err(); err != nil {
-		return nil, receivedChunk, err
+		return nil, receivedChunk, safeProviderError(err, p.apiKey)
 	}
 	if !receivedChunk {
 		return nil, false, fmt.Errorf("%w: openai stream ended without events", ErrEmptyStream)

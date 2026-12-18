@@ -9,11 +9,7 @@ import (
 )
 
 func TestBenchmarkMCPFreezesFidelityAndIsolatesRepeats(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("VULPINE_LLM_PROTOCOL", "openai")
-	t.Setenv("VULPINE_LLM_BASE_URL", "http://fixture")
-	t.Setenv("VULPINE_LLM_MODEL", "fixture")
-	t.Setenv("VULPINE_LLM_AUTH", "none")
+	setBenchmarkTestEnvironment(t, "http://fixture", "fixture")
 	work := t.TempDir()
 	f := mcpfixture.Start(t, work)
 	for range 2 {

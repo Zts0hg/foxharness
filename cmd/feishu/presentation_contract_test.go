@@ -57,7 +57,7 @@ func TestUIFEI001CompositionConstantsAndListenFailure(t *testing.T) {
 		"make(chan feishu.Task, 32)",
 		`serve(signalCtx, gateway, runner, tasks, ":7777", defaultShutdownTimeout)`,
 		"os.Getwd()",
-		"newConfiguredLLMProvider(homeDir, os.Getenv)",
+		"newConfiguredLLMProvider(homeDir, os.LookupEnv)",
 	} {
 		if !strings.Contains(string(source), required) {
 			t.Fatalf("composition root missing %q", required)

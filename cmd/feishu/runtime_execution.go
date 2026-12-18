@@ -62,6 +62,9 @@ func newFeishuTaskExecutionFactory(
 }
 
 func (f *feishuTaskExecutionFactory) PrepareTask(ctx context.Context, request feishu.TaskExecutionRequest) (feishu.PreparedTaskExecution, error) {
+	if err := provider.CheckTaskLogin(ctx, f.provider); err != nil {
+		return feishu.PreparedTaskExecution{}, err
+	}
 	live, err := f.conversation(ctx, request)
 	if err != nil {
 		return feishu.PreparedTaskExecution{}, err

@@ -1,0 +1,11 @@
+### P-2026-1218-012745-1: JSON aliases across settings updates
+- claim: A save that changes one preference can silently change a different preference if the reader and writer disagree about field identity.
+- type: pitfall
+- scope/when: validating or patching persisted Go JSON with typed structs, maps and deferred decoding
+- root-cause: Go matches JSON struct fields without regard to case. A later object may merge with a typed value or replace a json.RawMessage. A map preserves differently spelled keys, and marshaling sorts them. That can reverse which value takes effect on reload.
+- workaround: In internal/settings, validate known members before decoding loses their order. Reject ambiguous duplicates, preserve case-sensitive IDs, and account for the supported merged LLM aliases. Patch an existing field using its original spelling. Test the effective state after an unrelated save and reload, with both a single noncanonical spelling and competing spellings.
+- lesson: Test read, update and reload as one operation whenever multiple features share a settings file. Checking that unknown keys survived does not establish that the same values still take effect.
+- evidence.facts: “显式传错的启动参数、环境覆盖和损坏的配置文件仍直接报错。” TestTUISettingsAliases reproduced a split preference branch after login. TestDuplicateSettings reproduced acceptance of a malformed earlier branch in three launch modes.
+- evidence.state: Both tests passed with the strict reader and matching writer on Go 1.26.0. TestPlanMixedSettings covered older LLM aliases separately.
+- provenance: automatic distill during 2026-1218-012745 acceptance, 2026-12-18, derivation: inferred, confidence: high
+- status: candidate

@@ -1,5 +1,9 @@
 # Vulpine Package Dependency Contract
 
+## Interactive provider setup
+
+`cmd/vulpine` selects interactive discovery at the terminal boundary and supplies cancellable connection callbacks to `internal/tui`. The terminal owns masked input. The composition root binds the selected route to `internal/app` between runs. `internal/llmresolve` reads only the selected private reference through `internal/settings`. The settings package stores endpoint-bound keys separately from profiles. `internal/privatefile` guards both credential directories, aliases and recognizable full-file dumps. For subsequent tasks, `internal/llmresolve` also checks local account status through `internal/chatgpt`. The Feishu and AgentOps composition roots bind the original login check to the provider at startup. The task factories invoke it before preparing each task. The model adapters perform no credential discovery.
+
 ## ChatGPT plan access
 
 `internal/privatefile` is a leaf package for credential path and output checks. Prompt and skill loaders, approval evidence, settings, memory and session state history, file tools and checkpoints use it to reject private files and suppress direct dumps of the complete account file. Embedded shell expansion, Autodev commands and benchmark validation apply the same output rules before creating prompts, review evidence and reports. Embedded hosts pass the selected user home to file tools in both parent and child runs so that file identity checks cover hard links in a separate workspace. The guard identifies whole files by the explicit Vulpine JSON format identifier or Windows envelope signature without reading the live store or decrypting copies. User input and extension messages retain their existing handling. The general tool registry and scenario dispatcher do not inspect those messages for account files.

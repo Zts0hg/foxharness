@@ -690,8 +690,9 @@ func TestUIAUT002TerminalOutcomeAndStreamContract(t *testing.T) {
 
 type mapEnv map[string]string
 
-func (m mapEnv) Lookup(name string) string {
-	return m[name]
+func (m mapEnv) Lookup(name string) (string, bool) {
+	value, present := m[name]
+	return value, present
 }
 
 func writeSettings(t *testing.T, home string, value map[string]any) {
@@ -839,17 +840,8 @@ func TestUICLI002ResolutionFlagsOnboardingAndErrorPrecedence(t *testing.T) {
 
 	home := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestUICLI002FirstRunProcessHelper$")
-	cmd.Env = append(os.Environ(),
-		"VULPINE_UI_CLI_FIRST_RUN_HELPER=1",
-		"HOME="+home,
-		"VULPINE_LLM_PROVIDER=",
-		"VULPINE_LLM_PROTOCOL=",
-		"VULPINE_LLM_BASE_URL=",
-		"VULPINE_LLM_MODEL=",
-		"VULPINE_LLM_AUTH=",
-		"VULPINE_LLM_API_KEY_ENV=",
-		"VULPINE_LLM_API_KEY=",
-	)
+	// First run has no overrides. Exporting an empty value is an explicit input.
+	cmd.Env = []string{"VULPINE_UI_CLI_FIRST_RUN_HELPER=1", "HOME=" + home, "USERPROFILE=" + home}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err = cmd.Run()

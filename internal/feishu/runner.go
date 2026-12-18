@@ -155,7 +155,18 @@ func (r *Runner) runOne(ctx context.Context, task Task) {
 		Task: task, Prompt: taskPrompt, ForceNewSession: forceNew,
 	})
 	if err != nil {
-		r.deliverTaskText(runCtx, task, DeliveryStageSession, fmt.Sprintf("创建 Session 失败: %v", err))
+		// Local login checks can wait for a credential lock. Report the task
+		// outcome independently of the expired preparation context.
+		switch {
+		case runCtx.Err() != nil:
+			r.deliverCancellation(task, runCtx.Err())
+		case errors.Is(err, context.DeadlineExceeded):
+			r.deliverCancellation(task, context.DeadlineExceeded)
+		case errors.Is(err, context.Canceled):
+			r.deliverCancellation(task, context.Canceled)
+		default:
+			r.deliverTerminalText(task, DeliveryStageSession, fmt.Sprintf("任务 %s 创建 Session 失败: %v", task.TaskID, err))
+		}
 		return
 	}
 	if prepared.Created {

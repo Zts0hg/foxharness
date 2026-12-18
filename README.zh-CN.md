@@ -144,19 +144,20 @@ vulpine -llm-provider chatgpt
 vulpine exec -llm-provider chatgpt "概括这个项目的结构"
 ```
 
-Vulpine 使用 [OpenAI 官方开源授权](https://developers.openai.com/siwc/token-sharing-open-source)和公开的 Responses API。账号需要具备相应权限，无需 API Key 或安装 Codex。请移除与订阅配置冲突的地址、认证和密钥覆盖项。Vulpine 不会自动切换计费方式。请求可能消耗套餐额度或已获准使用的积分，详见 [ChatGPT 用量设置](https://chatgpt.com/settings/usage)。将它设为默认配置后，自动化、基准测试、远程任务和后台模型请求也可能使用额度。只想用于特定任务时，启动时显式选择配置即可。
+Vulpine 使用 [OpenAI 官方开源授权](https://developers.openai.com/siwc/token-sharing-open-source)和公开的 Responses API。账号需要具备相应权限，无需 API Key 或安装 Codex。请移除与订阅配置冲突的地址、认证和密钥覆盖项。交互启动时可能自动选择其他计费来源。请求失败后不会换账号重试。请求可能消耗套餐额度或已获准使用的积分，详见 [ChatGPT 用量设置](https://chatgpt.com/settings/usage)。将它设为默认配置后，自动化、基准测试、远程任务和后台模型请求也可能使用额度。只想用于特定任务时，启动时显式选择配置即可。
 
 - `/model` 拉取最新目录，`/model <ID>` 切换模型。可用模型由官方接口决定，可能与 Codex 不同。`-model <ID>` 只覆盖本次启动。
-- 用 `vulpine config status` 查看账号 ID，`vulpine config login <账号 ID>` 重新授权，`vulpine config logout <账号 ID>` 退出。使用订阅配置的会话支持 `/login`、`/login cancel`、`/status` 和 `/logout`。不同账号可以分别保存配置，启动时选择。
+- 用 `vulpine config status` 查看账号 ID，`vulpine config login <账号 ID>` 重新授权，`vulpine config logout <账号 ID>` 退出。使用订阅配置的会话支持 `/login`、`/login cancel`、`/status` 和 `/logout`。使用 `/model` 可在界面内切换已连接的账号和服务商。
 - Go 宿主使用 `agent.ProviderResponses` 和 `agent.AuthChatGPT`，把注册 ID 填入 `ChatGPTAccount`，将模型 ID 填入 `Model`，使用相同的 `Config.UserHome`。保持 `APIKey` 与 `BaseURL` 为空。
 - 请像保护密码一样保护 `~/.vulpine/chatgpt/`，避免其他用户和不可信进程访问。设置文件只记录订阅配置及引用。Vulpine 会阻止内置文件工具直接读取凭据文件，也会在命令输出和日志搜索结果中拦截整份凭据文件。同一系统用户运行的程序仍可读取凭据。Vulpine 不检查你粘贴的文本或扩展自行提供的消息，请勿将凭据放入提示词、日志或扩展数据。若本地退出时无法确认远程撤销，请在 ChatGPT 设置中断开连接。
 
 ### 其他提供商
 
-vulpine 不再内置默认 LLM 提供商。运行 `vulpine` 前，请在
-`~/.vulpine/settings.json` 中配置用户级 provider profile。
+首次安装后直接运行 `vulpine`。输入 `/login` 连接 ChatGPT、内置服务商或自定义网关。根据提示选择模型后，即可在原会话中发送消息。未配置时尝试发送的文字可按 ↑ 找回，需自行重新发送。用 `/logout` 移除登录凭据。界面会遮蔽输入的 API Key，并将它保存在仅当前用户可访问的 `~/.vulpine/credentials/` 中。`~/.vulpine/settings.json` 只保存引用。
 
-最便捷的方式是使用交互式向导，它会自动写入该 profile：
+启动时没有显式指定连接，TUI 会依次尝试默认配置、其他可用配置、已设置密钥环境变量的内置服务商。发送前请确认界面显示的服务商和模型。只有明确选择设为全局默认，才会影响自动任务的默认选择。在另一个终端执行 `/logout` 后，下次使用该登录时需要重新选模或登录。飞书和 AgentOps 服务会在每个新任务开始前检查原登录。移除登录会阻止依赖它的新任务，进行中的任务继续使用原连接。退出 ChatGPT 登录不会中断已发出的请求。同一任务再次发起请求时，可能需要重新登录。
+
+你也可以使用独立配置向导。
 
 ```bash
 vulpine config
@@ -166,8 +167,7 @@ vulpine config
 Moonshot、Qwen、MiniMax、Groq、Mistral、xAI、OpenRouter，或本地 Ollama）
 中选择，或填写完全自定义的字段；它会校验 API Key 环境变量是否已设置，
 可选地测试连接，并持久化 profile。用 `vulpine config list` 查看已配置的
-profile，用 `vulpine config default <名称>` 切换默认 provider。若未配置任何
-provider 直接启动 `vulpine`，报错信息会指向 `vulpine config`。
+profile，用 `vulpine config default <名称>` 切换默认 provider。
 
 你也可以直接编辑该文件：
 
@@ -202,7 +202,7 @@ provider 直接启动 `vulpine`，报错信息会指向 `vulpine config`。
 ```
 
 配置优先级为：CLI flags、`VULPINE_LLM_*` 环境变量、
-`~/.vulpine/settings.json`，最后没有内置默认值。缺少必要 LLM 配置时会直接报出可操作的配置错误。
+`~/.vulpine/settings.json`，最后没有内置默认值。非交互命令缺少必要配置时会明确报错并退出。
 
 常规使用建议通过 `api_key_env` 引用密钥，避免把密钥写入项目文件：
 
@@ -479,7 +479,7 @@ PREFIX=~/go/bin ./scripts/install-vulpinedev.sh  # 免 sudo 安装（需要 ~/go
 ./scripts/install-vulpinedev.sh --check          # 编译前先运行 `go test ./...`
 ```
 
-`vulpine` 仍是正式发布版；`vulpinedev` 跟随你最近编译的分支 —— `git switch feat/x && ./scripts/install-vulpinedev.sh` 即可刷新。`vulpinedev` 同样需要设置 `ZHIPU_API_KEY`。
+`vulpine` 仍是正式发布版；`vulpinedev` 跟随你最近编译的分支 —— `git switch feat/x && ./scripts/install-vulpinedev.sh` 即可刷新。启动 `vulpinedev` 后，用 `/login` 连接服务商。使用智谱预设时，也可以设置 `ZHIPU_API_KEY`。
 
 ## 许可证
 

@@ -180,6 +180,7 @@ type tuiRuntimeComposition struct {
 	current         *vulpineruntime.AgentSession
 	model           string
 	effort          string
+	sessionEfforts  map[string]string
 
 	autoMemory  *automemory.Store
 	registry    *slash.Registry
@@ -236,7 +237,7 @@ func newTUIStartupWithProviderFactory(
 	if err != nil {
 		return tui.Startup{}, err
 	}
-	if err := validateCLILLM(config); err != nil {
+	if err := validateCLILLM(config); err != nil && (config.BindConnection == nil || config.Model != "") {
 		return tui.Startup{}, err
 	}
 	homeDir, _ := os.UserHomeDir()
@@ -257,10 +258,11 @@ func newTUIStartupWithProviderFactory(
 		onModelChange: onModelChange,
 	}
 	composition.extractionCtx, composition.extractionCancel = context.WithCancel(context.Background())
-	modelProvider, err := composition.providerFor(config.Model)
-	if err != nil {
-		composition.extractionCancel()
-		return tui.Startup{}, err
+	if config.Model != "" {
+		if _, err := composition.providerFor(config.Model); err != nil {
+			composition.extractionCancel()
+			return tui.Startup{}, err
+		}
 	}
 	providerReviewer := permission.NewProviderReviewer(composition.currentProvider)
 	providerReviewer.OnRetry = events.OnReviewRetry
@@ -270,7 +272,6 @@ func newTUIStartupWithProviderFactory(
 		Approver: interactionruntime.NewPermissionApprover(interactions.Permissions),
 		Reviewer: providerReviewer, Sink: events,
 	})
-	_ = modelProvider
 
 	composition.registry = slash.NewRegistry(workDir)
 	if err := composition.registry.Load(); err != nil {
@@ -331,7 +332,7 @@ func newTUIStartupWithProviderFactory(
 	maxTurns := config.MaxTurns
 	thinking := config.EnableThinking
 	application, err := app.NewInteractiveRuntimeApplication(app.InteractiveRuntimeApplicationConfig{
-		Initial: binding,
+		Initial: binding, RequireConnection: config.BindConnection != nil,
 		NewSession: func(ctx context.Context) (app.InteractiveRuntimeBinding, error) {
 			next, err := composition.harness.CreateSession(ctx, vulpineruntime.TUIInteractive, vulpineruntime.SessionOptions{WorkDir: workDir})
 			if err != nil {
@@ -349,6 +350,10 @@ func newTUIStartupWithProviderFactory(
 		OnEffortChange: func(value string) {
 			composition.mu.Lock()
 			composition.effort = value
+			if composition.sessionEfforts == nil {
+				composition.sessionEfforts = make(map[string]string)
+			}
+			composition.sessionEfforts[composition.config.ResolvedLLM.Protocol] = value
 			composition.mu.Unlock()
 		},
 		Permissions: composition.controller,
@@ -361,6 +366,9 @@ func newTUIStartupWithProviderFactory(
 	composition.mu.Lock()
 	composition.application = application
 	composition.mu.Unlock()
+	if config.BindConnection != nil {
+		config.BindConnection(composition)
+	}
 	return tui.Startup{
 		MCP: mcpintegration.NewManager(store.HomeDir(), workDir, func() *vulpineruntime.AgentSession {
 			composition.mu.Lock()
@@ -423,9 +431,52 @@ func (c *tuiRuntimeComposition) resource(id session.ID) (*tuiSessionResources, e
 	return resource, nil
 }
 
+/* launchConfig snapshots the live connection before passing it to control work. */
+func (c *tuiRuntimeComposition) launchConfig() vulpineConfig {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	cfg := c.config
+	cfg.BindConnection = nil
+	cfg.Model = c.model
+	cfg.LLM = llmconfig.CLIOverrides{Model: c.model}
+	cfg.ResolvedLLM = cfg.ResolvedLLM.WithModel(c.model)
+	cfg.EffortOverride = c.effort
+	return cfg
+}
+
+/* activate changes the complete connection without rebuilding session services. */
+func (c *tuiRuntimeComposition) activate(next llmconfig.ResolvedConfig, effort string) error {
+	return c.replace(next, effort, nil)
+}
+
+/* replace runs optional credential retirement and publishes the new route under one gate. */
+func (c *tuiRuntimeComposition) replace(next llmconfig.ResolvedConfig, effort string, prepare func() error) error {
+	providers := make(map[string]provider.LLMProvider)
+	if next.Model != "" {
+		created, err := c.providerFactory(next)
+		if err != nil {
+			return err
+		}
+		providers[next.Model] = created
+	}
+	return c.application.ReplaceConnection(next.Protocol, next.Model, effort, prepare, func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.config.ResolvedLLM = next
+		c.providers = providers
+		c.model = next.Model
+		c.effort = effort
+		c.contextUsed.Store(0)
+		c.contextWindow.Store(0)
+	})
+}
+
 func (c *tuiRuntimeComposition) providerFor(model string) (provider.LLMProvider, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.config.BindConnection != nil && c.model == "" {
+		return nil, errors.New("no active model, use /login or /model")
+	}
 	if current := c.providers[model]; current != nil {
 		return current, nil
 	}
@@ -1225,6 +1276,7 @@ func (r *tuiForkRunner) Run(ctx context.Context, task string, agentType string, 
 	model := r.composition.model
 	effort := r.composition.effort
 	modelProvider := r.composition.providers[model]
+	protocol := r.composition.config.ResolvedLLM.Protocol
 	r.composition.mu.Unlock()
 	if current == nil || modelProvider == nil {
 		return "", errors.New("fork runner: active runtime session unavailable")
@@ -1238,7 +1290,7 @@ func (r *tuiForkRunner) Run(ctx context.Context, task string, agentType string, 
 		Services: current.Services(),
 		Provider: modelProvider, WorkDir: r.composition.workDir, HomeDir: r.composition.store.HomeDir(),
 		ParentProfile:    childruntime.ParentProfile(vulpineruntime.TUIInteractive),
-		ProviderProtocol: strings.ToLower(strings.TrimSpace(r.composition.config.ResolvedLLM.Protocol)),
+		ProviderProtocol: strings.ToLower(strings.TrimSpace(protocol)),
 		Model:            model, Effort: effort, Permission: r.composition.permissions,
 		ParentEvidence: r.composition.permissionEvidence(resource.stored, vulpineruntime.RunSnapshot{}),
 	})
