@@ -10,6 +10,24 @@
 - Do not edit files under `vendor/`.
 - Prefer edit_file over write_file when changing existing code.
 
+## Vulpine releases
+
+- **New release** (`发布新版本`). Fetch `origin/main` and use its latest commit
+  unless the user specifies a different target. A failed earlier release does
+  not change the target of a new release.
+- Use the version the user specifies. Otherwise run
+  `REMOTE=origin RELEASE_BRANCH=main scripts/release-patch.sh --dry-run`
+  and use the next tag it reports. Keep the major and minor numbers unchanged
+  and increment only the patch number, even for new features. An existing
+  version tag counts even if its release failed.
+- Pass the selected version to `$codexspec:release-notes --version X.Y.Z`
+  without the leading `v`. Before pushing `vX.Y.Z`, verify that the tag points
+  to the selected commit. If a requested tag already points to another
+  commit, report the conflict and leave the tag unchanged.
+- **Retry a release** (`重试上次发布`). Only retry when explicitly requested.
+  Reuse the original version, tag and commit for the failed Release workflow.
+  Do not increment the version or retarget the tag to the latest `main`.
+
 <!-- CODEXSPEC START -->
 ## CodexSpec
 
