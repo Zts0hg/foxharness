@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/Zts0hg/vulpine/internal/llmconfig"
 	"github.com/Zts0hg/vulpine/internal/settings"
+	"github.com/Zts0hg/vulpine/internal/tui"
 	"os"
 	"path/filepath"
 	"strings"
@@ -588,5 +589,17 @@ func TestIncompleteBinding(t *testing.T) {
 				t.Fatal("settings changed", err)
 			}
 		})
+	}
+}
+
+func TestEmptyInstallationPreview(t *testing.T) {
+	_, reason, err := interactiveModel(t.TempDir(), llmconfig.CLIOverrides{}, terminalEnv{}.lookup)
+	if err != nil || reason == "" {
+		t.Fatal(reason, err)
+	}
+	first := tui.PreviewScenes()[0]
+	frame, err := first.Render("empty", tui.PreviewOptions{Width: 120, Height: 36})
+	if err != nil || !strings.Contains(frame, reason) {
+		t.Fatalf("missing startup guidance %q: %v", reason, err)
 	}
 }

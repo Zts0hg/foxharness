@@ -548,6 +548,8 @@ session's `TODO.md`; neither artifact is written to the project root.
 
 ## Development
 
+On macOS, run `go run ./cmd/tui-preview` in the checkout you are editing. Press `/`, search for `approval highlight`, and press Enter. Save a style change to rebuild automatically and return to that step. See the [terminal preview guide](docs/tui-preview.md) for controls and the scene inventory.
+
 Clone the repository:
 
 ```bash

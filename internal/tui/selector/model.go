@@ -40,6 +40,17 @@ func New(messages []app.RewindTarget) Model {
 	return model
 }
 
+/* Position returns the highlighted checkpoint and, on the preview page, its restore action. */
+func (m Model) Position() (int64, RestoreAction) {
+	if m.state == previewView {
+		return m.selected.Sequence, m.selectedAction()
+	}
+	if len(m.messages) == 0 {
+		return 0, ActionNone
+	}
+	return m.messages[m.cursor].Sequence, ActionNone
+}
+
 // Init returns the initial selector command.
 func (m Model) Init() tea.Cmd {
 	return nil

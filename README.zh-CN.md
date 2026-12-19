@@ -434,6 +434,8 @@ runs/<run-id>/trace.jsonl
 
 ## 开发
 
+在 macOS 上，进入正在编辑的源码目录，运行一次 `go run ./cmd/tui-preview`。按 `/` 搜索 `approval highlight`，回车即可查看审批的第二个选项。保存样式修改后会自动编译，回到同一步并暂停。用左右键逐步查看，空格播放或暂停，按 `q` 退出。详见[终端预览指南和场景清单](docs/tui-preview.md)。
+
 克隆仓库：
 
 ```bash

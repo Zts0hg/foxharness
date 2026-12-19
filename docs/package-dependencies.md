@@ -1,5 +1,9 @@
 # Vulpine Package Dependency Contract
 
+## Developer terminal preview
+
+Only `cmd/tui-preview` imports `internal/tuipreview`. The command delegates startup to that package. Its only project dependencies are `internal/tui` for production rendering and deterministic event replay and `internal/processtree` for compiler cleanup. The foreground terminal stays attached to its original process group. Normal Vulpine entry points have no dependency on preview control or build logic.
+
 ## Interactive provider setup
 
 `cmd/vulpine` selects interactive discovery at the terminal boundary and supplies cancellable connection callbacks to `internal/tui`. The terminal owns masked input. The composition root binds the selected route to `internal/app` between runs. `internal/llmresolve` reads only the selected private reference through `internal/settings`. The settings package stores endpoint-bound keys separately from profiles. `internal/privatefile` guards both credential directories, aliases and recognizable full-file dumps. For subsequent tasks, `internal/llmresolve` also checks local account status through `internal/chatgpt`. The Feishu and AgentOps composition roots bind the original login check to the provider at startup. The task factories invoke it before preparing each task. The model adapters perform no credential discovery.
@@ -25,6 +29,9 @@ flowchart TD
     AGENT[agent public contracts]
     PACKAGECONFIG[internal/packageconfig] --> AGENT
     VULPINE[cmd/vulpine] --> TUI[internal/tui]
+    PREVIEWCMD[cmd/tui-preview] --> PREVIEW[internal/tuipreview]
+    PREVIEW --> TUI
+    PREVIEW --> PROCESSTREE
     VULPINE --> CLI[internal/cli]
     FEICMD[cmd/feishu] --> FEI[internal/feishu]
     AOPCMD[cmd/agentops] --> AOP[internal/agentops]
@@ -132,6 +139,7 @@ The diagram is a directed acyclic graph, not a rule that every execution path mu
 | `internal/runtime` | Harness construction, immutable profile resolution, live session/run lifecycle, context-injection decisions, recoverable-state commit coordination, and child-run control. |
 | `internal/app` | User-entry commands, UI-neutral DTOs, runtime-notification mapping, and correlated interaction ports. |
 | `internal/tui` | Vulpine-specific Bubble Tea input, queue, overlay, and terminal presentation behavior. |
+| `internal/tuipreview` | Developer terminal controls, source monitoring, compiler cancellation and private worker replacement. |
 | `internal/cli` | Non-interactive prompt/result, stdout/stderr, artifact-label, and exit presentation behavior. |
 | `internal/feishu` | Feishu transport, scheduling, message delivery, and remote approval adaptation. |
 | `internal/agentops` | AgentOps transport/control adaptation and incident task policy over application capabilities. |
