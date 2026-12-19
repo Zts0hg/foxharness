@@ -1,0 +1,11 @@
+### P-2026-1219-0920s0-2: Check the rows that reach the terminal
+- claim: A notification present in a Bubble Tea view can disappear when the terminal is shorter than the generated frame.
+- type: pitfall
+- scope/when: Adding required guidance or error messages to Vulpine terminal screens, especially while resizing or showing a queue
+- root-cause: Bubble Tea v1.3.10 standard_renderer.go keeps the final height rows of an oversized view. The initial rows can fall outside the viewport when a minimum transcript, input and footer need more space than the pane provides.
+- workaround: Position required feedback inside the visible rows. For example, when placing a temporary notice over an oversized view, identify the last height rows before placing the notice. Preserve a short frame when spare rows are available. Assert the visible suffix and check a real short pane as well as normal height.
+- lesson: Verify the output that remains after the terminal renderer applies its size limits. Searching the entire View string alone cannot establish visibility.
+- evidence.facts: With six terminal rows, an eight-row startup frame and a fourteen-row queue frame both contained an invisible first-row warning. TestNoticesInTerminalViewport reproduced this. The corrected layout displayed simultaneous build and replay failures in an 80×6 tmux pane.
+- evidence.state: Observed in feature 2026-1219-0920s0 on macOS with Bubble Tea v1.3.10. Recheck the renderer behavior on upgrades.
+- provenance: automatic distill during 2026-1219-0920s0 implementation, 2026-12-19, derivation: inferred, confidence: high
+- status: candidate
