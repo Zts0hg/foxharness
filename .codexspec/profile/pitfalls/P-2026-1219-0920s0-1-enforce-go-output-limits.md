@@ -1,0 +1,11 @@
+### P-2026-1219-0920s0-1: Enforce output limits through every Go copy path
+- claim: A custom Write method can lose its byte limit if the destination also exposes an unrestricted ReadFrom method.
+- type: pitfall
+- scope/when: Capturing bounded subprocess logs or tool output through os/exec or io.Copy
+- root-cause: Embedding bytes.Buffer promotes its ReadFrom method. When the copy path uses io.ReaderFrom, bytes reach the embedded buffer without passing through the wrapper's Write method.
+- workaround: Store the buffer in a named private field. Have Write retain only the remaining capacity and acknowledge all supplied bytes so the producer can drain. Test the actual subprocess stream with output substantially larger than the limit. For example, pass an 8192-byte capture to exec.Cmd and check the retained size and the first diagnostic after 60000 bytes of output.
+- lesson: Test the interfaces that a caller can select at runtime. A direct Write test alone misses optimized copy paths.
+- evidence.facts: A shell subprocess printed “syntax error” and a 60000-character field. The diagnostic exceeded the 9000-byte test threshold when the wrapper embedded bytes.Buffer. The same test passed after changing the buffer to a named field.
+- evidence.state: Reproduced on macOS with Go 1.26 during feature 2026-1219-0920s0, scenario S3.3. The existing internal/shellcmd.BoundedOutput also keeps its storage private.
+- provenance: automatic distill during 2026-1219-0920s0 implementation, 2026-12-19, derivation: inferred, confidence: high
+- status: candidate
