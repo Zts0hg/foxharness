@@ -67,6 +67,9 @@ func TestViolationRulesDetectConfirmedForbiddenEdges(t *testing.T) {
 		{name: "prompt discovers automemory", edge: importEdge{From: "internal/prompt", To: "internal/automemory"}},
 		{name: "application concrete engine", edge: importEdge{From: "internal/app", To: "internal/engine"}},
 		{name: "tui concrete session", edge: importEdge{From: "internal/tui", To: "internal/session"}},
+		{name: "S4.4 product preview", edge: importEdge{From: "cmd/vulpine", To: "internal/tuipreview"}},
+		{name: "preview application", edge: importEdge{From: "internal/tuipreview", To: "internal/app"}},
+		{name: "preview command runtime", edge: importEdge{From: "cmd/tui-preview", To: "internal/runtime"}},
 		{name: "subagent concrete runtime", edge: importEdge{From: "internal/subagent", To: "internal/runtime"}},
 		{name: "benchmark independent engine", edge: importEdge{From: "internal/benchmark", To: "internal/engine"}},
 		{name: "aggregate infrastructure package", edge: importEdge{From: "internal/runtime", To: "internal/infrastructure"}},
@@ -96,6 +99,9 @@ func TestViolationRulesAllowConfirmedEdges(t *testing.T) {
 		{From: "internal/runtime", To: "internal/prompt"},
 		{From: "internal/app", To: "internal/runtime"},
 		{From: "internal/tui", To: "internal/app"},
+		{From: "cmd/tui-preview", To: "internal/tuipreview"},
+		{From: "internal/tuipreview", To: "internal/tui"},
+		{From: "internal/tuipreview", To: "internal/processtree"},
 		{From: "internal/benchmark", To: "internal/runtime"},
 	}
 
@@ -552,6 +558,15 @@ func violationSet(edges []importEdge) map[string]struct{} {
 }
 
 func violationReason(edge importEdge) string {
+	if hasPackagePrefix(edge.To, "internal/tuipreview") && edge.From != "cmd/tui-preview" {
+		return "only the preview command may import the developer controller"
+	}
+	if edge.From == "cmd/tui-preview" && edge.To != "internal/tuipreview" {
+		return "the preview entry delegates only to its controller"
+	}
+	if hasPackagePrefix(edge.From, "internal/tuipreview") && !oneOf(edge.To, "internal/tui", "internal/processtree") {
+		return "preview controls may use only the TUI and build process ownership"
+	}
 	if hasPackagePrefix(edge.From, "internal/infrastructure") || hasPackagePrefix(edge.To, "internal/infrastructure") {
 		return "aggregate infrastructure package is forbidden"
 	}

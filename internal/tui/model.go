@@ -335,7 +335,9 @@ type queuedPrompt struct {
 }
 
 type Model struct {
-	connections         ConnectionAction
+	connections ConnectionAction
+	/* Optional receipt for an inert connection transport. Ordinary sessions keep this nil. */
+	connectionIntent    *ConnectionRequest
 	checkLogin          func(context.Context) (bool, error)
 	plan                PlanControls
 	planCancel          context.CancelFunc
@@ -456,7 +458,13 @@ type Model struct {
 	autodevLauncher func(ctx context.Context, backlogPath string, reporter autodev.Reporter) error
 }
 
+/* NewModel constructs the interactive UI with file completions from the project. */
 func NewModel(ctx context.Context, runner Runner, cfg Config) Model {
+	return newModelWithMentions(ctx, runner, cfg, loadFileMentions)
+}
+
+/* newModelWithMentions lets offline previews supply the file index without scanning a checkout. */
+func newModelWithMentions(ctx context.Context, runner Runner, cfg Config, mentions func(string) []fileMention) Model {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -528,7 +536,7 @@ func NewModel(ctx context.Context, runner Runner, cfg Config) Model {
 		historyIndex:       -1,
 		slashSelection:     -1,
 		fileSelection:      -1,
-		fileMentions:       loadFileMentions(runtimeState.WorkDir),
+		fileMentions:       mentions(runtimeState.WorkDir),
 		status:             status,
 		homeDir:            cfg.HomeDir,
 		providerID:         cfg.ProviderID,

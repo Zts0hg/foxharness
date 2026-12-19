@@ -72,6 +72,11 @@ func (m Model) requestConnection(r ConnectionRequest) (tea.Model, tea.Cmd) {
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.connectionDialog = nil
 	m.planSeq++
+	if m.connectionIntent != nil {
+		public := r
+		public.Secret, public.KeyRef = "", ""
+		*m.connectionIntent = public
+	}
 	m.connectionDismissed = false
 	m.planCancel = cancel
 	m.planSigningIn = r.Action == "chatgpt" || r.Action == "renew"
